@@ -37,5 +37,9 @@ export const popLabelPrint = {
   printedEmpty: '선택한 기간에 인쇄한 라벨이 없습니다.',
   loadFailed: '라벨 목록을 불러오지 못했습니다.',
   printed: (count: number): string => `라벨 ${String(count)}장을 발행했습니다.`,
+  pause: '일시정지',
+  resume: '계속 인쇄',
+  cancel: '인쇄 취소',
+  paused: (done: number, total: number): string => `일시정지 ${String(done)} / ${String(total)}`,
   stoppedAfter: (count: number): string => `라벨 ${String(count)}장 발행 후 중단되었습니다. `,
 } as const;

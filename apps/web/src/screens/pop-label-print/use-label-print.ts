@@ -38,6 +38,7 @@ import {
   type LabelOrder,
   type PrintLabel,
 } from './labels';
+import { usePrintGate } from './print-gate';
 
 const t = messages.popLabelPrint;
 const issueText = messages.goodsIssueQr;
@@ -152,6 +153,7 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
   const [progressBase, setProgressBase] = useState<{ done: number; total: number } | null>(null);
   const runProgress =
     splitPrint.progress ?? cartPrint.progress ?? bundlePrint.progress ?? directPrint.progress;
+  const gate = usePrintGate();
   const isBusy = progressBase !== null;
   useHoldWarehouse('running', isBusy);
   const canPrint = chosen.length > 0 && workerNo !== null && !isBusy && lookupCount === 0;
@@ -355,7 +357,10 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
       printerName: printer.printerName,
       shellPrinterName: printer.shellPrinterName,
       reissueReasonCode,
+      canGoOn: gate.canGoOn,
     };
+
+    gate.open();
     const total = chosen.length;
     const results: (LabelPrintResult & { lotId?: number; isRemainingSheet?: boolean })[] = [];
     const steps = [
@@ -491,6 +496,11 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
     reasonCount,
     reasons,
     startPrint,
+    isPaused: gate.isPaused,
+    isCancelled: gate.isCancelled,
+    pausePrint: gate.pause,
+    resumePrint: gate.open,
+    cancelPrint: gate.cancel,
     printedNote,
     hasPrintedPacks,
     reset: (): void => {

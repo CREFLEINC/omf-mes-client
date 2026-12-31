@@ -14,6 +14,7 @@ export interface LabelPrintOptions {
   printerName: string | null;
   shellPrinterName: string | null;
   reissueReasonCode: string | null;
+  canGoOn?: () => Promise<boolean>;
 }
 
 export interface LabelPrintRun<Item, Options, Result> {
@@ -22,7 +23,11 @@ export interface LabelPrintRun<Item, Options, Result> {
   progress: { done: number; total: number } | null;
 }
 
-export const useLabelPrintRun = <Item, Options, Result extends LabelPrintResult>(
+export const useLabelPrintRun = <
+  Item,
+  Options extends Pick<LabelPrintOptions, 'canGoOn'>,
+  Result extends LabelPrintResult,
+>(
   workerNo: string | null,
   {
     queryKey,
@@ -53,6 +58,7 @@ export const useLabelPrintRun = <Item, Options, Result extends LabelPrintResult>
       for (const [index, item] of items.entries()) {
         setProgress({ done: index, total: items.length });
 
+        if (!halted && options.canGoOn !== undefined) halted = !(await options.canGoOn());
         if (halted) {
           results.push(notSent(item));
           continue;

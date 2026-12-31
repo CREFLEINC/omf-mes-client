@@ -43,19 +43,25 @@ const setup = ({
   labels = [splitRow(SPLIT), directRow(DIRECT)],
   batches = [],
   holdSiblings,
+  holdPrint,
 }: {
   isPrintBroken?: boolean;
   labels?: Parameters<typeof printLabelStub>[0];
   batches?: string[];
   holdSiblings?: Promise<void>;
+  holdPrint?: () => Promise<void>;
 } = {}) => {
   const issued: unknown[] = [];
   const calls: string[] = [];
 
   window.pop = {
     rendition: {
-      save: () =>
-        isPrintBroken ? Promise.reject(new Error('용지 없음')) : Promise.resolve('/tmp/x.tspl'),
+      save: async () => {
+        await holdPrint?.();
+        if (isPrintBroken) throw new Error('용지 없음');
+
+        return '/tmp/x.tspl';
+      },
     },
   } as unknown as typeof window.pop;
 
@@ -438,4 +444,62 @@ describe('PC 모드 라벨 출력', () => {
     await screen.findByText(issue.pc.picked(1));
     expect(box).not.toBeChecked();
   });
+
+  const startHeldPrint = async () => {
+    const releases: (() => void)[] = [];
+    const { issued } = setup({
+      labels: PACKS,
+      holdPrint: () =>
+        new Promise((resolve) => {
+          releases.push(resolve);
+        }),
+    });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('checkbox', { name: GROUP_NAME }));
+    await screen.findByText(issue.pc.picked(3));
+    await user.keyboard('{F9}');
+    await waitFor(() => {
+      expect(releases).toHaveLength(1);
+    });
+
+    return { user, issued, releases };
+  };
+
+  it('일시정지하면 다음 라벨부터 멈추고, 계속 인쇄를 누르면 남은 라벨을 이어서 발행한다', async () => {
+    const { user, issued, releases } = await startHeldPrint();
+
+    await user.click(screen.getByRole('button', { name: t.pause }));
+    releases[0]?.();
+    await screen.findByText(t.paused(1, 3));
+    expect(issued).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: t.resume }));
+    for (const index of [1, 2]) {
+      await waitFor(() => {
+        expect(releases).toHaveLength(index + 1);
+      });
+      releases[index]?.();
+    }
+
+    await screen.findByText(t.printed(3));
+    expect(targetIds(issued)).toEqual([31, 32, 33]);
+  });
+
+  it.each([false, true])(
+    '인쇄를 취소하면 남은 라벨은 발행하지 않는다 (일시정지한 뒤: %s)',
+    async (isPausedFirst) => {
+      const { user, issued, releases } = await startHeldPrint();
+
+      if (isPausedFirst) await user.click(screen.getByRole('button', { name: t.pause }));
+      await user.click(screen.getByRole('button', { name: t.cancel }));
+      releases[0]?.();
+
+      expect(
+        await screen.findByText(`${t.printed(1)}${issue.result.notSent(2)}`),
+      ).toBeInTheDocument();
+      expect(targetIds(issued)).toEqual([31]);
+      expect(screen.queryByRole('button', { name: t.cancel })).not.toBeInTheDocument();
+    },
+  );
 });

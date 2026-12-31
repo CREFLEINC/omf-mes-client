@@ -80,10 +80,8 @@ const kindNameOf = (label: PrintLabel) =>
     t.rowKinds[label.kind]
   ) : isRemaining(label) ? (
     <span className="psi-warn">{issue.pc.remaining}</span>
-  ) : label.splitNo === null || isGroupRow(label) ? (
-    t.rowKinds.split
   ) : (
-    issue.group.split(label.splitNo)
+    t.rowKinds.split
   );
 
 const outputOf = (label: PrintLabel) => {
@@ -359,27 +357,46 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
               <>
                 <span className="psi-note" role="status">
                   {work.progress !== null
-                    ? issue.bar.running(work.progress.done + 1, work.progress.total)
+                    ? work.isPaused
+                      ? t.paused(work.progress.done, work.progress.total)
+                      : issue.bar.running(work.progress.done + 1, work.progress.total)
                     : work.workerNo === null
                       ? stock.bar.worker
                       : chosen.length === 0
                         ? null
                         : issue.pc.picked(chosen.length)}
                 </span>
-                {chosen.length === 0 ? null : (
-                  <PcButton disabled={isBusy} onClick={work.clearPicked}>
-                    {issue.bar.clearSelection}
+                {isBusy ? (
+                  <PcButton
+                    isPrimary={work.isPaused}
+                    disabled={work.isCancelled}
+                    onClick={work.isPaused ? work.resumePrint : work.pausePrint}
+                  >
+                    {work.isPaused ? t.resume : t.pause}
+                  </PcButton>
+                ) : chosen.length === 0 ? null : (
+                  <PcButton onClick={work.clearPicked}>{issue.bar.clearSelection}</PcButton>
+                )}
+                {isBusy ? (
+                  <PcButton disabled={work.isCancelled} onClick={work.cancelPrint}>
+                    {t.cancel}
+                  </PcButton>
+                ) : (
+                  <PcButton
+                    isPrimary
+                    shortcut="F9"
+                    disabled={!work.canPrint}
+                    onClick={requestPrint}
+                  >
+                    {isPrinted
+                      ? chosen.length === 0
+                        ? issue.bar.reprintNone
+                        : issue.bar.reprint(chosen.length)
+                      : chosen.length === 0
+                        ? issue.bar.printNone
+                        : issue.bar.print(chosen.length)}
                   </PcButton>
                 )}
-                <PcButton isPrimary shortcut="F9" disabled={!work.canPrint} onClick={requestPrint}>
-                  {isPrinted
-                    ? chosen.length === 0
-                      ? issue.bar.reprintNone
-                      : issue.bar.reprint(chosen.length)
-                    : chosen.length === 0
-                      ? issue.bar.printNone
-                      : issue.bar.print(chosen.length)}
-                </PcButton>
               </>
             }
             pages={<PcPageNav of={page} total={work.total} isLocked={isBusy} />}
