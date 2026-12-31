@@ -205,7 +205,7 @@ const mount = (options: {
             splitFromLot: null,
             locationId: line.locationId,
             locationCode: `L${String(line.locationId)}`,
-            locationAliasName: null,
+            locationAliasName: ALIAS[line.locationId] ?? null,
             cart: cartOfLine(line.pickingLineId, item),
           },
         ],
@@ -803,6 +803,21 @@ describe('품목 단위 지시서 피킹', () => {
 
     expect(await within(await rowOf('PIN')).findByText('900/1,200')).toBeInTheDocument();
     expect(await screen.findByText(t.lines.queued('900'))).toBeInTheDocument();
+  });
+
+  it('다 피킹한 자재는 피킹한 LOT을 꺼낸 위치를 보인다', async () => {
+    mount({
+      items: [{ ...PIN, requestedQty: 900, noStockQty: 0 }],
+      lots: [{ ...PIN_LOT, places: { 22: 900 } }],
+    });
+    await openOrder();
+    expect(await within(await rowOf('PIN')).findByText('A1.1')).toBeInTheDocument();
+    scanLikeDevice('LOT-PIN');
+    await userEvent.click(await recordButton());
+
+    await waitFor(async () => expect(await rowOf('PIN')).toHaveAttribute('data-done', 'true'));
+    expect(await within(await rowOf('PIN')).findByText('B2.3')).toBeInTheDocument();
+    expect(within(await rowOf('PIN')).queryByText('A1.1')).not.toBeInTheDocument();
   });
 
   it('피킹 취소 창의 수량은 목록과 같은 단위로 보인다', async () => {
