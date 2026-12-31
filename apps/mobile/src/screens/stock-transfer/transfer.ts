@@ -157,18 +157,6 @@ export const moveProblemOf = (
   return same === -1 ? null : { kind: 'samePlace', at: lines.indexOf(entered[same] as DraftLine) };
 };
 
-export type MoveBlock = 'other' | 'unassigned' | 'unknown';
-
-export const moveBlockOf = (
-  myWarehouseId: number | null | undefined,
-  sourceWarehouseId: number | null,
-): MoveBlock | null => {
-  if (myWarehouseId === undefined) return 'unknown';
-  if (myWarehouseId === null) return 'unassigned';
-
-  return sourceWarehouseId !== null && sourceWarehouseId !== myWarehouseId ? 'other' : null;
-};
-
 export const canMove = (
   lines: DraftLine[],
   toLocationId: number | null,

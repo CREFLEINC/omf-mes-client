@@ -1,8 +1,8 @@
 .stock-transfer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5, 20px);
-  padding: var(--space-4, 16px);
+  gap: var(--space-3, 12px);
+  padding: var(--space-3, 12px) var(--space-4, 16px) var(--space-4, 16px);
 }
 
 .stock-transfer__section {
@@ -92,21 +92,8 @@
   width: 88px;
 }
 
-.transfer-tally--place .transfer-tally__field input {
-  width: 44px;
-}
-
 .transfer-tally--place .transfer-tally__code {
   font-size: 12px;
-}
-
-.transfer-tally--place .transfer-tally__open--line > .transfer-tally__code {
-  flex: 0 1 auto;
-  overflow: hidden;
-}
-
-.transfer-tally--place .transfer-tally__open--line > .transfer-tally__name {
-  display: none;
 }
 
 .transfer-tally__table thead th {
@@ -278,46 +265,16 @@
   white-space: normal;
 }
 
-.transfer-tally__table .transfer-tally__open--line {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-2, 8px);
-  white-space: nowrap;
-}
-
-.transfer-tally__open--line > .transfer-tally__code {
-  flex: none;
-}
-
-.transfer-tally__open--line > .transfer-tally__name {
-  flex: 1 1 auto;
-}
-
 .stock-transfer__send {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4, 16px);
-}
-
-.stock-transfer__cancel-open {
-  align-self: flex-end;
+  gap: var(--space-3, 12px);
 }
 
 .stock-transfer__limit {
   margin: 0;
   color: var(--on-surface-variant);
   font: var(--type-body-sm);
-}
-
-.stock-transfer__arrivals {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2, 8px);
-}
-
-.stock-transfer__arrivals-title {
-  margin: 0;
-  font: var(--type-title-sm);
 }
 
 .stock-transfer__dest-card {
@@ -348,8 +305,66 @@
 
 .stock-transfer__dest-field {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2, 8px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+}
+
+.stock-transfer__defect.stock-transfer__defect {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--semantic-error-text);
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+
+.stock-transfer__go {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--space-2, 8px) 0 var(--space-3, 12px);
+  border: 0;
+  background: transparent;
+  color: var(--on-surface);
+  font: var(--type-label-lg);
+  text-align: start;
+  cursor: pointer;
+}
+
+.stock-transfer__go + .stock-transfer__go {
+  border-top: 1px solid var(--outline-variant);
+}
+
+.stock-transfer__go > span:nth-child(2) {
+  flex: 1;
+}
+
+.stock-transfer__move {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-height: 56px;
+  padding: var(--space-1, 4px) var(--space-2, 8px) var(--space-1, 4px) var(--space-3, 12px);
+}
+
+.stock-transfer__move > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font: var(--type-body-sm);
+}
+
+.stock-transfer__move small {
+  color: var(--on-surface-variant);
+  font-size: 12px;
 }
 
 .stock-transfer__dest-field > label {
@@ -434,15 +449,6 @@
 
 .transfer-sheet__remove {
   width: 100%;
-}
-
-.stock-transfer__col-resume {
-  width: 108px;
-}
-
-.stock-transfer__resume {
-  padding-inline-end: var(--space-2, 8px);
-  text-align: end;
 }
 
 .transfer-tally__table td.transfer-tally__item--static {

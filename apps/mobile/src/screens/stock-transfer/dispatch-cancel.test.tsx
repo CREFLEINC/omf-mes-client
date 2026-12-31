@@ -264,12 +264,12 @@ const mount = (options: Options = {}) => {
 type User = ReturnType<typeof userEvent.setup>;
 
 const openList = async (user: User) => {
-  await user.click(await screen.findByRole('button', { name: t.open }));
+  await user.click(await screen.findByRole('button', { name: new RegExp(t.legend) }));
 };
 
 const openTransfer = async (user: User) => {
   await openList(user);
-  await user.click(await screen.findByRole('button', { name: t.choose(TRANSFER_NO) }));
+  await user.click(await screen.findByRole('button', { name: t.chooseOf(TRANSFER_NO) }));
 };
 
 const submit = async (user: User) => {
@@ -301,15 +301,15 @@ describe('재고 이동 반출 취소', () => {
       const { sentQueries } = mount({ warehouseTypeCode });
       await openList(user);
 
-      const row = (await screen.findByRole('button', { name: t.choose(TRANSFER_NO) })).closest(
-        'tr',
+      const row = (await screen.findByRole('button', { name: t.chooseOf(TRANSFER_NO) })).closest(
+        'li',
       ) as HTMLElement;
       expect(sentQueries[0]).toMatchObject({
         dispatchCancelableOnly: 'true',
         fromWarehouseId: String(WAREHOUSE_ID),
       });
       expect(await within(row).findByText('ABC-123')).toBeInTheDocument();
-      expect(await within(row).findByText('WH-B')).toBeInTheDocument();
+      expect(await within(row).findByText(/WH-B 창고로 보냄/)).toBeInTheDocument();
     },
   );
 
@@ -334,11 +334,11 @@ describe('재고 이동 반출 취소', () => {
   it('보낼 자재를 스캔한 뒤에는 취소로 넘어가는 버튼을 두지 않는다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByRole('button', { name: t.open });
+    await screen.findByRole('button', { name: new RegExp(t.legend) });
     await user.type(screen.getByLabelText(new RegExp(st.scan.label)), 'LOT-4{Enter}');
 
     expect(await screen.findByRole('button', { name: st.submitShip(1) })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.open })).toBeNull();
+    expect(screen.queryByRole('button', { name: new RegExp(t.legend) })).toBeNull();
   });
 
   it('보낸 LOT 과 위치, 수량을 목록 조회 한 번으로 받아 보인다', async () => {

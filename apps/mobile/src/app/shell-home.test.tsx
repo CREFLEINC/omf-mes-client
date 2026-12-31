@@ -24,6 +24,7 @@ const NOT_LISTED = new Set([
   'rejections',
   'settings',
   'wip-handover',
+  'location-move',
   ...hiddenScreens.map((hidden) => hidden.to.slice(1)),
 ]);
 
