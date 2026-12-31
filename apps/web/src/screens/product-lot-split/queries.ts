@@ -13,6 +13,7 @@ export type SplitLookup = components['schemas']['ProductLotSplitLookup'];
 export type SplitLookupLocation = SplitLookup['locations'][number];
 export type SplitBlock = components['schemas']['ProductLotSplitBlock'];
 export type SplitResult = components['schemas']['ProductLotSplitResult'];
+type SplitRequest = components['schemas']['ProductLotSplitCreate'];
 export type ProductLotSplit = components['schemas']['ProductLotSplit'];
 type DocumentIssue = components['schemas']['DocumentIssue'];
 
@@ -78,32 +79,37 @@ export interface SplitInput {
 export const useCreateSplit = () => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
-  const attempt = useRef<{ target: string; key: string } | null>(null);
+  const attempt = useRef<{ target: string; key: string; body: SplitRequest } | null>(null);
 
-  const keyFor = (input: SplitInput): string => {
+  const requestFor = (input: SplitInput): { key: string; body: SplitRequest } => {
     const target = `${String(input.lotId)}:${String(input.locationId)}:${String(input.qty)}`;
     if (attempt.current === null || attempt.current.target !== target) {
-      attempt.current = { target, key: createIdempotencyKey() };
+      const now = new Date();
+      attempt.current = {
+        target,
+        key: createIdempotencyKey(),
+        body: {
+          lotId: input.lotId,
+          locationId: input.locationId,
+          qty: input.qty,
+          businessDate: plantToday(now),
+          occurredAt: now.toISOString(),
+        },
+      };
     }
-    return attempt.current.key;
+    return attempt.current;
   };
 
   const mutation = useMutation({
     mutationFn: (input: SplitInput): Promise<SplitResult> => {
-      const now = new Date();
+      const { key, body } = requestFor(input);
 
       return runRequest(() =>
         client.POST('/logistics/product-lot-splits', {
           params: {
-            header: { 'Idempotency-Key': keyFor(input), 'X-Worker-No': input.workerNo },
+            header: { 'Idempotency-Key': key, 'X-Worker-No': input.workerNo },
           },
-          body: {
-            lotId: input.lotId,
-            locationId: input.locationId,
-            qty: input.qty,
-            businessDate: plantToday(now),
-            occurredAt: now.toISOString(),
-          },
+          body,
         }),
       );
     },
@@ -114,7 +120,7 @@ export const useCreateSplit = () => {
 
   return {
     ...mutation,
-    resetKey: (): void => {
+    dropAttempt: (): void => {
       attempt.current = null;
     },
   };

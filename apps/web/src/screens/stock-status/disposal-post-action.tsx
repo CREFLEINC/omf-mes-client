@@ -17,27 +17,17 @@ const ts = messages.stockStatus;
 
 const SinglePost = ({
   issue,
+  post,
   onClose,
-  onChanged,
   onPendingChange,
 }: {
   issue: IssueRow;
+  post: ReturnType<typeof useDisposalPostMutation>;
   onClose: () => void;
-  onChanged: () => void;
   onPendingChange: (isPending: boolean) => void;
 }) => {
-  const toast = useToast();
   const detail = useIssueDetail(issue.goodsIssueId);
   const [isConfirming, setConfirming] = useState(true);
-  const post = useDisposalPostMutation({
-    goodsIssueId: issue.goodsIssueId,
-    onSuccess: () => {
-      onPendingChange(false);
-      toast.show({ variant: 'success', description: t.issue.posted });
-      onChanged();
-      onClose();
-    },
-  });
 
   useEffect(() => {
     if (post.error !== null) onPendingChange(false);
@@ -146,12 +136,22 @@ export const DisposalPostAction = ({ target, scope, onChanged }: DisposalPostAct
 
   const [only] = postable;
 
-  if (only === undefined) return null;
-
   const close = (): void => {
     setOpen(false);
     setPosting(false);
   };
+
+  const toast = useToast();
+  const post = useDisposalPostMutation({
+    goodsIssueId: only?.goodsIssueId ?? null,
+    onSuccess: () => {
+      toast.show({ variant: 'success', description: t.issue.posted });
+      onChanged();
+      close();
+    },
+  });
+
+  if (only === undefined) return null;
 
   return (
     <>
@@ -169,12 +169,7 @@ export const DisposalPostAction = ({ target, scope, onChanged }: DisposalPostAct
       </Button>
       {isOpen &&
         (postable.length === 1 ? (
-          <SinglePost
-            issue={only}
-            onClose={close}
-            onChanged={onChanged}
-            onPendingChange={setPosting}
-          />
+          <SinglePost issue={only} post={post} onClose={close} onPendingChange={setPosting} />
         ) : (
           <PickPost
             issues={postable}

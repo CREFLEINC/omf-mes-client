@@ -13,6 +13,7 @@ import { scanFailureText } from '../../patterns/pop-scan-timeout';
 import { toApiError } from '../../patterns/request';
 import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { useLabelPrinter } from '../pop-material-lot-label/label-printer';
+import { isOutcomeUnknown } from '../pop-scan-issue/model';
 import { useLabelPrintRunner } from '../production-result/flow-print';
 import {
   blockViewOf,
@@ -130,7 +131,7 @@ export const useLotSplit = ({ isPaged = false }: { isPaged?: boolean } = {}) => 
     setPrintRun(null);
     runner.reset();
     setSelectedSplitId(null);
-    createSplit.resetKey();
+    createSplit.dropAttempt();
     lookup.mutate(lotNo, {
       onSuccess: (data) => {
         setFound(data);
@@ -166,7 +167,7 @@ export const useLotSplit = ({ isPaged = false }: { isPaged?: boolean } = {}) => 
       { lotId: lot.lotId, locationId: location.locationId, qty, workerNo },
       {
         onSuccess: (result) => {
-          createSplit.resetKey();
+          createSplit.dropAttempt();
           clearWork();
           setScanText('');
           setFreshSplitId(result.productLotSplitId);
@@ -176,11 +177,11 @@ export const useLotSplit = ({ isPaged = false }: { isPaged?: boolean } = {}) => 
           const error = toApiError(cause);
           const code = conflictCodeOf(error);
 
-          if (error.kind === 'network') {
+          if (isOutcomeUnknown(error)) {
             setNotice({ tone: 'bad', text: t.result.splitFailed });
             return;
           }
-          createSplit.resetKey();
+          createSplit.dropAttempt();
           if (isForbidden(error)) setNotice({ tone: 'bad', text: t.result.forbidden });
           else if (isRangeRejection(error)) setRangeRejected(true);
           else if (isSplitBlockCode(code)) setRejection(blockViewOf(code, conflictDetailOf(error)));
@@ -301,7 +302,7 @@ export const useLotSplit = ({ isPaged = false }: { isPaged?: boolean } = {}) => 
       setPrintRun(null);
       runner.reset();
       setSelectedSplitId(null);
-      createSplit.resetKey();
+      createSplit.dropAttempt();
     },
     scanError,
     isLooking: lookup.isPending,

@@ -12,6 +12,7 @@ import {
   runRequestWithResponse,
   toApiError,
 } from '../../patterns/request';
+import { isOutcomeUnknown } from '../pop-scan-issue/model';
 import { disposalRequestKeys, issueDetailPath } from './queries';
 import {
   toBusinessDate,
@@ -66,21 +67,37 @@ export const approvalKeyOf = (issueKey: string): string => {
   ].join('-');
 };
 
+const useSendAtFirstTime = () => {
+  const held = useRef<{ key: string; at: Date } | null>(null);
+
+  return async <T>(key: string, send: (at: Date) => Promise<T>): Promise<T> => {
+    if (held.current?.key !== key) held.current = { key, at: new Date() };
+
+    try {
+      return await send(held.current.at);
+    } catch (cause) {
+      if (!isOutcomeUnknown(toApiError(cause))) held.current = null;
+      throw cause;
+    }
+  };
+};
+
 export const useDisposalRequestMutation = (
   options: DisposalRequestOptions,
 ): MasterWriteResult<DisposalRequestPayload> => {
   const { client } = useApiClient();
+  const sendAtFirstTime = useSendAtFirstTime();
 
   return useMasterWrite<DisposalRequestPayload, GoodsIssue>({
     request: async (body, headers) => {
-      const created = await client.POST('/logistics/goods-issues', {
-        params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
-        body: withOccurrence(body.issue, new Date()),
-      });
-
-      if (created.error !== undefined || created.data === undefined) {
-        return { ...created, data: undefined };
-      }
+      const created = await sendAtFirstTime(headers['Idempotency-Key'], (at) =>
+        runRequestWithResponse(() =>
+          client.POST('/logistics/goods-issues', {
+            params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
+            body: withOccurrence(body.issue, at),
+          }),
+        ),
+      );
 
       const { goodsIssue } = created.data;
 
@@ -118,6 +135,7 @@ export const useDisposalPostMutation = (
   options: DisposalPostOptions,
 ): MasterWriteResult<DisposalPostPayload> => {
   const { client } = useApiClient();
+  const sendAtFirstTime = useSendAtFirstTime();
 
   return useMasterWrite<DisposalPostPayload, GoodsIssue>({
     request: (body, headers) => {
@@ -125,16 +143,19 @@ export const useDisposalPostMutation = (
         throw new Error('전기할 전표를 고르기 전에는 전기하지 않습니다.');
       }
 
-      return client.POST('/logistics/goods-issues/{goodsIssueId}:post', {
-        params: {
-          path: { goodsIssueId: body.goodsIssueId },
-          header: {
-            'Idempotency-Key': headers['Idempotency-Key'],
-            'If-Match': requireIfMatch(headers),
-          },
-        },
-        body: withPostOccurrence(new Date()),
-      });
+      const header = {
+        'Idempotency-Key': headers['Idempotency-Key'],
+        'If-Match': requireIfMatch(headers),
+      };
+
+      return sendAtFirstTime(headers['Idempotency-Key'], (at) =>
+        runRequestWithResponse(() =>
+          client.POST('/logistics/goods-issues/{goodsIssueId}:post', {
+            params: { path: { goodsIssueId: body.goodsIssueId }, header },
+            body: withPostOccurrence(at),
+          }),
+        ),
+      );
     },
     etagPath: options.goodsIssueId === null ? null : issueDetailPath(options.goodsIssueId),
     invalidateKeys: [disposalRequestKeys.all],
