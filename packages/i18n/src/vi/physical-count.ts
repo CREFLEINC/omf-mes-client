@@ -11,7 +11,7 @@ export const physicalCount: Translated<typeof ko.physicalCount> = {
     rowNo: 'No',
     loading: 'Đang tìm đợt kiểm kê đang chạy',
     loadFailed: 'Không tải được danh sách kiểm kê. Hãy kiểm tra kết nối.',
-    none: 'Không có đợt kiểm kê nào đang chạy',
+    none: 'Không có đợt kiểm kê đang mở',
     noLabel: 'Số kiểm kê',
     warehouseLabel: 'Kho',
     typeLabel: 'Loại',

@@ -15,7 +15,7 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
     pickPlaceholder: 'Hãy chọn kho',
   },
   unit: {
-    scanLabel: 'Quét nhãn LOT sản xuất, nhãn vị trí',
+    scanLabel: 'Quét nhãn LOT, nhãn vị trí',
     scanPlaceholder: 'Hãy quét nhãn LOT sản xuất hoặc nhãn vị trí',
     loading: 'Đang tìm',
     lotLoadFailed: 'Không tải được LOT. Hãy kiểm tra kết nối.',
@@ -53,8 +53,8 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
     whole: 'Toàn bộ kho',
     none: 'Không có',
     noDefault: 'Kho này không có vị trí toàn bộ kho. Hãy hỏi quản trị viên.',
-    matched: 'Đây là vị trí bảo quản của mặt hàng này',
-    notAllowed: 'Vị trí này chỉ nhận mặt hàng chỉ định',
+    matched: 'Đúng vị trí bảo quản mặt hàng',
+    notAllowed: 'Vị trí chỉ nhận hàng chỉ định',
     undesignated: 'Đây không phải vị trí chỉ định. Có chắc muốn cất?',
     confirmUndesignated: 'Cất vào vị trí không chỉ định',
     rescan: 'Quét lại',
@@ -67,7 +67,7 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
     description: 'Máy khác đã nhập kho trước. Hãy kiểm tra tồn kho.',
   },
   unverified: {
-    title: 'Không xác nhận được đã nhập kho hay chưa',
+    title: 'Chưa xác nhận được đã nhập kho',
     description: 'Mất kết nối. Hãy kiểm tra tồn kho rồi mới làm tiếp.',
     caution: 'Hãy kiểm tra tồn kho rồi mới làm tiếp.',
   },

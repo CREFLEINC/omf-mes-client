@@ -4,7 +4,7 @@ import type { Translated } from './translated';
 export const locationMove: Translated<typeof ko.locationMove> = {
   title: 'Chuyển vị trí',
   scan: {
-    label: 'Quét nhãn LOT vật tư hoặc nhãn vị trí',
+    label: 'Quét nhãn LOT hoặc nhãn vị trí',
     prompt: 'Hãy quét nhãn LOT vật tư hoặc nhãn vị trí đến',
     checking: 'Đang kiểm tra nhãn',
     unknown: 'Nhãn chưa được đăng ký',
@@ -39,7 +39,7 @@ export const locationMove: Translated<typeof ko.locationMove> = {
     notMyWarehouseWhy: 'Chỉ chuyển vị trí được trong kho đã gán cho thiết bị này.',
     noWarehouse: 'Thiết bị này chưa được gán kho',
     noWarehouseWhy: 'Chỉ chuyển vị trí được trên thiết bị đã gán kho. Hãy báo cho quản trị viên.',
-    unknownWarehouse: 'Không xác nhận được kho của thiết bị này',
+    unknownWarehouse: 'Chưa xác nhận kho của thiết bị',
     unknownWarehouseWhy: 'Vui lòng thử lại sau.',
     inTransitWhy: 'Hãy xử lý đến nơi ở tab Nhận của Chuyển tồn kho rồi chuyển.',
   },

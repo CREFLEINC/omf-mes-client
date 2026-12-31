@@ -4,16 +4,16 @@ import type { Translated } from './translated';
 export const productPicking: Translated<typeof ko.productPicking> = {
   title: 'Lấy hàng thành phẩm',
   offline: {
-    title: 'Đang ngoại tuyến nên không lấy hàng được',
+    title: 'Ngoại tuyến, không lấy hàng được',
     description: 'Không xác nhận được trạng thái LOT và kết quả kiểm tra',
     retry: 'Thử lại',
   },
   requests: {
     legend: 'Phiếu xuất hàng hôm nay',
     loading: 'Đang tải phiếu xuất hàng hôm nay',
-    loadFailed: 'Không xác nhận được phiếu xuất hàng hôm nay',
+    loadFailed: 'Không tải được phiếu hôm nay',
     dropped: 'Phiếu đang chọn đã rời khỏi danh sách phiếu xuất hàng hôm nay',
-    none: 'Hôm nay không có phiếu xuất hàng nào cần lấy hàng',
+    none: 'Hôm nay không có phiếu cần lấy',
     cutOff: (count: number) =>
       `Có quá nhiều phiếu nên chỉ tra cứu được ${count.toLocaleString('ko-KR')} phiếu`,
     otherPlantLines: (count: number) => `${String(count)} dòng ở kho của nhà máy khác`,
@@ -88,7 +88,7 @@ export const productPicking: Translated<typeof ko.productPicking> = {
   },
   scan: {
     label: 'Quét LOT thành phẩm',
-    placeholder: 'Hãy quét mã QR của LOT thành phẩm',
+    placeholder: 'Hãy quét QR LOT thành phẩm',
     prompt: 'Hãy quét nhãn thành phẩm',
     sending: 'Đang lấy hàng',
   },
@@ -100,11 +100,11 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     LOT_TARGET_REACHED: 'Đã đạt số lượng mục tiêu',
     targetReachedDetail: (target: string, picked: string) =>
       `Mục tiêu ${target}, đã lấy ${picked}. Không lấy thêm được`,
-    LOT_ALREADY_RESERVED: 'LOT đang được giữ cho công việc khác',
+    LOT_ALREADY_RESERVED: 'LOT đã giữ cho việc khác',
     reservedDetail:
       'Có phần đã được đặt trước cho phiếu xuất hàng hoặc lệnh xuất kho khác nên không lấy nguyên LOT được',
     LOT_ALREADY_PICKED: 'LOT này đã được lấy cho phiếu này',
-    NO_LINE_FOR_ITEM: 'Phiếu này không có dòng cho mặt hàng này',
+    NO_LINE_FOR_ITEM: 'Phiếu không có mặt hàng này',
     LOT_NOT_IN_LINE_WAREHOUSE: 'LOT này không có trong kho xuất của phiếu xuất hàng này',
     lotWarehouses: (names: string) => `Kho đang chứa LOT: ${names}`,
     lotWarehouse: (warehouse: string, plant: string) => `${warehouse} (${plant})`,
@@ -114,7 +114,7 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     outOfScope: 'Thiết bị này không có dòng cần lấy cho mặt hàng này',
     outOfScopeDetail: 'Mặt hàng này thuộc dòng của nhà máy khác hoặc kho khác',
     LOT_SPLIT_UNCONFIRMED: 'LOT chưa xác nhận tách',
-    SEMI_FINISHED_LOT: 'LOT bán thành phẩm không thể xuất hàng',
+    SEMI_FINISHED_LOT: 'Không xuất LOT bán thành phẩm',
     splitUnconfirmedDetail:
       'LOT đã tách trên POP nhưng chưa xác nhận trên PDA «Xác nhận tách LOT». Hãy quét hai nhãn để xác nhận rồi quét lại',
     notFound: 'Không phải LOT của nhà máy này',
@@ -165,7 +165,7 @@ export const productPicking: Translated<typeof ko.productPicking> = {
   },
   code: {
     label: 'Mã quản lý (tùy chọn)',
-    labelLimit: 'Mã quản lý xuất hàng (không bắt buộc), tối đa 100 ký tự',
+    labelLimit: 'Mã quản lý xuất hàng (tùy chọn, tối đa 100)',
     empty: 'Không có',
     edit: (lotNo: string) => `Sửa mã quản lý xuất hàng của ${lotNo}`,
     count: (length: number) => `${String(length)}/100`,

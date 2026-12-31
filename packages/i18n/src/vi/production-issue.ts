@@ -10,7 +10,7 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     loading: 'Đang tải phiếu xuất kho.',
     loadFailed: 'Không tải được phiếu xuất kho.',
     none: 'Không có phiếu cần xuất kho',
-    noneWorkable: 'Hiện chưa có phiếu nào xuất kho được',
+    noneWorkable: 'Chưa có phiếu nào xuất được',
     columns: { line: 'Chuyền SX', product: 'Mặt hàng SX', workOrder: 'W/O' },
     weekdays: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
     planDay: (day: string, weekday: string) => `${day} (${weekday})`,
@@ -24,7 +24,7 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     all: (count: number) => `Tất cả (${String(count)})`,
     warehouseChip: (warehouse: string, count: number) => `${warehouse} (${String(count)})`,
     chooseWarehouse: 'Chọn kho',
-    notProductionTitle: 'Kho làm việc hiện tại không phải kho sản xuất',
+    notProductionTitle: 'Kho này không phải kho sản xuất',
     notProductionBody: (warehouse: string) =>
       `Kho làm việc là ${warehouse}. Xuất kho sản xuất chỉ thực hiện được tại kho sản xuất.`,
   },
@@ -77,9 +77,9 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
   },
 
   reject: {
-    itemNotRequired: 'Vật tư này không cần cho phiếu này',
+    itemNotRequired: 'Phiếu này không cần vật tư này',
     noRemainingNeed: 'Vật tư này không còn lượng cần lấy',
-    notInWarehouse: 'LOT này không thuộc kho sản xuất này',
+    notInWarehouse: 'LOT không ở kho sản xuất này',
     alreadyIssued: (docNo: string) => `LOT này đã được xuất kho (${docNo})`,
     alreadyIssuedPlain: 'LOT này đã được xuất kho',
     inOtherWarehouse: (warehouse: string) =>
@@ -104,7 +104,7 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
   complete: {
     title: 'Hoàn tất xuất kho',
     warn: 'Không có dữ liệu lấy hàng. Hãy kiểm tra kỹ vật tư thực tế được xuất kho.',
-    lotsOut: 'Các LOT dưới đây được xuất nguyên LOT',
+    lotsOut: 'Các LOT sau xuất nguyên LOT',
     counts: (items: number, lots: number) => `${String(items)} vật tư · ${String(lots)} LOT`,
     foldAll: 'Thu gọn tất cả',
     unfoldAll: 'Mở tất cả',

@@ -2,7 +2,7 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const putaway: Translated<typeof ko.putaway> = {
-  title: 'Cất hàng',
+  title: 'Cất vật tư',
   record: 'Xong cất hàng',
   worker: {
     loading: 'Đang xác nhận mã nhân viên',
@@ -74,11 +74,11 @@ export const putaway: Translated<typeof ko.putaway> = {
     autoAnywhere: 'Ghi nhận ngay vào vị trí đã quét. Hãy kiểm tra chỗ cất trước khi quét',
   },
   verdict: {
-    matched: 'Đây là vị trí bảo quản của mặt hàng này',
+    matched: 'Đúng vị trí bảo quản mặt hàng',
     temporary: 'Nếu phải để tạm, hãy sang màn hình cất hàng vào vị trí tạm',
     temporaryMove: 'Chuyển sang xếp tạm',
     notAllowed: (allowed: string) => `Không phải vị trí bảo quản của mặt hàng này (${allowed})`,
-    outsideConfirmed: 'Cất vào vị trí không phải vị trí lưu trữ',
+    outsideConfirmed: 'Cất ngoài vị trí lưu trữ',
     anywhere: 'Mặt hàng chưa định vị trí bảo quản. Có thể cất ở bất kỳ đâu trong kho này',
     notRecorded: 'Chưa ghi nhận',
   },
@@ -123,7 +123,7 @@ export const putaway: Translated<typeof ko.putaway> = {
     lotsLoading: 'Đang tải LOT chờ cất',
     lotsLoadFailed: 'Không xác nhận được LOT chờ cất. Hãy kiểm tra kết nối.',
     tasksLegend: 'Lệnh cất hàng',
-    none: 'Không có LOT chờ cất hay lệnh cất hàng nào',
+    none: 'Không có LOT hay lệnh chờ cất',
     noInboundLot: 'Không có LOT nhập (luồng cũ)',
     columns: { no: 'No', item: 'Mặt hàng', qty: 'Số lượng', progress: 'Cất' },
     progress: (done: number, total: number) => `${String(done)}/${String(total)}`,
@@ -173,7 +173,7 @@ export const putaway: Translated<typeof ko.putaway> = {
     wrongWarehouse: {
       MATERIAL: 'Vật tư chỉ được cất vào kho vật tư',
       PRODUCT: 'Thành phẩm chỉ được cất vào kho thành phẩm',
-      other: 'Không thể cất LOT này vào kho này',
+      other: 'Không cất được LOT vào kho này',
     },
     designatedLabel: 'Danh sách vị trí cất',
     designatedAnywhere: 'Chưa có vị trí chỉ định',
@@ -222,7 +222,7 @@ export const putaway: Translated<typeof ko.putaway> = {
     },
     confirmCount: (count: number) => `Cất ${String(count)} LOT`,
     sameItemOnly: 'Khác mặt hàng',
-    sameItemHint: 'Chỉ cất chung được LOT cùng mặt hàng',
+    sameItemHint: 'Chỉ cất chung LOT cùng mặt hàng',
     sameStatusOnly: 'Không cất chung được LOT khác kết quả kiểm tra',
     alreadyListed: 'LOT này đã có trong danh sách',
     lotsQty: (count: number, qty: string) => `${String(count)} LOT, ${qty}`,

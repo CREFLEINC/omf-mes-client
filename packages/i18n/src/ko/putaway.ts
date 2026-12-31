@@ -1,5 +1,5 @@
 export const putaway = {
-  title: '적치',
+  title: '자재 적치',
   record: '적치 완료',
   worker: {
     loading: '사번을 확인하는 중입니다',

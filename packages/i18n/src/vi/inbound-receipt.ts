@@ -2,7 +2,7 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
-  title: 'Nhập hàng',
+  title: 'Nhập vật tư',
   scan: {
     label: 'Nhãn thùng',
     prompt: 'Hãy quét nhãn thùng',
@@ -49,7 +49,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     empty: 'Chưa đăng ký thùng nào',
     label: 'Danh sách nhập hàng',
     done: 'Đã chốt nhập',
-    emptyOpen: 'Không có mặt hàng nào đang nhập',
+    emptyOpen: 'Không có mặt hàng đang nhập',
     columns: {
       no: 'No',
       item: 'Mặt hàng',
@@ -59,7 +59,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     closed: 'Đã chốt',
     over: (qty: string) => `Vượt ${qty}`,
     open: (itemCode: string, itemName: string) => `Xem thùng ${itemCode} ${itemName}`,
-    loadFailed: 'Không tải được danh sách nhập hàng',
+    loadFailed: 'Không tải được danh sách nhập',
     retry: 'Tải lại',
   },
   expected: {
@@ -67,9 +67,9 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     today: 'Nhập hàng hôm nay',
     overdue: 'Hàng dự kiến nhập trước hôm nay',
     mixedUom: 'Nhiều ĐVT',
-    noneToday: 'Không có P/O nào dự kiến nhập hôm nay',
+    noneToday: 'Hôm nay không có P/O dự kiến',
     loading: 'Đang tải kế hoạch nhập hàng',
-    loadFailed: 'Không tải được kế hoạch nhập hàng',
+    loadFailed: 'Không tải được kế hoạch nhập',
     open: (supplierName: string) => `Xem mặt hàng của ${supplierName}`,
     columns: {
       no: 'No',
@@ -85,7 +85,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     orderNoMatch: 'Không tìm thấy P/O',
     items: 'Mặt hàng cần nhập',
     itemsLoading: 'Đang tải mặt hàng cần nhập',
-    itemsLoadFailed: 'Không tải được mặt hàng cần nhập',
+    itemsLoadFailed: 'Không tải được mặt hàng nhập',
     noneLeft: 'Các P/O của nhà cung cấp này đã nhập đủ',
   },
   lots: {
@@ -179,7 +179,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
       NO_IQC_RESULT: 'Yêu cầu IQC cũng bị hủy',
       INSPECTION_NOT_REQUIRED: 'Bản ghi bỏ qua IQC cũng bị hủy',
     },
-    back: 'Thùng quay về danh sách đang nhập',
+    back: 'Thùng về danh sách đang nhập',
     cancel: 'Đóng',
     proceed: 'Hủy chốt',
     done: (itemCode: string, itemName: string) => `Đã hủy chốt ${itemCode} ${itemName}`,

@@ -528,7 +528,7 @@ describe('AppLayout', () => {
       </Shell>,
     );
 
-    await user.click(screen.getByRole('button', { name: '적치 화면' }));
+    await user.click(screen.getByRole('button', { name: '자재 적치 화면' }));
 
     expect(await screen.findByText('적치 화면')).toBeInTheDocument();
   });

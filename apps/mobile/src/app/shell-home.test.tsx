@@ -225,7 +225,7 @@ describe('작업 목록', () => {
 
     expect(linkedPaths()).toEqual([...homeScreens.map((each) => each.to), '/settings']);
 
-    await user.click(screen.getByRole('link', { name: '적치' }));
+    await user.click(screen.getByRole('link', { name: '자재 적치' }));
 
     expect(await screen.findByText('작업 화면')).toBeInTheDocument();
   });

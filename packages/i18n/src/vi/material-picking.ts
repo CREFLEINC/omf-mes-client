@@ -32,7 +32,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     loading: 'Đang tải lệnh lấy hàng',
     loadFailed: 'Không xác nhận được lệnh lấy hàng. Hãy kiểm tra kết nối.',
     none: 'Không có lệnh lấy hàng cần lấy',
-    noneWorkable: 'Hiện chưa có lệnh nào lấy hàng được',
+    noneWorkable: 'Chưa có lệnh nào lấy được',
     noStockToggle: (count: number, open: boolean) =>
       `Hết tồn kho ${String(count)} ${open ? '(thu gọn)' : '(xem)'}`,
     closed: 'Lệnh này đã xuất kho xong. Không xuất lại được.',
@@ -72,7 +72,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     heldReason: (reason: string) => `Lý do tạm giữ ${reason}`,
     heldReasonUnknown: (code: string) => `Lý do tạm giữ ${code} (không có tên hiển thị)`,
     heldReasonLoading: 'Đang xác nhận lý do tạm giữ',
-    heldReasonFailed: 'Không xác nhận được lý do tạm giữ',
+    heldReasonFailed: 'Chưa xác nhận được lý do giữ',
     done: 'Lấy hàng xong',
     columns: { item: 'Hàng', place: 'Vị trí tồn', left: 'Đã lấy' },
     morePlaces: (count: number) => `+${String(count)} vị trí`,
@@ -104,9 +104,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     manualLabel: 'Nhập tay',
     manualSubmit: 'Đưa vào',
     mismatch: (item: string) => `Quét LOT cùng mặt hàng và đơn vị với ${item}`,
-    notInOrder: 'Mặt hàng không thuộc yêu cầu này',
+    notInOrder: 'Mặt hàng ngoài yêu cầu này',
     itemDone: (item: string) => `Đã lấy đủ số lượng yêu cầu của ${item}`,
-    noStock: 'LOT này không có tồn kho trong kho này',
+    noStock: 'LOT không có tồn ở kho này',
     checking: 'Đang kiểm tra LOT đã quét',
     stockFailed: 'Không thể xác minh vị trí tồn kho LOT. Kiểm tra kết nối và vị trí tồn kho.',
     lookupFailed: 'Không thể xác minh LOT. Kiểm tra mã và kết nối.',
@@ -220,7 +220,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   pickOutcome: {
     sent: { title: 'Đã ghi lấy hàng', description: '' },
     queued: {
-      title: 'Đã đưa việc lấy hàng vào hàng chờ gửi',
+      title: 'Lấy hàng đang chờ gửi',
       description: 'Sẽ gửi khi có kết nối. Hiện chưa gửi.',
     },
     rejected: {
@@ -248,7 +248,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
       `Hãy in ${String(count)} nhãn gộp tại POP và dán lên xe đẩy`,
   },
   queued: {
-    title: 'Đã đưa việc xuất kho vào hàng chờ gửi',
+    title: 'Xuất kho đang chờ gửi',
     description: 'Sẽ gửi khi có kết nối. Chưa phải là đã xác nhận, gửi xong vẫn có thể bị trả lại.',
     bundleLabels: (count: number): string =>
       `Sau khi gửi xong, hãy in ${String(count)} nhãn gộp tại POP và dán lên xe đẩy.`,
@@ -280,7 +280,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     noneOpen: 'Không có gói nhỏ cần xuất. Hãy lấy hàng trước.',
     legend: 'Kiểm gói nhỏ',
     scanPlaceholder: 'Hãy quét nhãn gói nhỏ',
-    title: 'Hãy quét lần lượt từng nhãn gói nhỏ',
+    title: 'Hãy quét từng nhãn gói nhỏ',
     progress: (done: number, total: number) => `${String(done)} / ${String(total)}`,
     count: (count: number) => `${String(count)} gói nhỏ`,
     chip: (lot: string, scanned: boolean) => `${lot} ${scanned ? 'đã kiểm' : 'chưa kiểm'}`,
@@ -323,7 +323,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     loadFailed: 'Không xác nhận được danh sách xuất kho. Hãy kiểm tra kết nối.',
     cutOff: (count: number) =>
       `Có quá nhiều phiếu nên chỉ tra cứu được ${count.toLocaleString('ko-KR')} phiếu`,
-    none: 'Không có phiếu trả hàng, hủy cần xuất',
+    none: 'Không có phiếu trả, hủy cần xuất',
     columns: {
       no: 'No',
       kind: 'Loại',
@@ -349,7 +349,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     waiting: 'Chưa quét',
     confirmed: (item: string, qty: string) => `Đã quét ${item} ${qty}`,
     again: (item: string) => `${item} đã quét rồi`,
-    notInIssue: 'LOT này không thuộc phiếu xuất này',
+    notInIssue: 'LOT không thuộc phiếu xuất này',
     notInIssueWhy: 'Đừng xuất LOT này, hãy quét LOT khác.',
     close: 'Đóng thông báo',
     submit: 'Xác nhận xuất kho',
