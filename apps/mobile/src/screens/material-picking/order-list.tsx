@@ -1,12 +1,13 @@
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { EmptyList } from '../../patterns/empty-list';
 import { LoadingRows } from '../../patterns/list-loading';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { useServerReachable } from '../../patterns/online-status';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
@@ -21,6 +22,38 @@ export interface PickingOrderListProps {
   orders: UseQueryResult<PickingOrder[]>;
   onChoose: (pickingOrderId: number) => void;
 }
+
+const LIST_REFRESH_MS = 10_000;
+
+const useFreshOrders = ({ data, refetch }: UseQueryResult<PickingOrder[]>): void => {
+  const listed = (data ?? []).length > 0;
+  const active = useServerReachable() && listed;
+  const [wasListed] = useState(listed);
+
+  useEffect(() => {
+    if (wasListed) void refetch({ cancelRefetch: false });
+  }, [wasListed, refetch]);
+
+  useEffect(() => {
+    if (!active) return;
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'hidden') void refetch({ cancelRefetch: false });
+    }, LIST_REFRESH_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [active, refetch]);
+};
+
+const OrderProgress = ({ picked, total }: { picked: number; total: number }) => (
+  <span className="pick-table__progress" role="img" aria-label={t.orders.pickedOf(picked, total)}>
+    <span>
+      <span style={{ width: `${String((picked / total) * 100)}%` }} />
+    </span>
+    <span>{`${String(picked)}/${String(total)}`}</span>
+  </span>
+);
 
 const moreItemsOf = (order: PickingOrder): number =>
   order.leadItem ? Math.max(0, order.itemCount - 1) : 0;
@@ -41,6 +74,7 @@ const headOf = (group: OrderGroup): { title: string; span: string | null } =>
 
 export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) => {
   const failureText = useLoadFailure();
+  useFreshOrders(orders);
   const [noStockOpen, setNoStockOpen] = useState(false);
   const [term, setTerm] = useState<string | null>(null);
   const needle = term?.trim().toLowerCase() ?? '';
@@ -193,7 +227,14 @@ const OrderTable = ({ orders, noStock = false, loading = false, onChoose }: Orde
                         </span>
                       </button>
                     </td>
-                    <td className="pick-table__to">{destinationOf(order, t.orders.toWorkOrder)}</td>
+                    <td className="pick-table__to">
+                      <span className="pick-table__destination">
+                        {destinationOf(order, t.orders.toWorkOrder)}
+                      </span>
+                      {order.pickedItemCount === undefined || order.itemCount === 0 ? null : (
+                        <OrderProgress picked={order.pickedItemCount} total={order.itemCount} />
+                      )}
+                    </td>
                     <td className="pick-table__go">
                       <Icon name="chevron_right" size={20} />
                     </td>

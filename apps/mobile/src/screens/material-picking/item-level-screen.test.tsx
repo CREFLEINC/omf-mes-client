@@ -565,6 +565,18 @@ describe('품목 단위 지시서 피킹', () => {
     expect(asked.filter((path) => path.startsWith('/mdm/locations'))).toEqual([]);
   });
 
+  it('남은 수량을 채울 재고가 없는 자재만 재고 없음으로 보인다', async () => {
+    mount({ items: [PIN, BUSH], lots: [] });
+    await openOrder();
+
+    const bush = await rowOf('BUSH');
+    expect(bush).toHaveAttribute('data-out-of-stock', 'true');
+    expect(bush).toHaveTextContent(t.lines.noStock);
+    const pin = await rowOf('PIN');
+    expect(pin).toHaveAttribute('data-out-of-stock', 'false');
+    expect(pin).not.toHaveTextContent(t.lines.noStock);
+  });
+
   it('같은 품목의 LOT을 스캔하면 재고만큼 채워 위치와 함께 보낸다', async () => {
     const { picks } = mount({ items: [PIN], lots: [{ ...PIN_LOT, places: { 21: 900 } }] });
     await openOrder();

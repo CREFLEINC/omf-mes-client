@@ -102,6 +102,9 @@ export const itemRowsOf = (
   ];
 };
 
+export const isOutOfStockRow = (row: ItemRow): boolean =>
+  row.state === 'open' && row.noStock > 0 && row.noStock >= row.remaining;
+
 export const itemUnitOf = (
   row: ItemRow,
   packages: ReadonlyMap<number, PackageUnit | null>,

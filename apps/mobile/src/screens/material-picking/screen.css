@@ -153,7 +153,7 @@
 }
 
 .pick-table__col-line {
-  width: 116px;
+  width: 144px;
 }
 
 .pick-table__col-go {
@@ -330,6 +330,35 @@
   font-size: 12px;
   line-height: 16px;
   white-space: normal;
+}
+
+.pick-table__destination {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick-table__progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  color: var(--on-surface);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-table__progress > span:first-child {
+  flex: 1;
+  height: 6px;
+  background: var(--outline-variant);
+}
+
+.pick-table__progress > span:first-child > span {
+  display: block;
+  height: 100%;
+  background: var(--semantic-success);
 }
 
 .pick-table td.pick-table__go {
@@ -1275,6 +1304,15 @@
 
 .pick-table--items tr[data-picking='true'] > td {
   background: var(--semantic-warning-container);
+}
+
+.pick-table--items tr[data-out-of-stock='true'] > td {
+  background: var(--semantic-error-container);
+}
+
+.pick-table--items tr[data-out-of-stock='true'] > td.pick-table__place {
+  color: var(--on-semantic-error-container);
+  font-weight: 700;
 }
 
 .other-actions {

@@ -45,7 +45,8 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     destinationOffline: 'Không xác nhận được kho đến. Hãy kiểm tra kết nối.',
     destinationUnknown:
       'Không xác nhận được kho đến. Không phải do kết nối, hãy báo người phụ trách.',
-    columns: { no: 'No', item: 'Sản phẩm / Vật tư', to: 'Nơi đến' },
+    columns: { no: 'No', item: 'Sản phẩm / Vật tư', to: 'Nơi đến / Xong' },
+    pickedOf: (done: number, total: number) => `Xong ${String(done)}/${String(total)}`,
     search: 'Tìm sản phẩm, vật tư, nơi đến',
     moreItems: (count: number) => `+${String(count)} mã`,
     materials: (count: number) => `${String(count)} mã vật tư`,
@@ -78,6 +79,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     done: 'Lấy hàng xong',
     columns: { item: 'Hàng', place: 'Vị trí tồn', left: 'Đã lấy' },
     search: 'Tìm hàng, vị trí',
+    noStock: 'Hết tồn',
     doneOnly: 'Xong',
     noneDone: 'Chưa có vật tư nào lấy xong',
     morePlaces: (count: number) => `+${String(count)} vị trí`,
