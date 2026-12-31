@@ -105,7 +105,7 @@ export const printLabelStub = (
       (row) => !isHere(row) && isIn(row, search.get('otherDateFrom'), search.get('otherDateTo')),
     );
 
-    await onCall(search);
+    if (size > 1) await onCall(search);
 
     return jsonResponse({
       items: found.slice((page - 1) * size, page * size),

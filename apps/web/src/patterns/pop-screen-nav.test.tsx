@@ -169,13 +169,14 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
           },
         },
         {
-          match: (request) => path(request) === '/logistics/split-material-lots',
+          match: (request) => path(request) === '/logistics/print-labels',
           respond: (request) => {
             asked.push(request.url);
             return jsonResponse({
               items: [],
               page: { page: 1, size: 1, total: 3 },
-              unprintedCount: 3,
+              kindCounts: { split: 1, bundle: 0, cart: 2, direct: 5 },
+              otherStateTotal: null,
             });
           },
         },
