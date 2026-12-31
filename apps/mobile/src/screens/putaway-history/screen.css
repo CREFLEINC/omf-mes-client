@@ -23,20 +23,6 @@
   gap: var(--space-1, 4px);
 }
 
-.putaway-history__date {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2, 8px);
-}
-
-.putaway-history__day {
-  flex: 1 1 0;
-  min-width: 0;
-  font: var(--type-title-sm);
-  text-align: center;
-}
-
 .putaway-history__count {
   margin: 0;
   font: var(--type-title-sm);

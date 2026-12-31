@@ -2,9 +2,12 @@ import { readEveryPage, type ApiClient, type paths } from '@omf-mes/api-client';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { dayBefore } from '../../patterns/day-stepper';
+import { fetchItem, masterKeys, type ItemSummary } from '../../patterns/masters';
+import { toPlantParts } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 import { productionIssueKeys } from '../production-issue/queries';
-import type { GoodsIssue, GoodsIssueLine } from './issue-cancel';
+import { ISSUE_STATUS, type GoodsIssue, type GoodsIssueLine } from './issue-cancel';
 import { pickingKeys } from './queries';
 
 const LIST_SIZE = 200;
@@ -47,6 +50,8 @@ export const issueLinesKey = (goodsIssueId: number) =>
 const issueCancelKeys = {
   issues: ['picking-cancellable-issues'] as const,
   ofWarehouse: (warehouseId: number) => ['picking-cancellable-issues', warehouseId] as const,
+  ofPeriod: (warehouseId: number, from: string, to: string, withItems: boolean) =>
+    ['picking-cancellable-issues', warehouseId, 'period', from, to, withItems] as const,
 };
 
 const useCancellableIssuesQuery = <Selected>(
@@ -79,6 +84,69 @@ export const useCancellableIssues = (warehouseId: number): UseQueryResult<GoodsI
 
 export const useCancellableCutOffCount = (warehouseId: number): number | null =>
   useCancellableIssuesQuery(warehouseId, cutOffCountOf).data ?? null;
+
+export interface PeriodIssues extends AwaitingIssues {
+  items: ReadonlyMap<number, ItemSummary>;
+}
+
+export const useIssuesOfPeriod = (
+  warehouseId: number,
+  from: string,
+  to: string,
+  withItems: boolean,
+): UseQueryResult<PeriodIssues> => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  return useQuery({
+    queryKey: issueCancelKeys.ofPeriod(warehouseId, from, to, withItems),
+    staleTime: 0,
+    refetchOnMount: 'always',
+    queryFn: async ({ signal }) => {
+      // 서버는 기간을 UTC 날짜로 자르므로 공장 날짜 하루가 UTC 이틀에 걸친다
+      const { issues, isComplete } = await readAwaitingIssues(
+        client,
+        {
+          sourceWarehouseId: warehouseId,
+          sourceDocumentTypeCode: 'PICKING_ORDER',
+          issuedAtFrom: dayBefore(from, 1),
+          issuedAtTo: to,
+          sort: 'issuedAt,desc',
+          ...(withItems ? { withLines: true } : {}),
+        },
+        signal,
+      );
+      const shown = issues.filter((issue) => {
+        const date = toPlantParts(issue.issuedAt)?.date;
+
+        return (
+          issue.statusCode !== ISSUE_STATUS.registered &&
+          date !== undefined &&
+          from <= date &&
+          date <= to
+        );
+      });
+      const itemIds = [
+        ...new Set(shown.flatMap((issue) => (issue.lines ?? []).map((line) => line.itemId))),
+      ];
+      const items = await Promise.all(
+        itemIds.map(
+          async (itemId) =>
+            [
+              itemId,
+              await queryClient.fetchQuery({
+                queryKey: masterKeys.item(itemId),
+                queryFn: () => fetchItem(client, itemId),
+                staleTime: Infinity,
+              }),
+            ] as const,
+        ),
+      );
+
+      return { issues: shown, isComplete, items: new Map(items) };
+    },
+  });
+};
 
 export const useIssueLines = (goodsIssueId: number): UseQueryResult<GoodsIssueLine[]> => {
   const { client } = useApiClient();

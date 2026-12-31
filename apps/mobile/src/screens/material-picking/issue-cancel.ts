@@ -1,9 +1,31 @@
-import type { ApiError, components } from '@omf-mes/api-client';
+import type { ApiError, components, GoodsIssueListed } from '@omf-mes/api-client';
 
-export type GoodsIssue = components['schemas']['GoodsIssue'];
+export type GoodsIssue = GoodsIssueListed;
 export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
 
 export const REASON_MAX = 500;
+
+export const ISSUE_STATUS = {
+  registered: 'REGISTERED',
+  posted: 'POSTED',
+  cancelRequested: 'CANCEL_REQUESTED',
+  cancelled: 'CANCELLED',
+} as const;
+
+export type CancelLock = 'cancelled' | 'cancelRequested' | 'received';
+
+export const cancelLockOf = (
+  issue: GoodsIssue,
+  cancellable: readonly GoodsIssue[] | undefined,
+): CancelLock | null => {
+  if (issue.statusCode === ISSUE_STATUS.cancelled) return 'cancelled';
+  if (issue.statusCode === ISSUE_STATUS.cancelRequested) return 'cancelRequested';
+
+  return cancellable === undefined ||
+    cancellable.some((each) => each.goodsIssueId === issue.goodsIssueId)
+    ? null
+    : 'received';
+};
 
 export interface IssuedItem {
   key: string;
@@ -34,6 +56,39 @@ export const issuedItemsOf = (lines: readonly GoodsIssueLine[]): IssuedItem[] =>
   }
 
   return [...groups].map(([key, { lots, ...group }]) => ({ key, ...group, lotCount: lots.size }));
+};
+
+export interface IssuedItemRow {
+  key: string;
+  issue: GoodsIssue;
+  item: IssuedItem;
+  itemCode: string;
+}
+
+export const issuedItemRowsOf = (
+  issues: readonly GoodsIssue[],
+  items: ReadonlyMap<number, { itemCode: string; itemName: string }>,
+  term: string,
+): IssuedItemRow[] => {
+  const needle = term.trim().toLowerCase();
+
+  return issues.flatMap((issue) =>
+    issuedItemsOf(issue.lines ?? []).flatMap((item) => {
+      const found = items.get(item.itemId);
+
+      return found !== undefined &&
+        [found.itemCode, found.itemName].some((text) => text.toLowerCase().includes(needle))
+        ? [
+            {
+              key: `${String(issue.goodsIssueId)}:${item.key}`,
+              issue,
+              item,
+              itemCode: found.itemCode,
+            },
+          ]
+        : [];
+    }),
+  );
 };
 
 export type CancelFailure =
