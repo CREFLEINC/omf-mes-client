@@ -54,7 +54,7 @@ const summaryOf = (order: PickingOrder): { title: string; detail: string } => {
       product.name,
       others.length > 0 ? t.orders.moreItems(others.length) : '',
     ].join(' '),
-    detail: detailOf([lines, until]) || requestNo,
+    detail: detailOf([until, lines]) || requestNo,
   };
 };
 

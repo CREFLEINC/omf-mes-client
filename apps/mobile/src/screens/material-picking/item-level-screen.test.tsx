@@ -987,7 +987,7 @@ describe('품목 단위 지시서 피킹', () => {
       await rowOf('PIN');
 
       const info = screen.getByRole('button', { name: /AAR5WY1 FS-540/ });
-      expect(info).toHaveTextContent('조립 2라인, 12-31 (목) 08:00까지');
+      expect(info).toHaveTextContent('12-31 (목) 08:00까지, 조립 2라인');
       await userEvent.click(info);
 
       const dialog = await screen.findByRole('dialog', { name: t.request.title });
