@@ -9,7 +9,7 @@ import './work-card.css';
 
 const t = messages.materialPicking.card;
 
-export type WorkStatusTone = 'idle' | 'loading' | 'success' | 'warning' | 'error';
+export type WorkStatusTone = 'idle' | 'success' | 'warning' | 'error';
 
 export interface WorkStatus {
   tone: WorkStatusTone;
@@ -19,7 +19,6 @@ export interface WorkStatus {
 
 const STATUS_ICON: Record<WorkStatusTone, string> = {
   idle: 'barcode_scanner',
-  loading: 'progress_activity',
   success: 'check',
   warning: 'warning',
   error: 'close',

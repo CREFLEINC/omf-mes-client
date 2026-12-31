@@ -209,11 +209,11 @@ export const materialPicking = {
   },
   outOfSequence: '선출 순서가 앞선 LOT 이 있습니다. 그대로 피킹할 수 있습니다.',
   bag: {
-    duplicate: (lotNo: string): string => `이미 찍은 소포장입니다: ${lotNo}`,
-    heldBack: '앞 소포장을 저장하지 못해 새 소포장으로 넘어가지 않았습니다. 수량을 확인해 주세요.',
+    duplicate: (lotNo: string): string => `이미 스캔한 자재입니다: ${lotNo}`,
+    heldBack: '앞 자재를 저장하지 못해 다음 자재로 넘어가지 않았습니다. 수량을 확인해 주세요.',
     waiting: (count: number): string =>
-      `앞 소포장을 처리하는 중입니다. 이어서 받을 소포장 ${String(count)}개`,
-    dropped: (lotNos: string): string => `받지 않은 소포장입니다. 다시 찍어 주세요: ${lotNos}`,
+      `앞 자재를 처리하는 중입니다. 이어서 처리할 스캔 ${String(count)}건`,
+    dropped: (lotNos: string): string => `처리하지 않은 스캔입니다. 다시 스캔해 주세요: ${lotNos}`,
     picked: '이미 피킹한 소포장입니다. 출고하려면 자재 출고에서 스캔해 주세요.',
     unsaved: '피킹 기록 버튼을 눌러야 반영됩니다.',
     /** 스캔했지만 수량을 자동으로 채우지 못한 이유 — 빈 칸에 「0 BAG」만 보이지 않게 알린다. */
@@ -283,9 +283,9 @@ export const materialPicking = {
     chooseAll: '전체 선택',
     chosen: (count: number, total: number) => `${String(count)}/${String(total)}개`,
     back: '돌아가기',
-    effect: '자재는 원래 위치에 놓아 주세요.',
-    effectSplit: '라벨은 버리고 자재는 원래 위치에 놓아 주세요.',
-    done: (item: string) => `${item} 피킹을 취소했습니다`,
+    effect: (places: string) => `자재는 원래 위치(${places})에 놓아 주세요.`,
+    effectSplit: (places: string) => `라벨은 버리고 자재는 원래 위치(${places})에 놓아 주세요.`,
+    done: (item: string, places: string) => `${item} 피킹을 취소했습니다. ${places}에 놓아 주세요.`,
     queued: '피킹 취소를 전송 대기에 저장했습니다.',
     rejected: '피킹 취소를 전송하지 못했습니다. 전송 실패 기록에서 사유를 확인해 주세요.',
   },

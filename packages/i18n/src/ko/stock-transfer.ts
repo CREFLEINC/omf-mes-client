@@ -45,6 +45,8 @@ export const stockTransfer = {
       alreadyThere: '이미 도착 위치에 있는 자재입니다',
       notMyWarehouse: '이 창고의 자재가 아닙니다',
       notMyWarehouseWhy: '위치 이동은 이 기기에 지정된 창고 안에서만 할 수 있습니다.',
+      otherStock: '다른 창고의 재고입니다',
+      otherStockWhy: '이 기기에 지정된 창고의 재고만 보낼 수 있습니다.',
       noWarehouse: '이 기기에는 창고가 지정되어 있지 않습니다',
       noWarehouseWhy:
         '위치 이동은 창고가 지정된 기기에서만 할 수 있습니다. 관리자에게 알려 주세요.',

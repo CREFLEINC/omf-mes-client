@@ -4,7 +4,7 @@ import type { Dispatch, SetStateAction } from 'react';
 
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { listLotNos } from '../../patterns/lot-short-no';
-import type { Bag } from './bags';
+import { bagPlaceOf, bagPlacesOf, type Bag } from './bags';
 import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
@@ -30,6 +30,8 @@ export const UnpickDialog = ({
 }: UnpickDialogProps) => {
   const picked = bags.filter((bag) => chosen.has(bag.key));
   const shorts = listLotNos(bags.map((bag) => bag.lot.lotNo));
+  const places = bagPlacesOf(picked.length === 0 ? bags : picked);
+  const severalPlaces = new Set(bags.map(bagPlaceOf)).size > 1;
   const allChosen = picked.length === bags.length;
 
   return (
@@ -95,6 +97,7 @@ export const UnpickDialog = ({
               />
               <span data-full-lot={bag.lot.lotNo} className="pick-cancel__lot">
                 {shorts.get(bag.lot.lotNo) ?? bag.lot.lotNo}
+                {severalPlaces ? <small>{bagPlaceOf(bag)}</small> : null}
               </span>
               <strong>{qtyOf(bag)}</strong>
             </button>
@@ -102,7 +105,9 @@ export const UnpickDialog = ({
         </div>
       </div>
       <p className="picking-out__note pick-cancel__note">
-        {bags.some((bag) => bag.lot.splitFromLot !== null) ? t.unpick.effectSplit : t.unpick.effect}
+        {bags.some((bag) => bag.lot.splitFromLot !== null)
+          ? t.unpick.effectSplit(places)
+          : t.unpick.effect(places)}
       </p>
     </ConfirmDialog>
   );

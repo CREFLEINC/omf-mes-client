@@ -70,6 +70,7 @@ const PlaceLines = ({
   ownWarehouseId: number | null;
 }) => {
   const warehouses = useWarehouses();
+  const severalWarehouses = new Set(balances.map(({ warehouseId }) => warehouseId)).size > 1;
 
   return (
     <ul className="stock-card__lines" aria-label={t.location.title}>
@@ -89,7 +90,7 @@ const PlaceLines = ({
           <li key={balanceKey(balance)} className="stock-card__line">
             <span className="stock-card__label">{t.location.title}</span>
             <span className="stock-card__value">
-              {balance.warehouseId === ownWarehouseId ? null : (
+              {!severalWarehouses && balance.warehouseId === ownWarehouseId ? null : (
                 <span>
                   {warehouses.data?.find((each) => each.warehouseId === balance.warehouseId)
                     ?.warehouseCode ?? referenceLabel(names.warehouse(balance.warehouseId))}

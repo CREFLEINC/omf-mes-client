@@ -10,7 +10,6 @@ import { hasUnsavedWork, leaveWith } from '../patterns/unsaved-guard';
 import { keepListboxesInSafeArea } from '../patterns/listbox-safe-area';
 import { useConnection } from '../patterns/online-status';
 import { ScanDockProvider } from '../patterns/scan-dock';
-import { ScanFlashHost } from '../patterns/scan-feedback';
 import { ScreenNoticeSlotProvider } from '../patterns/screen-notice';
 import {
   ScreenTitleProvider,
@@ -274,7 +273,6 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
           onProceed={exitApp}
         />
       </AppShell>
-      <ScanFlashHost />
     </ScreenTitleProvider>
   );
 };

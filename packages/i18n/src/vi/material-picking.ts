@@ -213,12 +213,12 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   },
   outOfSequence: 'Còn LOT có thứ tự xuất trước sớm hơn. Vẫn lấy hàng được.',
   bag: {
-    duplicate: (lotNo: string): string => `Gói nhỏ này đã được quét: ${lotNo}`,
+    duplicate: (lotNo: string): string => `Vật tư này đã được quét: ${lotNo}`,
     heldBack:
-      'Chưa lưu được gói nhỏ trước nên chưa chuyển sang gói nhỏ mới. Vui lòng kiểm tra số lượng.',
+      'Chưa lưu được vật tư trước nên chưa chuyển sang vật tư tiếp theo. Vui lòng kiểm tra số lượng.',
     waiting: (count: number): string =>
-      `Đang xử lý gói nhỏ trước. Số gói nhỏ chờ xử lý tiếp: ${String(count)}`,
-    dropped: (lotNos: string): string => `Gói nhỏ chưa được nhận. Vui lòng quét lại: ${lotNos}`,
+      `Đang xử lý vật tư trước. Số lần quét chờ xử lý tiếp: ${String(count)}`,
+    dropped: (lotNos: string): string => `Lần quét chưa được xử lý. Vui lòng quét lại: ${lotNos}`,
     picked: 'Gói nhỏ này đã lấy rồi. Để xuất kho, hãy quét ở màn hình Xuất kho vật tư.',
     unsaved: 'Phải nhấn nút Ghi lấy hàng thì số lượng mới được ghi nhận.',
     emptyFill: {
@@ -288,9 +288,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     chooseAll: 'Chọn tất cả',
     chosen: (count: number, total: number) => `${String(count)}/${String(total)}`,
     back: 'Quay lại',
-    effect: 'Đặt vật tư về vị trí ban đầu.',
-    effectSplit: 'Bỏ nhãn, đặt vật tư về vị trí ban đầu.',
-    done: (item: string) => `Đã hủy lấy hàng ${item}`,
+    effect: (places: string) => `Đặt vật tư về vị trí ban đầu (${places}).`,
+    effectSplit: (places: string) => `Bỏ nhãn, đặt vật tư về vị trí ban đầu (${places}).`,
+    done: (item: string, places: string) => `Đã hủy lấy hàng ${item}. Hãy đặt về ${places}.`,
     queued: 'Đã lưu yêu cầu hủy lấy hàng vào hàng chờ gửi.',
     rejected: 'Không gửi được yêu cầu hủy lấy hàng. Vui lòng xem lý do trong lịch sử gửi lỗi.',
   },

@@ -1,7 +1,4 @@
 import { Haptics, NotificationType } from '@capacitor/haptics';
-import { useEffect, useState } from 'react';
-
-import './scan-feedback.css';
 
 export type ScanSignal = 'confirm' | 'warn' | 'reject';
 
@@ -74,57 +71,7 @@ const vibrate = (signal: ScanSignal): void => {
   }
 };
 
-type FlashListener = (signal: ScanSignal) => void;
-
-const flashListeners = new Set<FlashListener>();
-
 export const signal = (kind: ScanSignal): void => {
   playTone(TONES[kind]);
   vibrate(kind);
-
-  for (const listener of flashListeners) {
-    listener(kind);
-  }
-};
-
-const FLASH_MS: Record<ScanSignal, number> = { confirm: 400, warn: 0, reject: 700 };
-
-export const ScanFlashHost = () => {
-  const [flash, setFlash] = useState<{ kind: ScanSignal; id: number } | null>(null);
-
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    const listener: FlashListener = (kind) => {
-      if (FLASH_MS[kind] === 0) {
-        return;
-      }
-
-      clearTimeout(timer);
-      setFlash((current) => ({ kind, id: (current?.id ?? 0) + 1 }));
-      timer = setTimeout(() => {
-        setFlash(null);
-      }, FLASH_MS[kind]);
-    };
-
-    flashListeners.add(listener);
-
-    return () => {
-      clearTimeout(timer);
-      flashListeners.delete(listener);
-    };
-  }, []);
-
-  if (flash === null) {
-    return null;
-  }
-
-  return (
-    <div
-      key={flash.id}
-      className={`scan-flash scan-flash--${flash.kind}`}
-      data-signal={flash.kind}
-      aria-hidden="true"
-    />
-  );
 };

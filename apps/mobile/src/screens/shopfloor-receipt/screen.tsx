@@ -180,13 +180,29 @@ export const ShopfloorReceiptScreen = () => {
     firstLotId: number | null;
   } | null>(null);
   const [cancellingReceipt, setCancellingReceipt] = useState(false);
+  const [scanSeq, setScanSeq] = useState(0);
   const found = useScannedGoodsIssue(scanned, chosenIssueId);
   const lookup = found.data ?? null;
   const lotWithoutIssue = lookup?.kind === 'noneForLot' ? lookup.lotId : null;
   const matchedTransfer =
     lotWithoutIssue === null ? undefined : transferWithLot(waitingArrivals, lotWithoutIssue);
-  const seekingTransfer = lotWithoutIssue !== null && takesTransfers && arrivals.isPending;
-  const transfersUnknown = lotWithoutIssue !== null && takesTransfers && arrivals.isError;
+  const [refreshedSeq, setRefreshedSeq] = useState<number | null>(null);
+  const unmatchedLot = lotWithoutIssue !== null && takesTransfers && matchedTransfer === undefined;
+  const seekingTransfer = unmatchedLot && (arrivals.isPending || refreshedSeq !== scanSeq);
+  const transfersUnknown = unmatchedLot && !seekingTransfer && arrivals.isError;
+  const refreshArrivals = arrivals.refetch;
+  useEffect(() => {
+    if (!seekingTransfer) return;
+
+    let dropped = false;
+    void refreshArrivals().finally(() => {
+      if (!dropped) setRefreshedSeq(scanSeq);
+    });
+
+    return () => {
+      dropped = true;
+    };
+  }, [seekingTransfer, refreshArrivals, scanSeq]);
   const issue = lookup?.kind === 'issue' ? lookup.found : null;
   const scannedLotId = lookup?.kind === 'issue' ? lookup.scannedLotId : null;
   const uoms = useUomCodes(found.data !== undefined);
@@ -293,7 +309,6 @@ export const ShopfloorReceiptScreen = () => {
 
   const online = useOnlineStatus();
 
-  const [scanSeq, setScanSeq] = useState(0);
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
   const [shortOpen, setShortOpen] = useState(false);
   const [unplacedOpen, setUnplacedOpen] = useState(false);
@@ -387,6 +402,7 @@ export const ShopfloorReceiptScreen = () => {
     },
   };
 
+  const findingScan = scanned !== null && (found.isPending || seekingTransfer);
   const scanMissed =
     scanned !== null &&
     found.isSuccess &&
@@ -864,11 +880,14 @@ export const ShopfloorReceiptScreen = () => {
         field={scanField}
         label={required(t.issue.scanLabel)}
         prompt={placeable && !closed ? t.place.prompt : t.issue.scanPlaceholder}
+        checking={findingScan ? t.issue.loading : null}
       />
 
       <WorkResult result={workResult} />
 
-      {scanned === null && terminalWarehouseId !== null && terminalWarehouseId !== undefined ? (
+      {(scanned === null || findingScan) &&
+      terminalWarehouseId !== null &&
+      terminalWarehouseId !== undefined ? (
         <WaitingIssueList
           warehouseId={terminalWarehouseId}
           isQueued={(goodsIssueId) => queuedReceiptsFor(pendingOf(RECEIPT_LABEL), goodsIssueId) > 0}
@@ -889,9 +908,6 @@ export const ShopfloorReceiptScreen = () => {
         />
       ) : null}
 
-      {scanned !== null && (found.isPending || seekingTransfer) ? (
-        <p role="status">{t.issue.loading}</p>
-      ) : null}
       {found.isError ? (
         <FailureBanner variant="error" title={failureText(found.error, t.issue.loadFailed)} />
       ) : null}

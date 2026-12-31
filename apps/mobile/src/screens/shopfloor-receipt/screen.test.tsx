@@ -1008,6 +1008,37 @@ describe('생산창고 입고 화면', () => {
         expect(seen[0]?.headers.get('X-Worker-No')).toBe('900028');
       });
 
+      it('목록을 받은 뒤에 보내진 자재도 스캔하면 목록을 다시 받아 바로 받는다', async () => {
+        token.value = tokenFor(55);
+        const asked: URLSearchParams[] = [];
+        const [list, ...rest] = transferRoutes(asked);
+        if (list === undefined) throw new Error('missing route');
+        mount({
+          lots: [{ lotId: 4400, lotNo: 'FLOT-2026-04400' }],
+          extra: [
+            terminalRoute(51),
+            productionRoute('PRODUCTION'),
+            waitingRoute([]),
+            {
+              match: list.match,
+              respond: (req) => {
+                const response = list.respond(req);
+                return asked.length === 1 ? jsonResponse({ items: [], page }) : response;
+              },
+            },
+            ...rest,
+          ],
+        });
+
+        await waitFor(() => {
+          expect(asked).toHaveLength(1);
+        });
+        await scanWaiting('FLOT-2026-04400');
+
+        expect(await screen.findByRole('button', { name: '이동 완료' })).toBeInTheDocument();
+        expect(screen.queryByText('받을 자재 목록에 없는 LOT입니다')).toBeNull();
+      });
+
       it('같은 LOT 에 받을 출고가 있으면 출고 전표를 먼저 연다', async () => {
         token.value = tokenFor(55);
         mount({

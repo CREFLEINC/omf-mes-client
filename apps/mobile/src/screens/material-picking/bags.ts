@@ -7,6 +7,7 @@ import {
 } from '@omf-mes/domain';
 import { messages } from '@omf-mes/i18n';
 
+import { keepHyphens } from '../../patterns/keep-hyphens';
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
 import {
   CART_ISSUE_PATH,
@@ -37,6 +38,12 @@ export interface BagGroup {
 }
 
 export const bagKeyOf = pickedLotKeyOf;
+
+export const bagPlaceOf = ({ lot }: Bag): string =>
+  keepHyphens(lot.locationAliasName ?? lot.locationCode);
+
+export const bagPlacesOf = (bags: readonly Bag[]): string =>
+  [...new Set(bags.map(bagPlaceOf))].join(', ');
 
 const ISSUE_PATH = '/logistics/goods-issues';
 

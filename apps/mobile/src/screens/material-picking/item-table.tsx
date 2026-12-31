@@ -122,6 +122,7 @@ interface ItemTableProps {
   destination: string | null;
   currentLineId: number | null;
   focusKey: string | null;
+  initialTerm: string | null;
   busy: boolean;
   cancelLocked: boolean;
   canCancel: (row: ItemRow) => boolean;
@@ -139,6 +140,7 @@ export const ItemTable = ({
   destination,
   currentLineId,
   focusKey,
+  initialTerm,
   busy,
   cancelLocked,
   canCancel,
@@ -152,10 +154,14 @@ export const ItemTable = ({
   const hold = useHold((row) => {
     if (!cancelLocked && canCancel(row)) onCancel(row);
   });
-  const [term, setTerm] = useState<string | null>(null);
+  const [term, setTerm] = useState<string | null>(initialTerm);
   const [doneOnly, setDoneOnly] = useState(false);
   const table = useRef<HTMLTableElement>(null);
-  const needle = term?.trim().toLowerCase() ?? '';
+  const needles = (term ?? '')
+    .toLowerCase()
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part !== '');
   const isCurrent = (row: ItemRow) =>
     row.lines.some((line) => line.pickingLineId === currentLineId);
   const matches = (row: ItemRow) =>
@@ -163,9 +169,9 @@ export const ItemTable = ({
       row.target.itemCode,
       row.target.itemName,
       ...row.locationIds.map((locationId) => placeOf(row, locationId)),
-    ].some((value) => (value ?? '').toLowerCase().includes(needle));
+    ].some((value) => needles.some((needle) => (value ?? '').toLowerCase().includes(needle)));
   const listed = doneOnly ? rows.filter((row) => row.state === 'done') : rows;
-  const shownRows = needle === '' ? listed : listed.filter(matches);
+  const shownRows = needles.length === 0 ? listed : listed.filter(matches);
   const [seenLineId, setSeenLineId] = useState(currentLineId);
   if (currentLineId !== seenLineId) {
     setSeenLineId(currentLineId);
