@@ -355,7 +355,7 @@
 }
 
 .pick-table tr[data-current='true'] > td:first-child {
-  box-shadow: inset 4px 0 0 var(--semantic-info);
+  box-shadow: inset 4px 0 0 var(--outline);
 }
 
 .pick-table tr[data-held='true'] > td {
