@@ -1286,6 +1286,30 @@ describe('품목 단위 지시서 피킹', () => {
     });
   });
 
+  it.each([
+    [9, 0],
+    [11, 1],
+  ])('목록을 받은 지 %i초면 기록하기 전에 목록을 %i번 다시 받는다', async (seconds, times) => {
+    const { asked, picks } = mount({
+      items: [PIN],
+      lots: [{ ...PIN_LOT, places: { 21: 900 } }],
+    });
+    await openOrder();
+    await rowOf('PIN');
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('900');
+    const reads = () => asked.filter((path) => path === '/logistics/picking-orders/7').length;
+    const before = reads();
+    const later = Date.now() + seconds * 1000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => later);
+
+    await userEvent.click(await recordButton());
+    await waitFor(() => expect(picks).toHaveLength(1));
+    clock.mockRestore();
+
+    expect(reads() - before).toBe(times);
+  });
+
   it('다른 기기가 먼저 끝낸 자재를 기록해도 완료 숫자가 줄었다 늘지 않는다', async () => {
     const { counts } = await recordPin('filled');
 
