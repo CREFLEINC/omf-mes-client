@@ -125,6 +125,71 @@ describe('전송 실패한 기록 화면', () => {
     expect(screen.getByText('설비 고장 보고')).toBeInTheDocument();
   });
 
+  it('피킹 기록은 시각과 품목과 수량과 짧은 사유를 한 줄로 보인다', async () => {
+    seed([
+      record({
+        entry: {
+          ...record().entry,
+          label: '자재 피킹',
+          summary: 'LOT-1 24',
+          itemCode: 'PIN',
+          qtyText: '1 BAG',
+        },
+        error: {
+          kind: 'conflict',
+          cause: 'user',
+          code: 'NO_REMAINING_NEED',
+          message: '이 자재는 더 집을 양이 없습니다.',
+        },
+      }),
+    ]);
+
+    render();
+
+    const row = (await screen.findByText('PIN')).closest('tr')!;
+    expect([...row.cells].map((cell) => cell.textContent)).toEqual([
+      expect.stringMatching(/^\d\d:\d\d$/),
+      'PIN',
+      '1 BAG',
+      '이미 다 피킹됨',
+    ]);
+    expect(screen.queryByText(/LOT-1/)).not.toBeInTheDocument();
+
+    await openDetails();
+    expect(within(screen.getByRole('dialog')).getByText('LOT-1 24')).toBeInTheDocument();
+  });
+
+  it('품목이 없는 기록은 LOT 번호를 라벨의 짧은 번호로 보인다', async () => {
+    seed([
+      record({
+        entry: { ...record().entry, summary: 'M00000420261230002027FHUQK745XAS5M → A-01' },
+      }),
+    ]);
+
+    render();
+
+    expect(await screen.findByText('1230-2027 → A-01')).toBeInTheDocument();
+  });
+
+  it('모두 지우기는 확인한 뒤에만 지운다', async () => {
+    seed([record(), record({ entry: { ...record().entry, id: 'e-2', label: '고장 사진' } })]);
+
+    render();
+
+    const clear = await screen.findByRole('button', { name: '모두 지우기' });
+    await userEvent.click(clear);
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '취소' }));
+    expect(screen.getAllByRole('button', { name: /상세 보기$/ })).toHaveLength(2);
+
+    await userEvent.click(clear);
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: '지우기' }),
+    );
+
+    expect(await screen.findByText('전송 실패한 기록이 없습니다.')).toBeInTheDocument();
+    expect(JSON.parse(store.get(OUTBOX_REJECTED_KEY) ?? '')).toEqual([]);
+  });
+
   it('실패한 것이 없으면 없다고 말한다', async () => {
     render();
 

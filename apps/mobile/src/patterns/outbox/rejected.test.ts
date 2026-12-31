@@ -114,6 +114,6 @@ describe('되돌아온 건', () => {
       AT,
     );
 
-    expect(dropRejected(records, 'e-1').map((record) => record.entry.id)).toEqual(['e-2']);
+    expect(dropRejected(records, ['e-1']).map((record) => record.entry.id)).toEqual(['e-2']);
   });
 });

@@ -231,6 +231,8 @@ export const toUnpickDrafts = (
         group.line.itemCode ?? String(group.line.itemId),
         messages.materialPicking.bags.count(group.bags.length),
       ),
+      ...(group.line.itemCode == null ? {} : { itemCode: group.line.itemCode }),
+      qtyText: messages.outboxRejections.pieces(group.bags.length),
       workerNo,
       idempotencyKey: createIdempotencyKey(),
       method: 'POST',

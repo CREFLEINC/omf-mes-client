@@ -73,5 +73,5 @@ export const appendRejected = (
   return [...records, ...added].slice(-REJECTED_LIMIT);
 };
 
-export const dropRejected = (records: RejectedRecord[], id: string): RejectedRecord[] =>
-  records.filter((record) => record.entry.id !== id);
+export const dropRejected = (records: RejectedRecord[], ids: readonly string[]): RejectedRecord[] =>
+  records.filter((record) => !ids.includes(record.entry.id));

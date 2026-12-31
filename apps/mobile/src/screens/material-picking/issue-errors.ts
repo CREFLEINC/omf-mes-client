@@ -23,6 +23,16 @@ export const issueErrorsOf = (
   });
 };
 
+export const isPickTakenByOther = (error: ApiError): boolean =>
+  error.kind === 'conflict' &&
+  (error.code === 'NO_REMAINING_NEED' ||
+    (error.code === 'LOT_NOT_PICKABLE' && error.reasonCode === 'NO_STOCK'));
+
+export const isUnpickedByOther = (error: ApiError): boolean =>
+  error.kind === 'validation' &&
+  error.errors.length > 0 &&
+  error.errors.every((item) => item.code === 'INVALID' && /^lotIds\[\d+\]$/.test(item.field ?? ''));
+
 export const reasonsOf = (error: ApiError): string[] => {
   if (error.kind === 'validation' || error.kind === 'stateLocked')
     return error.errors.map((item) => item.message).filter((text) => text !== '');
