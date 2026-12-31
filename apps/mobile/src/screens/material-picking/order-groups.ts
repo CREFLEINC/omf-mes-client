@@ -27,6 +27,25 @@ export const destinationOf = (order: PickingOrder, toWorkOrder: string): string 
   return NOT_SET;
 };
 
+export interface Product {
+  itemCode: string;
+  name: string;
+}
+
+export const productsOf = (order: PickingOrder): Product[] => {
+  const demanded = (order.demandWorkOrders ?? []).flatMap((each) => each.item ?? []);
+  const items = demanded.length > 0 ? demanded : order.workOrderItem ? [order.workOrderItem] : [];
+
+  return [
+    ...new Map(
+      items.map((item) => [
+        item.itemId,
+        { itemCode: item.itemCode, name: masterName({ nameVi: item.nameVi }, item.itemName) },
+      ]),
+    ).values(),
+  ];
+};
+
 export const dueDayOf = (order: PickingOrder): string | null =>
   toPlantParts(order.requiredAt)?.date ??
   order.planDate ??

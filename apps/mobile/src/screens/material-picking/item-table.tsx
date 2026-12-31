@@ -10,8 +10,8 @@ import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { type Progress } from '../../patterns/package-qty';
 import { ProgressText } from '../../patterns/work-card';
 import type { ItemRow } from './item-rows';
-import { NOT_SET } from './order-groups';
-import type { PickTarget } from './picking';
+import type { PickingOrder, PickTarget } from './picking';
+import { RequestInfo } from './request-info';
 import { FinishedZones, ZonePicker } from './zone-picker';
 import { isInZones, type Zone } from './zones';
 import '../../patterns/list-box.css';
@@ -123,7 +123,8 @@ interface ItemTableProps {
   boxRef: Ref<HTMLDivElement>;
   loading?: boolean;
   rows: readonly ItemRow[];
-  destination: string | null;
+  order: PickingOrder | null;
+  onInfoClosed: () => void;
   currentLineId: number | null;
   focusKey: string | null;
   initialTerm: string | null;
@@ -145,7 +146,8 @@ export const ItemTable = ({
   boxRef,
   loading = false,
   rows,
-  destination,
+  order,
+  onInfoClosed,
   currentLineId,
   focusKey,
   initialTerm,
@@ -225,14 +227,12 @@ export const ItemTable = ({
 
   return (
     <>
+      {order === null ? null : (
+        <RequestInfo order={order} done={done} total={rows.length} onClosed={onInfoClosed} />
+      )}
       <p className="pick-table__title">
-        <strong>
-          {destination === null || destination === NOT_SET
-            ? null
-            : t.lines.destination(destination)}
-        </strong>
+        <strong>{loading ? null : t.lines.progress(done, rows.length)}</strong>
         {held === 0 ? null : <span>{t.lines.heldCount(String(held))}</span>}
-        {loading ? null : <span>{t.lines.progress(done, rows.length)}</span>}
         <ItemFilterButton
           iconOnly
           activeLabel={term === null && myZones.size > 0 ? t.zones.active(myZones.size) : undefined}

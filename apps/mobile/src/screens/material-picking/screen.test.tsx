@@ -590,21 +590,21 @@ const typeQty = async (user: ReturnType<typeof userEvent.setup>, value: string) 
 };
 
 const chooseOrder = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
+  await user.click(await screen.findByRole('button', { name: /^PK-2026-000077 피킹 요청/ }));
   await screen.findByRole('button', { name: /ABC-123(?!.*취소)/ });
 };
 
 const backToOrders = async () => {
   for (
     let tries = 0;
-    tries < 2 && screen.queryByRole('button', { name: /PK-2026-000077/ }) === null;
+    tries < 2 && screen.queryByRole('button', { name: /^PK-2026-000077 피킹 요청/ }) === null;
     tries += 1
   ) {
     act(() => {
       runBackStep();
     });
   }
-  await screen.findByRole('button', { name: /PK-2026-000077/ });
+  await screen.findByRole('button', { name: /^PK-2026-000077 피킹 요청/ });
 };
 
 const pickLine = async (user: ReturnType<typeof userEvent.setup>, qty: string) => {

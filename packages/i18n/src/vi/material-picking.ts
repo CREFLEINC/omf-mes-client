@@ -57,7 +57,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     open: (no: string) => `Mở lệnh lấy hàng ${no}`,
   },
   lines: {
-    destination: (name: string) => `Nơi đến: ${name}`,
     legend: 'Dòng lấy hàng',
     progress: (done: number, total: number) => `Xong ${String(done)}/${String(total)}`,
     heldCount: (count: string) => `Tạm giữ ${count}`,
@@ -83,6 +82,20 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     noneDone: 'Chưa có vật tư nào lấy xong',
     morePlaces: (count: number) => `+${String(count)} vị trí`,
     open: (item: string) => `Lấy hàng ${item}`,
+  },
+  request: {
+    title: 'Thông tin yêu cầu',
+    no: 'Số yêu cầu',
+    products: 'Sản phẩm',
+    workOrders: 'W/O',
+    lines: 'Chuyền SX',
+    warehouse: 'Kho đến',
+    requiredAt: 'Giờ cần',
+    requestedAt: 'Giờ yêu cầu',
+    materials: 'Vật tư',
+    progress: (total: number, done: number) => `${String(total)} mã, xong ${String(done)}`,
+    until: (when: string) => `trước ${when}`,
+    close: 'Đóng',
   },
   zones: {
     label: 'Khu',
