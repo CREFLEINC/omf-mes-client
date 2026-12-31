@@ -2526,4 +2526,43 @@ describe('자재 목록 필터', () => {
       expect(itemRow('ABC-123')).toBeTruthy();
     });
   });
+
+  it('완료 단추를 누르면 완료된 자재만 보이고 필터를 닫으면 전체로 돌아온다', async () => {
+    const user = userEvent.setup();
+    const [first, second, third] = rows();
+    mount({ lines: [first!, { ...second!, pickedQty: second!.plannedQty }, third!] });
+    await chooseOrder(user);
+
+    const search = await openFilter(user);
+    const doneOnly = screen.getByRole('button', { name: '완료' });
+    await user.click(doneOnly);
+    expect(doneOnly).toHaveAttribute('aria-pressed', 'true');
+    expect(itemRow('LBL-1')).toBeTruthy();
+    expect(itemRow('LBL-2')).toBeNull();
+    expect(itemRow('ABC-123')).toBeNull();
+
+    await user.type(search, 'fs1');
+    expect(screen.getByText('검색된 품목이 없습니다')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: '필터' }));
+    expect(itemRow('ABC-123')).toBeTruthy();
+    await openFilter(user);
+    expect(screen.getByRole('button', { name: '완료' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('완료된 자재만 보는 중에 다른 자재를 스캔하면 전체 목록에서 그 줄을 보인다', async () => {
+    const user = userEvent.setup();
+    mount({ lines: rows() });
+    await chooseOrder(user);
+    await openFilter(user);
+    await user.click(screen.getByRole('button', { name: '완료' }));
+    expect(screen.getByText('완료된 자재가 없습니다')).toBeTruthy();
+
+    await user.type(screen.getByLabelText(/LOT 번호/), LOT_NO);
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => {
+      expect(itemRow('ABC-123')).toBeTruthy();
+    });
+  });
 });

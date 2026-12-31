@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 
 import { Dialog, Icon } from '@crefle/web-ui';
 import { scrollerOf } from '../../patterns/fill-height';
+import { Button } from '../../patterns/button';
 import { EmptyList } from '../../patterns/empty-list';
 import { FitName } from '../../patterns/fit-name';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
@@ -110,6 +111,7 @@ export const ItemTable = ({
 }: ItemTableProps) => {
   const [openedKey, setOpenedKey] = useState<string | null>(null);
   const [term, setTerm] = useState<string | null>(null);
+  const [doneOnly, setDoneOnly] = useState(false);
   const table = useRef<HTMLTableElement>(null);
   const needle = term?.trim().toLowerCase() ?? '';
   const isCurrent = (row: ItemRow) =>
@@ -120,16 +122,24 @@ export const ItemTable = ({
       row.target.itemName,
       ...row.locationIds.map((locationId) => placeOf(row, locationId)),
     ].some((value) => (value ?? '').toLowerCase().includes(needle));
-  const shownRows = needle === '' ? rows : rows.filter(matches);
+  const listed = doneOnly ? rows.filter((row) => row.state === 'done') : rows;
+  const shownRows = needle === '' ? listed : listed.filter(matches);
   const [seenLineId, setSeenLineId] = useState(currentLineId);
   if (currentLineId !== seenLineId) {
     setSeenLineId(currentLineId);
-    if (currentLineId !== null && !shownRows.some(isCurrent)) setTerm(null);
+    if (currentLineId !== null && !shownRows.some(isCurrent)) {
+      setTerm(null);
+      setDoneOnly(false);
+    }
   }
-  const search = (next: string | null) => {
-    setTerm(next);
+  const toTop = () => {
     const box = table.current?.parentElement;
     if (box) box.scrollTop = 0;
+  };
+  const search = (next: string | null) => {
+    setTerm(next);
+    if (next === null) setDoneOnly(false);
+    toTop();
   };
   const openedRow = rows.find((row) => row.key === openedKey);
   const openedLots = openedRow === undefined ? [] : lotsOf(openedRow);
@@ -153,16 +163,33 @@ export const ItemTable = ({
         <ItemFilterButton iconOnly term={term} onTerm={search} />
       </p>
       {term === null ? null : (
-        <ItemSearch
-          term={term}
-          onTerm={search}
-          onScan={onScan}
-          placeholder={t.lines.search}
-          label={t.lines.search}
-        />
+        <div className="pick-table__filter">
+          <ItemSearch
+            term={term}
+            onTerm={search}
+            onScan={onScan}
+            placeholder={t.lines.search}
+            label={t.lines.search}
+          />
+          <Button
+            variant="outlined"
+            size="md"
+            className="pick-table__done-only"
+            aria-pressed={doneOnly}
+            onClick={() => {
+              setDoneOnly(!doneOnly);
+              toTop();
+            }}
+          >
+            {t.lines.doneOnly}
+          </Button>
+        </div>
       )}
       {shownRows.length === 0 ? (
-        <EmptyList compact text={messages.common.itemFilter.noMatch} />
+        <EmptyList
+          compact
+          text={listed.length === 0 ? t.lines.noneDone : messages.common.itemFilter.noMatch}
+        />
       ) : null}
       <div className="list-box pick-table__box--fill" ref={boxRef} hidden={shownRows.length === 0}>
         <table ref={table} className="pick-table pick-table--items" data-cancel={hasCancel}>
