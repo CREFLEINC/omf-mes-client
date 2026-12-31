@@ -647,14 +647,12 @@ export const MaterialPickingScreen = () => {
     });
   }, [scanSeq, lineId]);
 
-  useBackStep(orderId !== null && lineId !== null, () => {
+  useBackStep(orderId !== null, () => {
     if (holdUnsavedBag()) return;
     setLineId(null);
     setScanned(null);
     setQty('');
     setEntryUnit(PACKAGE_UNIT);
-  });
-  useBackStep(orderId !== null && lineId === null, () => {
     workResult.clear();
     setFixItemCodes([]);
     setOrderId(null);

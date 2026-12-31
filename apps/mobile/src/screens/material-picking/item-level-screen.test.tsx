@@ -1,4 +1,4 @@
-import { fireEvent, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
 import { messages } from '@omf-mes/i18n';
@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { scanLikeDevice } from '../../test/scanner-keys';
+import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { MaterialPickingScreen } from './screen';
 
@@ -665,6 +666,19 @@ describe('품목 단위 지시서 피킹', () => {
     scanLikeDevice('LOT-PIN');
 
     expect(await screen.findByDisplayValue('900')).toBeInTheDocument();
+  });
+
+  it('자재를 고른 상태에서 뒤로 가면 한 번에 피킹 요청 목록으로 나간다', async () => {
+    mount({ items: [PIN] });
+    await openOrder();
+    await userEvent.click(within(await rowOf('PIN')).getByRole('button'));
+
+    act(() => {
+      runBackStep();
+    });
+
+    expect(await screen.findByText(t.orders.legend)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: t.card.label })).not.toBeInTheDocument();
   });
 
   it('고른 자재의 카드는 품목코드와 품목명을 따로 한 줄씩 보인다', async () => {
