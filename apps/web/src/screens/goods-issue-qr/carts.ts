@@ -1,6 +1,7 @@
-import { demandLineCodes, type PickingCart } from '@omf-mes/api-client';
+import { demandLines, type PickingCart } from '@omf-mes/api-client';
 
 import type { CartSheetFields } from '../../patterns/label/cart-sheet';
+import { localName } from '../../patterns/master-name';
 
 export const cartQrContent = (cart: PickingCart): string =>
   ['OMF-CART', cart.pickingCartId, cart.pickingOrderNo, cart.cartNo].join('|');
@@ -18,5 +19,7 @@ export const toCartFields = (cart: PickingCart): CartSheetFields => ({
   pickingOrderNo: cart.pickingOrderNo,
   lotCount: cart.lots.length,
   qrContent: cartQrContent(cart),
-  lineCodes: demandLineCodes(cart.demandWorkOrders),
+  lineNames: demandLines(cart.demandWorkOrders).map((line) =>
+    localName(line.lineName, line.nameVi),
+  ),
 });
