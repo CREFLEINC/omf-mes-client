@@ -333,36 +333,6 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     ).toBeInTheDocument();
   });
 
-  it('창고가 지정되지 않은 기기에는 위치 이동이 목록에 없다', async () => {
-    token.value = tokenFor(9001);
-    const { paths } = setup();
-
-    await screen.findByRole('link', { name: new RegExp(messages.materialPicking.title) });
-    await waitFor(() => {
-      expect(paths).toContain('/mdm/terminals/9001');
-    });
-    await waitFor(() => {
-      expect(
-        screen.queryByRole('link', { name: new RegExp(messages.locationMove.title) }),
-      ).toBeNull();
-    });
-    expect(
-      screen.getByRole('link', { name: new RegExp(messages.stockTransfer.title) }),
-    ).toBeInTheDocument();
-  });
-
-  it('창고가 지정된 기기에는 위치 이동이 목록에 있다', async () => {
-    token.value = tokenFor(9001);
-    setup({
-      warehouseName: '합성 자재창고 A',
-      warehouse: { code: 'S110', typeCode: 'MATERIAL' },
-    });
-
-    expect(
-      await screen.findByRole('link', { name: new RegExp(messages.locationMove.title) }),
-    ).toHaveAttribute('href', '/location-move');
-  });
-
   it('홈 본문에는 창고 줄을 두지 않는다(창고는 앱바에만)', async () => {
     token.value = tokenFor(9001);
     const { paths } = setup({

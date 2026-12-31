@@ -24,6 +24,15 @@ body [aria-haspopup='listbox']:not(:disabled) {
   background-color: var(--pda-field-surface);
 }
 
+body > [role='listbox'] {
+  max-width: calc(100vw - 32px);
+}
+
+body > [role='listbox'] > [role='option'] > span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .mobile-shell [class^='_card_'] {
   border-radius: var(--pda-card-radius);
 }

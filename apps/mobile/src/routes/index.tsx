@@ -21,7 +21,6 @@ import { PhysicalCountScreen } from '../screens/physical-count/screen';
 import { ShopfloorReceiptScreen } from '../screens/shopfloor-receipt/screen';
 import { StockInquiryScreen } from '../screens/stock-inquiry/screen';
 import { StockTransferScreen } from '../screens/stock-transfer/screen';
-import { LocationMoveScreen } from '../screens/location-move/screen';
 import { ProductPickingScreen } from '../screens/product-picking/screen';
 import { ProductLotSplitConfirmScreen } from '../screens/product-lot-split-confirm/screen';
 import { ProductReceiptScreen } from '../screens/product-receipt/screen';
@@ -64,7 +63,7 @@ export const appRoutes: RouteObject[] = [
       { path: 'material-input', element: <MaterialInputScreen /> },
       { path: 'shopfloor-receipt', element: <ShopfloorReceiptScreen /> },
       { path: 'stock-transfer', element: <StockTransferScreen /> },
-      { path: 'location-move', element: <LocationMoveScreen /> },
+      { path: 'location-move', element: <Navigate to="/stock-transfer" replace /> },
       { path: 'physical-count', element: <PhysicalCountScreen /> },
       { path: 'equipment-failure', element: <EquipmentFailureScreen /> },
       { path: 'equipment-inspection', element: <EquipmentInspectionScreen /> },

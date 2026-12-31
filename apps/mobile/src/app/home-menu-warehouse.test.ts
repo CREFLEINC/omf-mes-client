@@ -5,7 +5,7 @@ import { homeScreens, visibleScreens } from './home-menu';
 const pathsAt = (warehouse: { typeCode?: string } | null | undefined): string[] =>
   visibleScreens(warehouse).map((screen) => screen.to);
 
-const COMMON = ['/stock-transfer', '/location-move', '/stock-inquiry', '/physical-count'];
+const COMMON = ['/stock-transfer', '/stock-inquiry', '/physical-count'];
 
 describe('이 기기 창고에서 쓰는 작업만 홈에 둔다', () => {
   it('자재 창고', () => {
@@ -53,11 +53,5 @@ describe('이 기기 창고에서 쓰는 작업만 홈에 둔다', () => {
 
     expect(pathsAt(undefined)).toEqual(every);
     expect(pathsAt({})).toEqual(every);
-  });
-
-  it('창고가 지정되지 않은 기기는 창고가 있어야 하는 위치 이동만 뺀다', () => {
-    expect(pathsAt(null)).toEqual(
-      homeScreens.map((screen) => screen.to).filter((path) => path !== '/location-move'),
-    );
   });
 });
