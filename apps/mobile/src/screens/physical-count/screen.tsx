@@ -66,6 +66,7 @@ import {
   toCountDraft,
   uncountedPlanned,
   type DraftLine,
+  type InventoryCountLineReplace,
   type LineEdits,
 } from './count';
 import './screen.css';
@@ -549,7 +550,7 @@ export const PhysicalCountScreen = () => {
       const rejection = result?.rejected.find((each) => mine(each.entry));
 
       if (rejection !== undefined || isRejected(draft.idempotencyKey)) {
-        const sent = (draft.body as { lines: { lotId: number }[] }).lines;
+        const sent = (draft.body as InventoryCountLineReplace).lines;
         const lotNoAt = (index: number) => {
           const lotId = sent[index]?.lotId;
           return current.find((line) => line.lotId === lotId)?.lotNo ?? null;

@@ -849,6 +849,21 @@ describe('재고실사 화면', () => {
     expect(await screen.findByText(pc.scan.refused.noStock(LOT_ELSEWHERE))).toBeTruthy();
   });
 
+  it('거절된 줄이 두 번째로 보낸 줄이어도 그 줄의 LOT 을 보여 준다', async () => {
+    const user = userEvent.setup();
+    mount({ refuseLot: { code: 'LOT_NO_STOCK', message: '재고가 없는 LOT입니다.' } });
+    await openLocation(user);
+
+    await user.type(await screen.findByLabelText(QTY_LABEL), '120');
+    scanLocation(LOT_ELSEWHERE);
+    await user.type(await screen.findByLabelText(/ZZZ-999 .*실물 수량 입력/), '7');
+    await user.click(await screen.findByRole('combobox', { name: /ZZZ-999 .*차이 사유/ }));
+    await user.click(await screen.findByRole('option', { name: '계수 오류' }));
+    await user.click(screen.getByRole('button', { name: '이 위치 완료' }));
+
+    expect(await screen.findByText(pc.scan.refused.noStock(LOT_ELSEWHERE))).toBeTruthy();
+  });
+
   it('다른 창고(다른 공장 포함)에 재고가 있어 서버가 거절하면 그렇게 알려 준다', async () => {
     await sendAdded({
       refuseLot: { code: 'LOT_IN_OTHER_WAREHOUSE', message: '다른 창고에 재고가 있는 LOT입니다.' },
