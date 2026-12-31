@@ -667,6 +667,18 @@ describe('품목 단위 지시서 피킹', () => {
     expect(await screen.findByDisplayValue('900')).toBeInTheDocument();
   });
 
+  it('고른 자재의 카드는 품목코드와 품목명을 따로 한 줄씩 보인다', async () => {
+    mount({ items: [PIN] });
+    await openOrder();
+    await userEvent.click(within(await rowOf('PIN')).getByRole('button'));
+
+    const card = await screen.findByRole('region', { name: t.card.label });
+    const code = within(card).getByText('PIN').closest('p');
+    const name = within(card).getByText('자재').closest('p');
+    expect(code).toHaveTextContent(/^PIN$/);
+    expect(name).not.toBe(code);
+  });
+
   it('자재 줄을 누른 뒤 요청에 없는 자재를 스캔하면 요청의 품목이 아니라고 알린다', async () => {
     mount({ items: [PIN], lots: [{ ...PIN_LOT, itemId: 99, places: { 21: 900 } }] });
     await openOrder();
