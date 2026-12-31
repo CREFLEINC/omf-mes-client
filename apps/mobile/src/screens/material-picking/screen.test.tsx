@@ -2007,7 +2007,14 @@ describe('소포장 확인', () => {
     await holdItem(/ABC-123.* 피킹$/);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('button', { name: t.unpick.proceed })).toBeDisabled();
+    const all = within(dialog).getByRole('button', { name: new RegExp(t.unpick.chooseAll) });
+    expect(all).toHaveTextContent(t.unpick.chosen(0, 2));
+    await user.click(all);
+    expect(all).toHaveTextContent(t.unpick.chosen(2, 2));
+    await user.click(all);
+    expect(within(dialog).getByRole('button', { name: t.unpick.proceed })).toBeDisabled();
     await user.click(within(dialog).getByRole('button', { name: /BAG-2/ }));
+    expect(all).toHaveTextContent(t.unpick.chosen(1, 2));
     expect(mounted.unpicks).toHaveLength(0);
     await user.click(within(dialog).getByRole('button', { name: t.unpick.proceedCount(1) }));
 

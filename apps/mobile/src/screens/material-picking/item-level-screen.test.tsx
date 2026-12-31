@@ -576,7 +576,9 @@ describe('품목 단위 지시서 피킹', () => {
     );
     await holdRow('PIN');
     expect(
-      within(await screen.findByRole('dialog', { name: t.unpick.title })).getByText('9 BAG'),
+      within(await screen.findByRole('dialog', { name: `${t.unpick.title} PIN` })).getByText(
+        '9 BAG',
+      ),
     ).toBeInTheDocument();
   });
 
@@ -596,7 +598,9 @@ describe('품목 단위 지시서 피킹', () => {
     );
     await holdRow('PIN');
     expect(
-      within(await screen.findByRole('dialog', { name: t.unpick.title })).getByText(/^900\sEA$/),
+      within(await screen.findByRole('dialog', { name: `${t.unpick.title} PIN` })).getByText(
+        /^900\sEA$/,
+      ),
     ).toBeInTheDocument();
   });
 

@@ -1557,13 +1557,7 @@ export const MaterialPickingScreen = () => {
             ? t.pack.qty(formatPackQty(bag.qty), uomLabelOf(uoms.data, bag.line.uomId))
             : lotQtyTextOf(row, bag.qty);
         }}
-        onToggle={(key) => {
-          setUnpickKeys((prev) =>
-            prev.has(key)
-              ? new Set([...prev].filter((each) => each !== key))
-              : new Set([...prev, key]),
-          );
-        }}
+        onChoose={setUnpickKeys}
         onCancel={closeUnpick}
         onProceed={(bags) => {
           void unpickBags(bags, {
