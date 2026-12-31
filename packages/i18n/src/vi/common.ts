@@ -16,6 +16,16 @@ export const common: Translated<typeof ko.common> = {
   clear: 'Xóa',
   itemName: 'Tên mặt hàng',
   itemSpec: 'Quy cách',
+  period: {
+    open: (label: string) => `${label}, chọn thời gian`,
+    title: 'Chọn thời gian',
+    presets: { today: 'Hôm nay', yesterday: 'Hôm qua', week: '7 ngày qua', month: '30 ngày qua' },
+    from: 'Từ ngày',
+    to: 'Đến ngày',
+    limit: (days: number) => `Tra cứu tối đa ${String(days)} ngày.`,
+    cancel: 'Đóng',
+    submit: 'Tra cứu',
+  },
   itemFilter: {
     toggle: 'Bộ lọc',
     label: 'Tìm mặt hàng',

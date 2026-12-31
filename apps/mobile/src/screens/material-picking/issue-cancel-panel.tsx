@@ -7,6 +7,7 @@ import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
+import type { DayPeriod } from '../../patterns/day-period';
 import { dayBefore } from '../../patterns/day-stepper';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
@@ -17,6 +18,7 @@ import { useLoadFailure } from '../../patterns/load-failure';
 import { uomLabelOf, useItemCodes, useUomCodes } from '../../patterns/masters';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { formatPackQty } from '../../patterns/package-qty';
+import { PeriodBar } from '../../patterns/period-bar';
 import { plantClock, plantShortDateTime, plantToday } from '../../patterns/plant-time';
 import { referenceLabel } from '../../patterns/reference';
 import { toApiError } from '../../patterns/request';
@@ -44,8 +46,6 @@ import {
   useIssueLines,
   useIssuesOfPeriod,
 } from './issue-cancel-queries';
-import { IssuePeriodBar } from './issue-period';
-import type { IssuePeriod } from './issue-period-range';
 import { usePickingOrder } from './queries';
 import './screen.css';
 import '../../patterns/list-box.css';
@@ -285,7 +285,7 @@ const IssuedItemTable = ({
 };
 
 interface IssueFilter {
-  period: IssuePeriod;
+  period: DayPeriod;
   term: string;
 }
 
@@ -321,7 +321,7 @@ const PeriodIssueList = ({
 
   return (
     <section className="picking-out__section">
-      <IssuePeriodBar
+      <PeriodBar
         today={today}
         period={period}
         onChange={(next) => {

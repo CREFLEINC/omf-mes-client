@@ -409,16 +409,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     dayCount: (count: number) => `Lịch sử xuất kho: ${String(count)} phiếu`,
     dayNone: 'Không có vật tư nào xuất trong ngày này',
     periodNone: 'Không có vật tư nào xuất trong khoảng thời gian này',
-    period: {
-      open: (label: string) => `${label}, chọn thời gian`,
-      title: 'Chọn thời gian',
-      presets: { today: 'Hôm nay', yesterday: 'Hôm qua', week: '7 ngày qua', month: '30 ngày qua' },
-      from: 'Từ ngày',
-      to: 'Đến ngày',
-      limit: (days: number) => `Tra cứu tối đa ${String(days)} ngày.`,
-      cancel: 'Đóng',
-      submit: 'Tra cứu',
-    },
     view: (no: string) => `Xem phiếu xuất ${no}`,
     cancelled: 'Đã hủy',
     locked: {

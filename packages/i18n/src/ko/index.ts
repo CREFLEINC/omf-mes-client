@@ -96,6 +96,7 @@ import { workPrecheckGate } from './work-precheck-gate';
 import { workOrderProgress } from './work-order-progress';
 import { lotTrace } from './lot-trace';
 import { traceTree } from './trace-tree';
+import { inoutHistory } from './inout-history';
 import { stockInquiry } from './stock-inquiry';
 import { materialPicking } from './material-picking';
 import { toolUsage } from './tool-usage';
@@ -287,6 +288,7 @@ export const ko = {
   workOrderProgress,
   lotTrace,
   traceTree,
+  inoutHistory,
   stockInquiry,
   materialPicking,
   shipmentRequestCreate,

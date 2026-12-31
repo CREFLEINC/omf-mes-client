@@ -275,9 +275,11 @@ describe('출고 취소', () => {
     await user.click(await screen.findByRole('button', { name: t.open }));
     await screen.findByText(t.dayNone);
 
-    await user.click(screen.getByRole('button', { name: new RegExp(t.period.title) }));
-    await user.click(screen.getByRole('radio', { name: t.period.presets.week }));
-    await user.click(screen.getByRole('button', { name: t.period.submit }));
+    await user.click(
+      screen.getByRole('button', { name: new RegExp(messages.common.period.title) }),
+    );
+    await user.click(screen.getByRole('radio', { name: messages.common.period.presets.week }));
+    await user.click(screen.getByRole('button', { name: messages.common.period.submit }));
 
     expect(await screen.findByRole('button', { name: t.view(ISSUE_NO) })).toBeInTheDocument();
     expect(Object.fromEntries(listQueries.at(-1) ?? [])).toMatchObject({

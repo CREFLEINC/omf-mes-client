@@ -13,6 +13,16 @@ export const common = {
   clear: '지우기',
   itemName: '품목명',
   itemSpec: '규격',
+  period: {
+    open: (label: string) => `${label}, 기간 선택`,
+    title: '기간 선택',
+    presets: { today: '오늘', yesterday: '어제', week: '최근 7일', month: '최근 30일' },
+    from: '시작일',
+    to: '종료일',
+    limit: (days: number) => `최대 ${String(days)}일까지 조회합니다.`,
+    cancel: '닫기',
+    submit: '조회',
+  },
   itemFilter: {
     toggle: '필터',
     label: '품목 검색',

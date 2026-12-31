@@ -403,16 +403,6 @@ export const materialPicking = {
     dayCount: (count: number) => `출고 내역 ${String(count)}건`,
     dayNone: '이 날 출고한 자재가 없습니다',
     periodNone: '이 기간에 출고한 자재가 없습니다',
-    period: {
-      open: (label: string) => `${label}, 기간 선택`,
-      title: '기간 선택',
-      presets: { today: '오늘', yesterday: '어제', week: '최근 7일', month: '최근 30일' },
-      from: '시작일',
-      to: '종료일',
-      limit: (days: number) => `최대 ${String(days)}일까지 조회합니다.`,
-      cancel: '닫기',
-      submit: '조회',
-    },
     view: (no: string) => `${no} 출고 내역 보기`,
     cancelled: '취소',
     locked: {

@@ -1,36 +1,19 @@
 import { AlertBanner, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Button } from './button';
 import { Card } from './card';
 import { useItemSearch, type ItemOption } from './masters';
+import { useSettled } from './use-settled';
 import './list-box.css';
 
 const t = messages.inboundReceipt.itemPicker;
-
-const SETTLE_MS = 250;
 
 interface ItemPickerProps {
   onPick: (item: ItemOption) => void;
   onCancel: () => void;
 }
-
-const useSettled = (term: string): string => {
-  const [settled, setSettled] = useState(term);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSettled(term);
-    }, SETTLE_MS);
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [term]);
-
-  return settled;
-};
 
 export const ItemPicker = ({ onPick, onCancel }: ItemPickerProps) => {
   const [term, setTerm] = useState('');
