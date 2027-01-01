@@ -1,7 +1,7 @@
 import type { PutawayBatchItem } from '@omf-mes/api-client';
 import { AlertBanner, Checkbox, Dialog, Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { useBackStep } from '../../patterns/back-step';
@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { DialogNote } from '../../patterns/dialog-note';
 import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
+import { useScanQueue } from '../../patterns/scan-queue';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useLocationLineages } from '../../patterns/locations';
@@ -120,6 +121,7 @@ type PutAway = NonNullable<PendingLotLookup['putAway']>;
 export interface PendingLotPanelProps {
   found: PendingLotLookup & { lot: PendingLot };
   more?: readonly PendingLot[];
+  nextScans?: readonly string[];
   workerNo: string;
   onClose: () => void;
   onRecorded: (recorded: DirectRecorded[], summary: DirectSummary) => void;
@@ -128,6 +130,7 @@ export interface PendingLotPanelProps {
 export const PendingLotPanel = ({
   found,
   more = [],
+  nextScans = [],
   workerNo,
   onClose,
   onRecorded,
@@ -457,9 +460,21 @@ export const PendingLotPanel = ({
     }
   };
 
+  const queueScan = useScanQueue(judge);
+  const firstScans = useRef(nextScans);
+
+  useEffect(() => {
+    firstScans.current.forEach(queueScan);
+    firstScans.current = [];
+  }, [queueScan]);
+
   const locationField = useScanField({
     onScan: (value) => {
-      void judge(value.trim());
+      if (inFlight.current) {
+        playErrorTone();
+        return;
+      }
+      queueScan(value.trim());
     },
   });
 

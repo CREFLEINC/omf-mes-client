@@ -26,6 +26,7 @@ import { useOutbox } from '../../patterns/outbox';
 import { useBackStep } from '../../patterns/back-step';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useScanField } from '../../patterns/use-scan-field';
+import { useNextScan, useWaitingScans } from '../../patterns/waiting-scans';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useTerminalWarehouse } from '../../patterns/terminal-warehouse';
@@ -127,7 +128,11 @@ export const StockTransferScreen = () => {
   const [arriving, setArriving] = useState<{
     found: UnfinishedTransfer;
     firstLotId: number | null;
+    nextScans: readonly string[];
   } | null>(null);
+  const [sending, setSending] = useState(false);
+  const scans = useWaitingScans();
+  const takeWaitingScans = scans.takeAll;
   const [rejected, setRejected] = useState(false);
   const [arrivedIds, setArrivedIds] = useState<ReadonlySet<number>>(new Set());
   const workResult = useWorkResult();
@@ -223,7 +228,7 @@ export const StockTransferScreen = () => {
       setScannedLot(null);
       setScanKey((key) => key + 1);
       signal('confirm');
-      setArriving({ found, firstLotId: lot.lotId });
+      setArriving({ found, firstLotId: lot.lotId, nextScans: takeWaitingScans() });
     };
 
     if (arrival !== undefined && (destination === null || balances.isError)) {
@@ -355,6 +360,7 @@ export const StockTransferScreen = () => {
     destination,
     inside,
     managed,
+    takeWaitingScans,
   ]);
 
   useEffect(() => {
@@ -430,8 +436,16 @@ export const StockTransferScreen = () => {
     }
   }, [notFound]);
 
-  const sendField = useScanField({
-    onScan: (value) => {
+  const checkingScan =
+    scannedLot !== null &&
+    (foundLot.isPending ||
+      (foundLot.data && (arrivalsLoading || !balances.isError)) ||
+      (lotMissing && (scannedPlace.isPending || scannedPlace.data != null)));
+
+  useNextScan(
+    scans,
+    Boolean(checkingScan) || sending || rejected || arriving !== null || elsewhere !== null,
+    (code) => {
       setView(null);
       setProblem(null);
       setPlacePicked(false);
@@ -442,7 +456,13 @@ export const StockTransferScreen = () => {
       setUnknownBusinessUnit(false);
       setLifecycleNotice(null);
       workResult.clear();
-      setScannedLot(value.trim());
+      setScannedLot(code);
+    },
+  );
+
+  const sendField = useScanField({
+    onScan: (value) => {
+      scans.add(value.trim());
     },
   });
 
@@ -515,6 +535,7 @@ export const StockTransferScreen = () => {
     }
 
     inFlight.current = true;
+    setSending(true);
     setSaveFailed(false);
     setLotBlocked(null);
     workResult.clear();
@@ -558,6 +579,7 @@ export const StockTransferScreen = () => {
       sendField.focus({ preventScroll: true });
     } finally {
       inFlight.current = false;
+      setSending(false);
     }
   };
 
@@ -577,6 +599,7 @@ export const StockTransferScreen = () => {
         key={arriving.found.transfer.stockTransferId}
         found={arriving.found}
         firstLotId={arriving.firstLotId}
+        nextScans={arriving.nextScans}
         nextLabel={t.another}
         onLeave={restart}
         onDone={(stockTransferId, notice) => {
@@ -690,11 +713,6 @@ export const StockTransferScreen = () => {
     ? selected
     : ((duplicateAt >= 0 ? lines[duplicateAt] : added) ?? lines.at(-1) ?? null);
   const cardProblem = cardLine === null ? null : qtyProblemOf(cardLine);
-  const checkingScan =
-    scannedLot !== null &&
-    (foundLot.isPending ||
-      (foundLot.data && (arrivalsLoading || !balances.isError)) ||
-      (lotMissing && scannedPlace.isPending));
   const closeNotice = (onClick: () => void) => (
     <IconButton icon="close" size="md" aria-label={t.scan.close} onClick={onClick} />
   );
@@ -964,7 +982,7 @@ export const StockTransferScreen = () => {
           actionOf={t.unfinished.receiveOf}
           onChoose={(found) => {
             workResult.clear();
-            setArriving({ found, firstLotId: null });
+            setArriving({ found, firstLotId: null, nextScans: [] });
           }}
         />
       )}
@@ -1017,7 +1035,7 @@ export const StockTransferScreen = () => {
         <BottomActionBar
           primary={{
             label: inside ? t.inside.submit(lines.length) : t.submitShip(lines.length),
-            disabled: !ready,
+            disabled: !ready || Boolean(checkingScan) || scans.waiting.length > 0,
             onClick: () => void submit(),
           }}
         />

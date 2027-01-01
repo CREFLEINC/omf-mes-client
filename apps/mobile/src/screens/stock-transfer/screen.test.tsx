@@ -404,7 +404,14 @@ const SignedIn = ({ children }: { children: ReactNode }) => {
   return worker === null ? null : children;
 };
 
-const mount = (options: Options = {}) => {
+const slowly =
+  (respond: ReturnType<typeof createStubFetch>): ReturnType<typeof createStubFetch> =>
+  async (...request) => {
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    return respond(...request);
+  };
+
+const mount = (options: Options = {}, isSlow = false) => {
   token.value = options.myWarehouse === undefined ? null : tokenFor(55);
 
   return renderWithProviders(
@@ -414,7 +421,7 @@ const mount = (options: Options = {}) => {
         <StockTransferScreen />
       </SignedIn>
     </MemoryRouter>,
-    { fetch: createStubFetch(routes(options)) },
+    { fetch: isSlow ? slowly(createStubFetch(routes(options))) : createStubFetch(routes(options)) },
   );
 };
 
@@ -423,6 +430,15 @@ const scanInto = (label: string, code: string) => {
   field.focus();
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, code);
   field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
+};
+
+const scanFast = (label: string, codes: readonly string[]) => {
+  for (const code of codes) {
+    scanInto(label, code);
+    screen
+      .getByLabelText(label)
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  }
 };
 
 const pickDestination = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -551,6 +567,43 @@ describe('재고 이동 화면', () => {
 
     expect(await screen.findByText('보낼 목록에 추가했습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '보내기 (1건)' })).toBeDisabled();
+  });
+
+  it('앞 LOT 을 조회하는 동안 찍은 LOT 도 순서대로 모두 담는다', async () => {
+    mount({}, true);
+    await screen.findByLabelText(SCAN);
+
+    scanFast(SCAN, [LOT_NO, OTHER_LOT_NO]);
+
+    expect(await screen.findByRole('button', { name: '보내기 (2건)' })).toBeTruthy();
+  });
+
+  it('없는 라벨 뒤에 이어 찍은 LOT 도 담는다', async () => {
+    mount({}, true);
+    await screen.findByLabelText(SCAN);
+
+    scanFast(SCAN, [UNKNOWN_CODE, LOT_NO, OTHER_LOT_NO]);
+
+    expect(await screen.findByRole('button', { name: '보내기 (2건)' })).toBeTruthy();
+  });
+
+  it('도착 화면이 열리기 전에 이어 찍은 LOT 도 받을 목록에서 확인한다', async () => {
+    mount({ unfinished: true, undividedTo: true, returnedTwoLots: true }, true);
+    await screen.findByLabelText(SCAN);
+
+    scanFast(SCAN, [LOT_NO, OTHER_LOT_NO]);
+
+    expect(await screen.findByText('확인 2 / 2', {}, { timeout: 3000 })).toBeTruthy();
+  });
+
+  it('도착 화면에서 빠르게 이어 찍은 LOT 을 모두 확인한다', async () => {
+    const user = userEvent.setup();
+    mount({ unfinished: true, undividedTo: true, returnedTwoLots: true }, true);
+    await openArrival(user);
+
+    scanFast(await findArriveLotField(), [LOT_NO, OTHER_LOT_NO]);
+
+    expect(await screen.findByText('확인 2 / 2')).toBeTruthy();
   });
 
   it('이 기기가 관리하는 다른 창고의 자재를 스캔하면 창고 변경을 묻고 그 자재로 이어 간다', async () => {

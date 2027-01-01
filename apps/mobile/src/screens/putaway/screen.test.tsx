@@ -1745,6 +1745,31 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('앞 LOT 을 확인하는 동안 찍은 LOT 도 모두 담는다', async () => {
+    const user = userEvent.setup();
+    const d = messages.putaway.direct;
+    const more = [2, 3, 4].map((n) => pendingLot({ lotId: 40 + n, lotNo: `RM-LOT-030${n}` }));
+    mount([lotsLookup([pendingLot(), ...more]), checkRoute()], {
+      pendingLots: [pendingLot(), ...more],
+    });
+    await screen.findByText('RM-1001');
+    const scanFast = (field: HTMLElement, codes: readonly string[]) => {
+      for (const code of codes) {
+        into(field as HTMLInputElement, code);
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      }
+    };
+
+    scanFast(await screen.findByLabelText(/자재 라벨 스캔/), [PENDING_NO, 'RM-LOT-0302']);
+    await screen.findByRole('table', { name: d.lotList });
+    scanFast(screen.getByLabelText(/위치 코드 스캔/), ['RM-LOT-0303', 'RM-LOT-0304']);
+
+    expect(await screen.findByText(d.omittedLots(1))).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: d.showAllLots }));
+    const all = await screen.findByRole('table', { name: d.allLots });
+    expect(within(all).getAllByRole('row')).toHaveLength(5);
+  });
+
   it('목록은 최근 3개만 보이고 나머지는 생략 개수로 알린다', async () => {
     const d = messages.putaway.direct;
     const more = [2, 3, 4].map((n) => pendingLot({ lotId: 40 + n, lotNo: `RM-LOT-030${n}` }));

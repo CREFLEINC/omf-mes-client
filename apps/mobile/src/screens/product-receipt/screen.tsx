@@ -22,6 +22,7 @@ import { useOutbox } from '../../patterns/outbox';
 import { RejectedNotice } from '../../patterns/rejected-notice';
 import { currentPlantId } from '../../patterns/plant';
 import { useScanField } from '../../patterns/use-scan-field';
+import { useNextScan, useWaitingScans } from '../../patterns/waiting-scans';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useTerminalWarehouses } from '../../patterns/this-terminal';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
@@ -113,7 +114,9 @@ export const ProductReceiptScreen = () => {
   const [scanSeq, setScanSeq] = useState(0);
   const [codeSeq, setCodeSeq] = useState(0);
   const [selection, setSelection] = useState<{ key: string; codeSeq: number } | null>(null);
-  const judgedSeq = useRef(0);
+  const [judgedSeq, setJudgedSeq] = useState(0);
+  const [sending, setSending] = useState(false);
+  const scans = useWaitingScans();
   const codeSeqRef = useRef(0);
   codeSeqRef.current = codeSeq;
   const [addedKey, setAddedKey] = useState<string | null>(null);
@@ -268,15 +271,15 @@ export const ProductReceiptScreen = () => {
   useAdvanceTo(lines.length > 0, contentsSection);
 
   useEffect(() => {
-    if (!placeFound || scannedCode === null || judgedSeq.current === codeSeq) {
+    if (!placeFound || scannedCode === null || judgedSeq === codeSeq) {
       return;
     }
 
-    judgedSeq.current = codeSeq;
+    setJudgedSeq(codeSeq);
     setScannedLocation(scannedCode);
     setConfirmedOutside(false);
     signal('confirm');
-  }, [placeFound, scannedCode, codeSeq]);
+  }, [placeFound, scannedCode, codeSeq, judgedSeq]);
 
   useEffect(() => {
     const lot = scannedLot.data;
@@ -285,11 +288,11 @@ export const ProductReceiptScreen = () => {
       return;
     }
 
-    if (judgedSeq.current === codeSeq) {
+    if (judgedSeq === codeSeq) {
       return;
     }
 
-    judgedSeq.current = codeSeq;
+    setJudgedSeq(codeSeq);
     const line = lotLineOf(lot);
 
     if (linesRef.current.some((each) => each.key === line.key)) {
@@ -303,7 +306,7 @@ export const ProductReceiptScreen = () => {
     setAddedKey(line.key);
     signal('confirm');
     setLines((current) => withLotLine(current, line));
-  }, [scannedLot.data, codeSeq, refusedStockedLotIds]);
+  }, [scannedLot.data, codeSeq, judgedSeq, refusedStockedLotIds]);
 
   useEffect(() => {
     if (stockedLotIds === '') {
@@ -316,15 +319,33 @@ export const ProductReceiptScreen = () => {
     setLines((current) => current.filter((line) => !ids.has(line.lotId)));
   }, [stockedLotIds]);
 
+  const looking =
+    scannedCode !== null &&
+    (scannedLot.isFetching ||
+      (lotMissing && (locations.isPending || (managed && scannedPlace.isFetching))));
+  const lookingWithoutWarehouse = lotMissing && warehouseId === null;
+  const judging =
+    judgedSeq !== codeSeq &&
+    (placeFound || (foundLot !== null && lotRefusal === null && !lotStocked));
+  const checkingStock =
+    foundLot !== null &&
+    (stocked.get(foundLot.lotId) === 'checking' ||
+      alreadyStocked.some((line) => line.lotId === foundLot.lotId));
+  const scanBusy = (looking && !lookingWithoutWarehouse) || judging || checkingStock;
+
+  useNextScan(scans, scanBusy || sending || outcome !== null, (code) => {
+    setScannedCode(code);
+    setScanSeq((seq) => seq + 1);
+    setCodeSeq((seq) => seq + 1);
+    setAddedKey(null);
+    setDuplicateKey(null);
+    setViewKey(null);
+    workResult.clear();
+  });
+
   const unitScan = useScanField({
     onScan: (value) => {
-      setScannedCode(value.trim());
-      setScanSeq((seq) => seq + 1);
-      setCodeSeq((seq) => seq + 1);
-      setAddedKey(null);
-      setDuplicateKey(null);
-      setViewKey(null);
-      workResult.clear();
+      scans.add(value.trim());
     },
   });
 
@@ -387,6 +408,7 @@ export const ProductReceiptScreen = () => {
     }
 
     inFlight.current = true;
+    setSending(true);
     setSaveFailed(false);
 
     try {
@@ -491,6 +513,7 @@ export const ProductReceiptScreen = () => {
       );
     } finally {
       inFlight.current = false;
+      setSending(false);
     }
   };
 
@@ -526,10 +549,6 @@ export const ProductReceiptScreen = () => {
   const added = lines.find((line) => line.key === addedKey) ?? null;
   const duplicateAt = lines.findIndex((line) => line.key === duplicateKey);
   const total = lines.reduce((sum, line) => sum + (Number(line.qty) || 0), 0);
-  const looking =
-    scannedCode !== null &&
-    (scannedLot.isFetching ||
-      (lotMissing && (locations.isPending || (managed && scannedPlace.isFetching))));
 
   const rejectTitle = scannedLot.isError
     ? (failureText(scannedLot.error, t.unit.lotLoadFailed) ?? t.unit.lotLoadFailed)
@@ -798,7 +817,7 @@ export const ProductReceiptScreen = () => {
             prompt={`${t.summary.count(lines.length)} ${total.toLocaleString('ko-KR')}`}
             primary={{
               label: t.submit,
-              disabled: !ready,
+              disabled: !ready || scanBusy || scans.waiting.length > 0,
               onClick: () => void submit(),
             }}
           />

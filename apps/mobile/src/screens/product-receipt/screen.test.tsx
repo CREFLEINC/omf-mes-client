@@ -408,14 +408,21 @@ const SignedIn = ({ children }: { children: ReactNode }) => {
   return worker === null ? null : children;
 };
 
-const mount = (options: Options = {}) =>
+const slowly =
+  (respond: ReturnType<typeof createStubFetch>): ReturnType<typeof createStubFetch> =>
+  async (...request) => {
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    return respond(...request);
+  };
+
+const mount = (options: Options = {}, isSlow = false) =>
   renderWithProviders(
     <MemoryRouter>
       <SignedIn>
         <ProductReceiptScreen />
       </SignedIn>
     </MemoryRouter>,
-    { fetch: createStubFetch(routes(options)) },
+    { fetch: isSlow ? slowly(createStubFetch(routes(options))) : createStubFetch(routes(options)) },
   );
 
 const scanUnit = (value: string) => {
@@ -424,6 +431,22 @@ const scanUnit = (value: string) => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, value);
   field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
 };
+
+const scanFast = (codes: readonly string[]) => {
+  for (const code of codes) {
+    scanUnit(code);
+    screen
+      .getByLabelText(/LOT 라벨, 위치 라벨 스캔/)
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  }
+};
+
+const shownLots = () =>
+  new Set(
+    [...document.querySelectorAll('[data-full-lot]')].map((each) =>
+      each.getAttribute('data-full-lot'),
+    ),
+  );
 
 const pickWarehouse = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('combobox', { name: '입고 창고' }));
@@ -472,6 +495,39 @@ describe('제품 입고 화면', () => {
     await pickLocation();
 
     expect(screen.getAllByLabelText(/실물 수량/)).toHaveLength(1);
+  });
+
+  it('앞 스캔을 조회하는 동안 찍은 LOT 과 위치도 모두 처리한다', async () => {
+    const user = userEvent.setup();
+    mount({ scanLot: {}, secondLot: true }, true);
+    await pickWarehouse(user);
+
+    scanFast([LOT_NO, LOT_NO_2, LOC_CODE]);
+
+    await waitFor(
+      () => {
+        expect(shownLots()).toEqual(new Set([LOT_NO, LOT_NO_2]));
+        expect(placeRow()).toHaveTextContent(LOC_NAME);
+      },
+      { timeout: 4000 },
+    );
+    await readyToSubmit();
+  });
+
+  it('이미 입고한 LOT 은 이어서 다른 LOT 을 찍어도 오류음으로 알리고 뺀다', async () => {
+    const user = userEvent.setup();
+    mount({ scanLot: {}, secondLot: true, stockedLotIds: [8201] }, true);
+    await pickWarehouse(user);
+
+    scanFast([LOT_NO, LOT_NO_2]);
+
+    await waitFor(
+      () => {
+        expect(shownLots()).toEqual(new Set([LOT_NO_2]));
+      },
+      { timeout: 4000 },
+    );
+    expect(tone.played).toBe(1);
   });
 
   it('위치를 먼저 스캔하고 LOT 을 나중에 스캔해도 입고할 수 있다', async () => {
