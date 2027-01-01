@@ -96,6 +96,7 @@ export const productionIssue = {
     PENDING: '대기',
     SCRAPPED: '폐기',
     NO_STOCK: '재고 없음',
+    SHORTAGE_RECORDED: '실재고 부족',
   },
 
   complete: {

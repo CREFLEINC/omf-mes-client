@@ -18250,6 +18250,161 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/inventory/stock-shortages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 실재고 부족 기록
+     * @description 위치에 전산 재고는 있는데 실물을 집을 수 없을 때 그 위치 · 품목의 집을 수 있는 수량을 모두 묶는다. 묶은 수량은 보유에는 그대로 있고 가용에서만 빠져, 위치 안내 · 피킹 · 출고 요청 계산에서 바로 없는 재고가 된다. 일부만 모자라면 있는 만큼 먼저 집고 부른다. 재고는 줄지 않는다 — 나중에 재고 조정으로 줄이거나 :cancel 로 되돌린다. 이유(reasonCode)는 표시일 뿐 처리는 같다: 불량 창고 이동 · 품질 판정 · 폐기를 하지 않는다. PDA(MOBILE) 단말만 부른다. 근거: PDA 실재고 부족(사용자 승인 2027-01-01)
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['StockShortageCreate'];
+        };
+      };
+      responses: {
+        /** @description 기록함 */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['StockShortage'];
+          };
+        };
+        /** @description 검증 실패 — locationId INVALID 그 위치에 집을 수 있는 이 품목의 재고가 없음 · pickingOrderId INVALID 그 창고의 피킹 지시가 아님 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description PDA 단말 토큰이 아니거나 사번이 없다 · 단말 창고가 아닌 위치 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — M-01-08 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description SHORTAGE_QTY_CHANGED — 화면에서 본 수량(expectedQty)과 지금 집을 수 있는 수량이 다르다. 아무것도 기록하지 않는다 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['StockShortageConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/inventory/stock-shortages:cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 실재고 부족 취소
+     * @description 실물을 찾았을 때 그 LOT · 위치의 열린 기록을 모두 풀어 다시 집을 수 있게 한다. 기록이 여러 건이어도 한 번에 푼다. 불량 창고로 옮길 때도 먼저 취소한다 — 묶인 수량은 옮길 수 없다. 근거: PDA 실재고 부족(사용자 승인 2027-01-01)
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          'X-Worker-No'?: components['parameters']['WorkerNoOptional'];
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['StockShortageCancel'];
+        };
+      };
+      responses: {
+        /** @description 풀었음 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['StockShortageCancelResult'];
+          };
+        };
+        /** @description STATE_LOCKED — 그 LOT · 위치에 열린 기록이 없다(이미 취소했거나 조정함) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 단말 토큰 · 사번 또는 세션 · 단말 창고가 아닌 위치 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — M-01-08 · W-01-07 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/inventory/counts': {
     parameters: {
       query?: never;
@@ -64092,6 +64247,8 @@ export interface components {
        * @example 0
        */
       blockedQty: number;
+      /** @description PDA 「실재고 부족」으로 묶은 수량. 보유에는 들어 있고 가용과 보류(blockedQty)에는 없다 — 보유 = 예약 + 피킹 + 보류 + 실재고 부족 + 가용. 기록은 GET /inventory/stock-shortages. 근거: PDA 실재고 부족(사용자 승인 2027-01-01) */
+      shortageQty?: number;
       /** @description 이동 중 수량. 보유 · 가용 · 묶인 수량에는 넣지 않는다 */
       inTransitQty: number;
       /**
@@ -64174,6 +64331,73 @@ export interface components {
       inboundLotId?: number | null;
       /** @description inboundLotId 의 입하 LOT 번호 — 없으면 null. groupBy=LOT 줄에만 싣는다 */
       inboundLotNo?: string | null;
+    };
+    /**
+     * @description NOT_FOUND 못 찾음 · DEFECTIVE 불량이라 못 씀. 이유 표시이고 처리는 같다
+     * @enum {string}
+     */
+    StockShortageReasonCode: 'NOT_FOUND' | 'DEFECTIVE';
+    StockShortageCreate: {
+      /** Format: int64 */
+      locationId: number;
+      /** Format: int64 */
+      itemId: number;
+      reasonCode: components['schemas']['StockShortageReasonCode'];
+      /** @description 화면이 작업자에게 보인 수량 — 그 위치 · 품목의 LOT 가용 합(GET /inventory/balances 의 availableQty) */
+      expectedQty: number;
+      /**
+       * Format: int64
+       * @description 피킹 중에 적었으면 그 피킹 지시
+       */
+      pickingOrderId?: number;
+    };
+    StockShortage: {
+      /** Format: int64 */
+      stockShortageId: number;
+      /** @description 묶은 LOT 과 수량 */
+      lots: {
+        /** Format: int64 */
+        lotId: number;
+        lotNo: string;
+        qty: number;
+      }[];
+    };
+    StockShortageCancel: {
+      /** Format: int64 */
+      lotId: number;
+      /** Format: int64 */
+      locationId: number;
+    };
+    StockShortageCancelResult: {
+      /** Format: int64 */
+      lotId: number;
+      /** Format: int64 */
+      locationId: number;
+      /** @description 다시 집을 수 있게 된 수량 */
+      releasedQty: number;
+    };
+    /** @description LOT 에 「실재고 부족」이 적힌 위치. 근거: PDA 실재고 부족(사용자 승인 2027-01-01) */
+    StockShortagePlace: {
+      /** Format: int64 */
+      locationId: number;
+      locationCode: string;
+      /** @description 위치 별칭 — 없으면 null 이고 화면은 locationCode 를 보인다 */
+      locationAlias: string | null;
+      /** @description 부족으로 묶인 수량 */
+      shortageQty: number;
+    };
+    StockShortageConflictResponse: {
+      /** @enum {string} */
+      conflictCause: 'user';
+      /** @description 요청의 Accept-Language 첫 언어가 vi 이면 베트남어로 답한다 */
+      message: string;
+      /** @enum {string} */
+      code: 'SHORTAGE_QTY_CHANGED' | 'DUPLICATE_KEY' | 'INVALID_STATE';
+      /** @description SHORTAGE_QTY_CHANGED 일 때만 있다 */
+      meta?: {
+        /** @description 지금 집을 수 있는 수량 */
+        availableQty: number;
+      };
     };
     StockedLocations: {
       /** @description 도착한 재고가 있는 위치 — 보유 수량이 0 이 아닌 재고 줄이 있다(하위 위치를 못 다는 기준과 같다). 이동 중만 있는 위치는 들지 않는다 */
@@ -70625,6 +70849,11 @@ export interface components {
        * @example 20
        */
       noStockQty?: number;
+      /**
+       * @description 품목 단위 지시서(pickingOrder.itemLevel)만 — noStockQty 가운데 이 창고에 「실재고 부족」으로 묶인 재고가 있어 못 채우는 양. 묶인 양과 noStockQty 중 작은 값이라 noStockQty 를 넘지 않는다. 0 이면 재고 자체가 없는 것이다. 근거: PDA 실재고 부족(사용자 승인 2027-01-01)
+       * @example 5
+       */
+      shortageQty?: number;
       /** @description 위치 안내 — 열린 지시서에서 이 품목의 남은 양만큼 지금 나갈 LOT 의 위치(완료 미리보기와 같은 배정 · 오래된 순 · 같은 위치는 합침). LOT 번호는 싣지 않는다 — 안내일 뿐 막지 않는다. 남은 양이 없거나 닫힌 지시서면 빈 배열 */
       locations: components['schemas']['PickingItemLocation'][];
     };
@@ -70673,8 +70902,11 @@ export interface components {
         completedByName?: string;
         /** Format: date-time */
         completedAt?: string;
-        /** @description LOT_LOCATION_REQUIRED — 그 LOT 을 집을 수 있는 위치 */
-        locations?: components['schemas']['PickingItemLocation'][];
+        /** @description LOT_LOCATION_REQUIRED — 그 LOT 을 집을 수 있는 위치(PickingItemLocation) · LOT_NOT_PICKABLE 의 SHORTAGE_RECORDED — 부족이 적힌 위치(StockShortagePlace) */
+        locations?: (
+          | components['schemas']['PickingItemLocation']
+          | components['schemas']['StockShortagePlace']
+        )[];
       };
       blockers?: components['schemas']['PickingCompletionBlocker'][];
       preview?: components['schemas']['PickingCompletionPreview'];

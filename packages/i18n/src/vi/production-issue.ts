@@ -99,6 +99,7 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     PENDING: 'chờ',
     SCRAPPED: 'hủy bỏ',
     NO_STOCK: 'hết tồn kho',
+    SHORTAGE_RECORDED: 'thiếu thực tế',
   },
 
   complete: {

@@ -32,6 +32,7 @@ import { resourcePicker } from './resource-picker';
 import { masterChange } from './master-change';
 import { usersRoles } from './users-roles';
 import { inboundSchedule } from './inbound-schedule';
+import { stockShortage } from './stock-shortage';
 import { stockStatus } from './stock-status';
 import { goodsIssueQr } from './goods-issue-qr';
 import { popDirectLotLabel } from './pop-direct-lot-label';
@@ -226,6 +227,7 @@ export const ko = {
   masterChange,
   usersRoles,
   inboundSchedule,
+  stockShortage,
   stockStatus,
   goodsIssueQr,
   popDirectLotLabel,
