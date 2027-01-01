@@ -18,6 +18,7 @@ export type Completion = components['schemas']['PickingCompletionRecord'];
 export type Preview = components['schemas']['PickingCompletionPreview'];
 export type PreviewLot = components['schemas']['PickingCompletionLot'];
 export type Blocker = components['schemas']['PickingCompletionBlocker'];
+export type ShortagePlace = components['schemas']['StockShortagePlace'];
 export type CompletionResult = components['schemas']['PickingCompletionResult'];
 
 const t = messages.productionIssue;
@@ -164,6 +165,7 @@ export interface WholeLotMeta {
   warehouseName?: string;
   completedAt?: string;
   completedByName?: string;
+  shortagePlaces?: ShortagePlace[];
 }
 
 export type WholeLotFailure =
@@ -194,6 +196,12 @@ const isPreview = (value: unknown): value is Preview =>
 const isBlocker = (value: unknown): value is Blocker =>
   isRecord(value) && (value.code === 'PICKING_INCOMPLETE' || value.code === 'LOT_HELD');
 
+const isShortagePlace = (value: unknown): value is ShortagePlace =>
+  isRecord(value) &&
+  typeof value.locationId === 'number' &&
+  typeof value.locationCode === 'string' &&
+  typeof value.shortageQty === 'number';
+
 const metaOf = (value: unknown): WholeLotMeta => {
   if (!isRecord(value)) return {};
   const meta: WholeLotMeta = {};
@@ -208,6 +216,9 @@ const metaOf = (value: unknown): WholeLotMeta => {
   for (const key of ['whereCode', 'goodsIssueNo', 'warehouseCode', 'warehouseName'] as const) {
     const text = stringOf(value[key]);
     if (text !== undefined) meta[key] = text;
+  }
+  if (reasonCode === 'SHORTAGE_RECORDED' && Array.isArray(value.locations)) {
+    meta.shortagePlaces = value.locations.filter(isShortagePlace);
   }
   return meta;
 };

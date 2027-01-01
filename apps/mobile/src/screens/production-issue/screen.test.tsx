@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { scanLikeDevice } from '../../test/scanner-keys';
 import { resultTitle } from '../../test/result-title';
 import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
@@ -288,6 +289,7 @@ interface MountOptions {
   terminal?: { warehouseId: number | null; warehouseName: string | null };
   pickReject?: (lotNo: string) => Response | undefined;
   unpickReject?: () => Response | undefined;
+  releaseReject?: () => Response | undefined;
   preview?: (lines: PickingLine[], calls: number) => Response | undefined;
   complete?: (body: Record<string, unknown>, calls: number) => Response | undefined;
 }
@@ -420,6 +422,50 @@ const mount = (options: MountOptions = {}) => {
           else each.pickedQty = 0;
         }
         return jsonResponse(detail());
+      },
+    },
+    {
+      match: pathIs('/inventory/balances'),
+      respond: () =>
+        jsonResponse({
+          items: [],
+          page: { page: 1, size: 1, total: 1 },
+          summary: { availableQty: 120 },
+        }),
+    },
+    {
+      match: pathIs('/inventory/stock-shortages'),
+      respond: async (request) => {
+        const body = await record(request);
+        for (const each of lines)
+          if (each.itemId === body.itemId && each.locationId === body.locationId)
+            each.recommended = false;
+        return jsonResponse(
+          { stockShortageId: 1, lots: [{ lotId: 101, lotNo: 'ML-A', qty: 120 }] },
+          { status: 201 },
+        );
+      },
+    },
+    {
+      match: pathIs('/inventory/stock-shortages:cancel'),
+      respond: async (request) => {
+        const body = await record(request);
+        return (
+          options.releaseReject?.() ??
+          jsonResponse({ lotId: body.lotId, locationId: body.locationId, releasedQty: 100 })
+        );
+      },
+    },
+    {
+      match: pathIs('/trace/lots'),
+      respond: (request) => {
+        const lotNo = new URL(request.url).searchParams.get('lotNo');
+        return jsonResponse({
+          items: lines
+            .filter((each) => each.lotNo === lotNo)
+            .map(({ lotId, itemId }) => ({ lotId, lotNo, itemId })),
+          page: { page: 1, size: 100, total: 1 },
+        });
       },
     },
     {
@@ -1363,5 +1409,102 @@ describe('M-01-16 생산창고 출고 — 다시 보내기', () => {
     expect(written(second)).toEqual(written(first));
     expect(written(third)).toEqual(written(first));
     expectFresh(afterRefusal, third);
+  });
+});
+
+describe('실재고 부족', () => {
+  const s = messages.stockShortage;
+  const shortagePlace = (locationId: number) => ({
+    locationId,
+    locationCode: `L9-0${String(locationId)}`,
+    locationAlias: null,
+    shortageQty: 100,
+  });
+  const recordedAs = (...locationIds: number[]) =>
+    conflict({
+      conflictCause: 'user',
+      code: 'LOT_NOT_PICKABLE',
+      message: 'x',
+      meta: { reasonCode: 'SHORTAGE_RECORDED', locations: locationIds.map(shortagePlace) },
+    });
+
+  it('스캔 결과가 떠 있어도 카드를 누르면 방금 스캔한 품목의 다음 위치를 기록한다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({
+      lines: startLines().map((each) => ({ ...each, locationId: each.pickingLineId })),
+    });
+    await openOrder(user);
+    await scan(user, 'SP-1');
+    await screen.findByText(t.order.picked.mark);
+    await user.click(screen.getByRole('button', { name: s.card('RM-2210') }));
+    await user.click(screen.getByRole('button', { name: s.name }));
+    const dialog = await screen.findByRole('dialog', { name: s.title });
+    const reason = within(dialog).getByRole('button', { name: s.reasons.DEFECTIVE });
+    await waitFor(() => expect(reason).toBeEnabled());
+    await scan(user, 'ML-A');
+    await user.click(reason);
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sent.map((each) => each.path)).toEqual([
+      '/logistics/picking-orders/45:pick-lot',
+      '/inventory/stock-shortages',
+    ]);
+    expect(sent[1]?.headers.get('X-Worker-No')).toBe('900028');
+    expect(sent[1]?.body).toEqual({
+      locationId: 4,
+      itemId: 20,
+      reasonCode: 'DEFECTIVE',
+      expectedQty: 120,
+      pickingOrderId: 45,
+    });
+  });
+
+  it('부족으로 기록한 LOT은 기록을 취소하고 새 키로 다시 피킹한 뒤 기다리던 스캔을 잇는다', async () => {
+    const user = userEvent.setup();
+    const replies = [recordedAs(7)];
+    const { sent } = mount({
+      pickReject: () => replies.shift(),
+      releaseReject: () =>
+        jsonResponse(
+          { errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: 'x' }] },
+          { status: 400 },
+        ),
+    });
+    await openOrder(user);
+    screen.getByLabelText(t.order.scan).focus();
+    scanLikeDevice('ML-A');
+    scanLikeDevice('SP-1');
+    const dialog = await screen.findByRole('dialog', { name: s.found.title });
+    await scan(user, 'ML-B');
+    await user.click(within(dialog).getByRole('button', { name: s.found.proceed }));
+
+    await waitFor(() => expect(sent).toHaveLength(4));
+    expect(sent.map((each) => each.body.lotNo ?? each.body)).toEqual([
+      'ML-A',
+      { lotId: 101, locationId: 7 },
+      'ML-A',
+      'SP-1',
+    ]);
+    expect(sent[2]?.headers.get('Idempotency-Key')).not.toBe(
+      sent[0]?.headers.get('Idempotency-Key'),
+    );
+  });
+
+  it('부족 위치가 여럿이면 고른 위치의 기록만 취소하고, 닫으면 아무것도 보내지 않는다', async () => {
+    const user = userEvent.setup();
+    const replies = [recordedAs(7, 8), recordedAs(7, 8)];
+    const { sent } = mount({ pickReject: () => replies.shift() });
+    await openOrder(user);
+    await scan(user, 'ML-A');
+    await user.click(await screen.findByRole('button', { name: /L9-08/ }));
+    await user.click(await screen.findByRole('button', { name: s.found.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sent).toHaveLength(1);
+
+    await scan(user, 'ML-A');
+    await user.click(await screen.findByRole('button', { name: /L9-08/ }));
+    await user.click(await screen.findByRole('button', { name: s.found.proceed }));
+    await waitFor(() => expect(sent).toHaveLength(4));
+    expect(sent[2]?.body).toEqual({ lotId: 101, locationId: 8 });
   });
 });

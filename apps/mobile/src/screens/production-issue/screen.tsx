@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
+import { useApiClient } from '../../patterns/api-context';
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { playErrorTone } from '../../patterns/error-tone';
@@ -13,13 +14,21 @@ import { useLoadFailure } from '../../patterns/load-failure';
 import { useLocationNameOf } from '../../patterns/locations';
 import { readLocal, writeLocal } from '../../patterns/local-store';
 import { useLotUnits } from '../../patterns/lot-unit';
+import { findLot, type Lot } from '../../patterns/lots';
 import { useOnlineStatus } from '../../patterns/online-status';
+import { PlaceDialog } from '../../patterns/place-dialog';
 import { plantToday } from '../../patterns/plant-time';
 import { signal } from '../../patterns/scan-feedback';
 import { useScanQueue } from '../../patterns/scan-queue';
 import { Steady } from '../../patterns/steady';
 import { ScanZone } from '../../patterns/scan-zone';
 import { ResultHead } from '../../patterns/result-head';
+import {
+  FoundShortageDialog,
+  RecordShortageDialog,
+  ShortageControls,
+  type ShortageTarget,
+} from '../../patterns/stock-shortage';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { QtyTotal, WorkCard } from '../../patterns/work-card';
 import '../../patterns/place-row.css';
@@ -51,9 +60,11 @@ import {
   nextLocationOf,
   wholeLotFailureOf,
   type Blocker,
+  type ItemRow,
   type LotRow,
   type OrderDetail,
   type Preview,
+  type ShortagePlace,
   type WholeLotItem,
 } from './model';
 import { OrderList } from './order-list';
@@ -88,6 +99,16 @@ type Sheet =
   | { kind: 'held'; blockers: Blocker[] }
   | { kind: 'already'; completedByName?: string; completedAt?: string };
 
+interface FoundShortage {
+  lotNo: string;
+  lot: Lot | null;
+  places: readonly ShortagePlace[];
+  locationId: number | null;
+  settle: (answer: FoundAnswer) => void;
+}
+
+type FoundAnswer = 'released' | 'closed' | 'unknownLot';
+
 interface Done {
   preview: Preview;
   goodsIssueNo: string;
@@ -97,6 +118,7 @@ interface Done {
 export const ProductionIssueScreen = () => {
   useScreenTitle(t.title);
 
+  const { client } = useApiClient();
   const queryClient = useQueryClient();
   const { worker } = useWorkerSession();
   const online = useOnlineStatus();
@@ -132,6 +154,12 @@ export const ProductionIssueScreen = () => {
   const [lost, setLost] = useState(false);
   const offline = isBlockedOffline(online, lost);
   const attempt = useHeldRequest();
+  const [guidedItemId, setGuidedItemId] = useState<number | null>(null);
+  const [shortageKey, setShortageKey] = useState<string | null>(null);
+  const [shortage, setShortage] = useState<{ target: ShortageTarget; uomCode: string } | null>(
+    null,
+  );
+  const [found, setFound] = useState<FoundShortage | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -163,6 +191,11 @@ export const ProductionIssueScreen = () => {
     setSheet(null);
     setOpenedLot(null);
     setDone(null);
+    setGuidedItemId(null);
+    setShortageKey(null);
+    setShortage(null);
+    found?.settle('closed');
+    workResult.clear();
     attempt.drop();
     void queryClient.invalidateQueries({ queryKey: ['production-issue', 'orders'] });
   };
@@ -190,6 +223,30 @@ export const ProductionIssueScreen = () => {
     return false;
   };
 
+  const askFoundShortage = (lotNo: string, places: readonly ShortagePlace[]) =>
+    new Promise<FoundAnswer>((resolve) => {
+      const settle = (answer: FoundAnswer) => {
+        setFound((prev) => (prev?.settle === settle ? null : prev));
+        resolve(answer);
+      };
+      setFound({
+        lotNo,
+        lot: null,
+        places,
+        locationId: places.length === 1 ? (places[0]?.locationId ?? null) : null,
+        settle,
+      });
+      findLot(client, lotNo).then(
+        (lot) => {
+          if (lot === null) settle('unknownLot');
+          else setFound((prev) => (prev?.settle === settle ? { ...prev, lot } : prev));
+        },
+        () => {
+          settle('unknownLot');
+        },
+      );
+    });
+
   const scanLot = async (value: string): Promise<void> => {
     const lotNo = value.trim();
     if (lotNo === '' || orderId === null || worker === null) return;
@@ -216,10 +273,17 @@ export const ProductionIssueScreen = () => {
         return;
       }
       attempt.dropIfRefused(cause);
+      const failure = wholeLotFailureOf(cause);
+      const places = failure.kind === 'rejected' ? (failure.meta.shortagePlaces ?? []) : [];
+      if (places.length > 0) {
+        const answer = await askFoundShortage(lotNo, places);
+        if (answer === 'released') return scanLot(value);
+        if (answer === 'closed') return;
+      }
       playErrorTone();
       setBanner({
         variant: 'error',
-        title: pickRejectionText(wholeLotFailureOf(cause)),
+        title: pickRejectionText(failure),
         lines: [t.order.notPicked(lotNo)],
       });
       return;
@@ -319,7 +383,9 @@ export const ProductionIssueScreen = () => {
   };
 
   const openComplete = (): void => {
-    if (orderId === null || offline || preview.isPending) return;
+    if (orderId === null || offline || preview.isPending || found !== null) return;
+    workResult.clear();
+    setShortageKey(null);
     setBanner(null);
     preview.mutate(orderId, {
       onSuccess: (next) => {
@@ -437,7 +503,19 @@ export const ProductionIssueScreen = () => {
     );
   };
 
-  const lotField = useScanField({ onScan: useScanQueue(scanLot) });
+  const queueScan = useScanQueue(scanLot);
+  const lotField = useScanField({
+    onScan: (value) => {
+      workResult.clear();
+      if (shortage !== null || (found !== null && found.lot !== null)) {
+        playErrorTone();
+        return;
+      }
+      setGuidedItemId(null);
+      setShortageKey(null);
+      queueScan(value);
+    },
+  });
 
   const unitOf = useLotUnits(pickedLotsOf(detail.data?.lines ?? [], placeNameOf));
 
@@ -493,21 +571,70 @@ export const ProductionIssueScreen = () => {
   const state = completeStateOf(lines, items);
   const picked = pickedLotsOf(lines, placeNameOf);
   const rows = itemRowsOf(items);
+  const openRows = rows.filter((row) => !row.fullyPicked && !row.noLotLeft);
+  const guideTo = (itemId: number | undefined) =>
+    openRows.find((row) => row.itemId === itemId && row.locations.length > 0) ?? openRows[0];
   const cardItem =
     banner?.lot !== undefined
       ? rows.find((row) => row.itemId === banner.lot?.itemId)
       : banner !== null
         ? undefined
-        : rows.find((row) => !row.fullyPicked && !row.noLotLeft);
+        : guideTo(guidedItemId ?? undefined);
   const cardPlace =
     banner?.lot !== undefined
       ? (picked.find((lot) => lot.lotNo === banner.lot?.lotNo)?.locations ?? null)
       : cardItem?.locations[0] === undefined
         ? null
         : placeNameOf(cardItem.locations[0]);
+  const keyOf = (row: ItemRow | undefined) =>
+    row?.locations[0] === undefined
+      ? null
+      : `${String(row.itemId)}@${String(row.locations[0].locationId)}`;
+  const nextItem = banner === null ? cardItem : guideTo(banner.lot?.itemId);
+  const nextKey = worker === null ? null : keyOf(nextItem);
+  const shortageShown = banner === null && nextKey !== null && shortageKey === nextKey;
+  const toggleShortage = () => {
+    if (nextItem === undefined || found !== null) return;
+    workResult.clear();
+    setBanner(null);
+    setGuidedItemId(nextItem.itemId);
+    setShortageKey(shortageShown ? null : nextKey);
+    lotField.focus({ preventScroll: true });
+  };
+  const openShortage = () => {
+    const location = cardItem?.locations[0];
+    if (data === undefined || cardItem === undefined || location === undefined || found !== null)
+      return;
+    workResult.clear();
+    setShortage({
+      target: {
+        warehouseId: data.pickingOrder.warehouseId,
+        locationId: location.locationId,
+        place: placeNameOf(location),
+        itemId: cardItem.itemId,
+        itemCode: cardItem.itemCode,
+        itemName: cardItem.itemName,
+      },
+      uomCode: cardItem.uomCode,
+    });
+  };
+  const closeShortage = () => {
+    setShortage(null);
+    lotField.focus({ preventScroll: true });
+  };
+  const answerFound = (answer: FoundAnswer) => {
+    found?.settle(answer);
+    lotField.focus({ preventScroll: true });
+  };
+  const foundItem = items.find((each) => each.itemId === found?.lot?.itemId);
+  const foundPlace = found?.places.find((place) => place.locationId === found.locationId);
+  const foundPlaceNameOf = (place: { locationId: number; locationCode: string }) =>
+    found?.places.find((each) => each.locationId === place.locationId)?.locationAlias ??
+    placeNameOf(place);
 
   return (
-    <div className="pissue">
+    <div className="pissue" data-checking={pickLot.isPending}>
+      <WorkResult result={workResult} brief />
       {detail.isError ? (
         <FailureBanner variant="error" title={failureText(detail.error, t.order.loadFailed)} />
       ) : null}
@@ -576,16 +703,27 @@ export const ProductionIssueScreen = () => {
                       }
                 }
               >
-                {cardItem === undefined ? null : (
-                  <QtyTotal
-                    progress={{
-                      done: qtyText(cardItem.picked),
-                      total: qtyText(cardItem.minimumMove),
-                      unitName: cardItem.uomCode,
-                    }}
-                    idle={banner?.lot === undefined}
-                  />
-                )}
+                <div className="pissue__qty">
+                  {cardItem === undefined ? null : (
+                    <QtyTotal
+                      progress={{
+                        done: qtyText(cardItem.picked),
+                        total: qtyText(cardItem.minimumMove),
+                        unitName: cardItem.uomCode,
+                      }}
+                      idle={banner?.lot === undefined}
+                    />
+                  )}
+                  {nextItem === undefined || nextKey === null ? null : (
+                    <ShortageControls
+                      item={nextItem.itemCode}
+                      shown={shortageShown}
+                      disabled={offline || pickLot.isPending}
+                      onToggle={toggleShortage}
+                      onOpen={openShortage}
+                    />
+                  )}
+                </div>
               </WorkCard>
             )}
           </Steady>
@@ -616,6 +754,7 @@ export const ProductionIssueScreen = () => {
             placeNameOf={placeNameOf}
             unitOf={unitOf}
             onOpenLot={(lot) => {
+              workResult.clear();
               setOpenedLot({ lot, picked: picked.some((each) => each.lotId === lot.lotId) });
             }}
           />
@@ -631,6 +770,59 @@ export const ProductionIssueScreen = () => {
         }}
       />
 
+      {shortage === null || worker === null ? null : (
+        <RecordShortageDialog
+          target={shortage.target}
+          pickingOrderId={orderId}
+          workerNo={worker.workerNo}
+          qtyTextOf={(qty) => qtyText(qty, shortage.uomCode)}
+          onCancel={closeShortage}
+          onRefresh={() => {
+            void queryClient.invalidateQueries({ queryKey: productionIssueKeys.allOrders });
+            return detail.refetch();
+          }}
+          onRecorded={(qty) => {
+            closeShortage();
+            setShortageKey(null);
+            workResult.show({
+              tone: 'done',
+              title: messages.stockShortage.recorded(qtyText(qty, shortage.uomCode)),
+            });
+          }}
+        />
+      )}
+      {found === null || found.lot === null ? null : foundPlace === undefined ? (
+        <PlaceDialog
+          open
+          itemCode={foundItem?.itemCode ?? ''}
+          lotNo={found.lotNo}
+          uom={foundItem?.uomCode ?? ''}
+          places={found.places.map((place) => ({ ...place, qty: 0 }))}
+          nameOf={foundPlaceNameOf}
+          onChoose={(locationId) => {
+            setFound({ ...found, locationId });
+          }}
+          onCancel={() => {
+            answerFound('closed');
+          }}
+        />
+      ) : (
+        <FoundShortageDialog
+          lotId={found.lot.lotId}
+          locationId={foundPlace.locationId}
+          itemCode={foundItem?.itemCode ?? ''}
+          itemName={foundItem?.itemName ?? ''}
+          place={foundPlaceNameOf(foundPlace)}
+          qtyText={qtyText(foundPlace.shortageQty, foundItem?.uomCode)}
+          workerNo={worker?.workerNo ?? null}
+          onClose={() => {
+            answerFound('closed');
+          }}
+          onReleased={() => {
+            answerFound('released');
+          }}
+        />
+      )}
       {openedLot === null ? null : (
         <LotSheet
           lot={openedLot.lot}
