@@ -148,6 +148,7 @@ export const materialPicking = {
     notInOrder: '이 요청의 품목이 아닙니다',
     itemDone: (item: string) => `${item} 요청 수량을 모두 피킹했습니다`,
     noStock: '이 창고에 재고가 없는 LOT입니다',
+    picked: '이미 피킹한 LOT입니다',
     blocked: {
       INSPECTION_PENDING: '검사 대기 또는 보류 중인 LOT입니다',
       DEFECTIVE: '불량 LOT입니다',
@@ -362,6 +363,7 @@ export const materialPicking = {
     keepScanning: '마저 스캔하기',
     issueOnly: (what: string) => `${what}만 출고`,
     changed: '소포장 목록이 바뀌었습니다. 확인한 뒤 출고를 다시 눌러 주세요.',
+    takenElsewhere: '다른 작업자가 먼저 처리한 자재를 뺐습니다. 확인한 뒤 출고를 다시 눌러 주세요.',
     back: '피킹으로',
     more: '다른 작업',
     moreTitle: '다른 작업 선택',

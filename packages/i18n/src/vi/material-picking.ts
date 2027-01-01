@@ -153,6 +153,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     notInOrder: 'Mặt hàng ngoài yêu cầu này',
     itemDone: (item: string) => `Đã lấy đủ số lượng yêu cầu của ${item}`,
     noStock: 'LOT không có tồn ở kho này',
+    picked: 'LOT này đã được lấy hàng',
     blocked: {
       INSPECTION_PENDING: 'LOT đang chờ kiểm tra hoặc tạm giữ',
       DEFECTIVE: 'LOT lỗi',
@@ -367,6 +368,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     keepScanning: 'Quét tiếp',
     issueOnly: (what: string) => `Chỉ xuất ${what}`,
     changed: 'Danh sách gói nhỏ đã thay đổi. Hãy kiểm tra rồi bấm xuất kho lại.',
+    takenElsewhere: 'Đã bỏ vật tư mà người khác đã xử lý trước. Hãy kiểm tra rồi bấm xuất kho lại.',
     back: 'Về lấy hàng',
     more: 'Thao tác khác',
     moreTitle: 'Chọn thao tác khác',
