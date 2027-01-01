@@ -95,6 +95,19 @@ const orderOf = (pickingOrderId: number, warehouseCode: string, waitingLotCount:
   waitingLotCount,
 });
 
+const scanTotal = (): string => {
+  const rows = [...document.querySelectorAll<HTMLElement>('.pick-table--issue tr[data-done]')];
+  const counts = rows.map((each) => {
+    const found = /(\d+)\/(\d+)/.exec(each.lastElementChild?.textContent ?? '');
+    return found === null
+      ? [Number(each.dataset.done === 'true'), 1]
+      : [Number(found[1]), Number(found[2])];
+  });
+  const sumOf = (at: number) => counts.reduce((sum, count) => sum + (count[at] ?? 0), 0);
+
+  return `${String(sumOf(0))}/${String(sumOf(1))}`;
+};
+
 type Behaviour = 'ok' | 'offline' | 'rejected';
 
 interface Options {
@@ -179,7 +192,11 @@ const mount = (options: Options = {}) => {
       if (server.detailFails) throw new TypeError('Failed to fetch');
       const id = Number(pathname.split('/').at(-1));
       return jsonResponse({
-        pickingOrder: { ...orderOf(id, id === 7 ? 'WH21' : 'WH22', 0), statusCode: server.status },
+        pickingOrder: {
+          ...orderOf(id, id === 7 ? 'WH21' : 'WH22', 0),
+          statusCode: server.status,
+          issuedItemCount: id === 7 ? issuedItemCount() : undefined,
+        },
         lines: server.lines,
         issueScans: server.issueScans,
         items: options.items,
@@ -376,7 +393,7 @@ describe('자재 출고 목록', () => {
     expect(await card()).toHaveTextContent(label(2));
     expect(await card()).toHaveTextContent('1/3');
     expect(await issueButton(1)).toBeEnabled();
-    expect(screen.getByText(t.issueScreen.scanned(1, 3))).toBeInTheDocument();
+    await waitFor(() => expect(scanTotal()).toBe('1/3'));
     expect(lists.some((each) => each.get('waitingLotNo') === label(2))).toBe(true);
   });
 
@@ -445,7 +462,7 @@ describe('출고 화면 목록', () => {
   it('스캔하던 자재를 맨 위에, 다 스캔한 자재를 맨 아래에 둔다', async () => {
     mount({ lines: two() });
     await userEvent.click(await row(/WH21/));
-    await screen.findByText(t.issueScreen.scanned(0, 3));
+    await waitFor(() => expect(scanTotal()).toBe('0/3'));
     expect(codes()).toEqual(['ABC-123', 'XYZ-9']);
 
     scanLikeDevice(label(1));
@@ -456,7 +473,7 @@ describe('출고 화면 목록', () => {
   it('필터로 품목을 찾고, 다 스캔한 것만 본다', async () => {
     mount({ lines: two() });
     await userEvent.click(await row(/WH21/));
-    await screen.findByText(t.issueScreen.scanned(0, 3));
+    await waitFor(() => expect(scanTotal()).toBe('0/3'));
     await userEvent.click(screen.getByRole('button', { name: messages.common.itemFilter.toggle }));
     await userEvent.type(screen.getByRole('searchbox', { name: t.issueScreen.search }), '나사');
     expect(codes()).toEqual(['XYZ-9']);
@@ -479,6 +496,17 @@ describe('출고 화면 목록', () => {
     await userEvent.click(await row(/WH21/));
     await issueNow(1);
     expect(await screen.findByRole('img', { name: t.orders.pickedOf(1, 12) })).toBeInTheDocument();
+  });
+
+  it('안쪽 제목에도 목록과 같은 자재 종류 수를 보이고, 스캔만으로는 바뀌지 않는다', async () => {
+    mount({ lines: two() });
+    await userEvent.click(await row(/WH21/));
+    expect(await screen.findByText(t.issueScreen.issuedKinds(0, 12))).toBeInTheDocument();
+
+    scanLikeDevice(label(1));
+    await issueNow(1);
+    await userEvent.click(await row(/WH21/));
+    expect(await screen.findByText(t.issueScreen.issuedKinds(1, 12))).toBeInTheDocument();
   });
 
   it('다 출고한 품목 수를 주지 않는 서버에서는 진척 막대를 보이지 않는다', async () => {
@@ -525,7 +553,7 @@ describe('스캔한 소포장 출고', () => {
   it('원래 LOT 라벨, 목록에 없는 것, 두 번 스캔, 이미 나간 소포장을 가려 알린다', async () => {
     mount({ lines: [line([bag(1), bag(2, { issuedQty: 25 })])] });
     await userEvent.click(await row(/WH21/));
-    await screen.findByText(t.issueScreen.scanned(0, 1));
+    await waitFor(() => expect(scanTotal()).toBe('0/1'));
 
     scanLikeDevice(BOX);
     expect(await screen.findByText(t.bags.box)).toBeInTheDocument();
@@ -625,20 +653,20 @@ describe('스캔한 소포장 출고', () => {
     expect(await screen.findByText(t.bags.takenElsewhere)).toBeInTheDocument();
     expect(screen.getByText(label(1))).toBeInTheDocument();
     expect(await issueButton(1)).toBeEnabled();
-    expect(screen.getByText(t.issueScreen.scanned(1, 2))).toBeInTheDocument();
+    await waitFor(() => expect(scanTotal()).toBe('1/2'));
   });
 
   it('다른 PDA에서 스캔한 것도 함께 세고, 내가 스캔한 것만 출고한다', async () => {
     const { issues } = mount({ issueScans: [scansOf(8, [102])] });
     await userEvent.click(await row(/WH21/));
-    await screen.findByText(t.issueScreen.scanned(1, 3));
+    await waitFor(() => expect(scanTotal()).toBe('1/3'));
     expect(screen.getByRole('button', { name: t.bags.issueNone })).toBeDisabled();
 
     scanLikeDevice(label(2));
     expect(await screen.findByText(t.bags.again)).toBeInTheDocument();
 
     scanLikeDevice(label(1));
-    await screen.findByText(t.issueScreen.scanned(2, 3));
+    await waitFor(() => expect(scanTotal()).toBe('2/3'));
     const button = await issueButton(1);
     await waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
@@ -669,7 +697,7 @@ describe('스캔한 소포장 출고', () => {
     await userEvent.click(await row(/WH21/));
 
     expect(await issueButton(1)).toBeInTheDocument();
-    expect(screen.getByText(t.issueScreen.scanned(1, 2))).toBeInTheDocument();
+    await waitFor(() => expect(scanTotal()).toBe('1/2'));
     await waitFor(() => expect(shared).toHaveLength(1), { timeout: 3_000 });
     expect(shared).toEqual([{ lots: [{ pickingLineId: 41, lotId: 101 }], pickingCartIds: [] }]);
   });
@@ -701,7 +729,7 @@ describe('스캔한 소포장 출고', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('전송 대기');
     await userEvent.click(await row(/WH21/));
     expect(await screen.findByText(t.issueQueued)).toBeInTheDocument();
-    expect(await screen.findByText(t.issueScreen.scanned(0, 2))).toBeInTheDocument();
+    await waitFor(() => expect(scanTotal()).toBe('0/2'));
 
     server.issue = 'ok';
     act(() => {
@@ -945,7 +973,7 @@ describe('대차 출고', () => {
     const { issues, cartIssues } = mount({ lines: twoCarts() });
     await open();
 
-    expect(screen.getByText(t.issueScreen.scanned(0, 3))).toBeInTheDocument();
+    await waitFor(() => expect(scanTotal()).toBe('0/3'));
     expect(await screen.findByRole('button', { name: t.bags.issueNone })).toBeDisabled();
     await scanCarts(1);
     await issueCarts(t.cart.count(1));

@@ -5,7 +5,7 @@ export const materialPicking = {
     menuDescription: '라벨을 붙인 자재를 스캔해 출고',
     waitingLegend: '출고 대기',
     open: (destination: string, no: string) => `${destination} ${no} 출고 요청 열기`,
-    scanned: (done: number, total: number) => `스캔 ${String(done)}/${String(total)}`,
+    issuedKinds: (done: number, total: number) => `완료 ${String(done)}/${String(total)}종`,
     columns: { item: '품목', scanned: '스캔 수량' },
     search: '품목 검색',
     noneScanned: '모두 스캔한 자재가 없습니다',

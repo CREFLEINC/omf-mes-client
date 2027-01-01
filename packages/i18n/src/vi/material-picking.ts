@@ -8,7 +8,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     menuDescription: 'Quét nhãn đã dán để xuất kho vật tư',
     waitingLegend: 'Chờ xuất kho',
     open: (destination: string, no: string) => `Mở yêu cầu xuất kho ${destination} ${no}`,
-    scanned: (done: number, total: number) => `Đã quét ${String(done)}/${String(total)}`,
+    issuedKinds: (done: number, total: number) => `Xong ${String(done)}/${String(total)} mã`,
     columns: { item: 'Hàng', scanned: 'Đã quét' },
     search: 'Tìm hàng',
     noneScanned: 'Chưa có vật tư nào quét xong',
