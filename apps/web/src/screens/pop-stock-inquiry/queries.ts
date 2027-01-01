@@ -65,6 +65,7 @@ export const popStockKeys = {
     ['pop-stock-inquiry', 'lot-history', lotId, warehouseId] as const,
   lotOnHand: (lotId: number, warehouseId: number) =>
     ['pop-stock-inquiry', 'lot-on-hand', lotId, warehouseId] as const,
+  labelPreview: (lotId: number) => ['pop-stock-inquiry', 'label-preview', lotId] as const,
   materials: (query: MaterialQuery, sort: MaterialSort | null) =>
     ['pop-stock-inquiry', 'materials', query, sort] as const,
   itemOptions: (kind: ItemOptionKind, q: string, plantId: number | null) =>

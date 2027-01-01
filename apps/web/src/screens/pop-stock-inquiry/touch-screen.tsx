@@ -42,6 +42,7 @@ import {
   useShellSelectsPrinter,
 } from '../pop-material-lot-label/queries';
 import { ReprintReasonDialog } from '../pop-work-history/reprint-dialog';
+import { LabelPreviewDialog } from './label-preview-dialog';
 import { LotHistoryDialog, LotHistoryLink, type LotBalance } from './lot-history';
 import {
   balancePlaceOf,
@@ -125,6 +126,7 @@ export const TouchStockInquiry = () => {
     uomId === undefined ? null : uomOf(uomId) || null,
   );
   const [isReasonOpen, setReasonOpen] = useState(false);
+  const [previewLot, setPreviewLot] = useState<StockLabelLot | null>(null);
   const [historyLot, setHistoryLot] = useState<LotBalance | null>(null);
   const reasons = useReissueReasons(isReasonOpen);
 
@@ -138,6 +140,7 @@ export const TouchStockInquiry = () => {
     pickedPrinter,
     isPrinterSelectable ? rememberedPrinter : null,
   ).printer;
+  const shellPrinterName = isPrinterSelectable ? (headPrinter?.printerName ?? null) : null;
 
   const [chosenWarehouseId, setChosenWarehouseId] = useState<number | null>(null);
   const warehouseId = chosenWarehouseId ?? identity.warehouseId ?? null;
@@ -247,7 +250,7 @@ export const TouchStockInquiry = () => {
     const results = await reprint.run(chosenLots, {
       reissueReasonCode: reasonCode,
       printerName: headPrinter?.printerName ?? null,
-      shellPrinterName: isPrinterSelectable ? (headPrinter?.printerName ?? null) : null,
+      shellPrinterName,
     });
 
     if (results.length === 0) return;
@@ -790,6 +793,14 @@ export const TouchStockInquiry = () => {
         </PuButton>
       )}
       <PuButton
+        disabled={chosenLots.length !== 1 || isBusy}
+        onClick={() => {
+          setPreviewLot(chosenLots[0] ?? null);
+        }}
+      >
+        {messages.popMaterialLotLabel.preview.title}
+      </PuButton>
+      <PuButton
         variant="primary"
         icon="print"
         disabled={chosenLots.length === 0 || workerNo === null || isBusy}
@@ -852,6 +863,16 @@ export const TouchStockInquiry = () => {
           warehouseId={warehouseId}
           onClose={() => {
             setHistoryLot(null);
+          }}
+        />
+      ) : null}
+      {previewLot !== null ? (
+        <LabelPreviewDialog
+          lot={previewLot}
+          shellPrinterName={shellPrinterName}
+          readLabel={reprint.readLabel}
+          onClose={() => {
+            setPreviewLot(null);
           }}
         />
       ) : null}
