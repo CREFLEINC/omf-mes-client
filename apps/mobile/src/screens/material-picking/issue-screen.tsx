@@ -90,7 +90,7 @@ export const MaterialIssueScreen = () => {
   const failureText = useLoadFailure();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { enqueue, flush, isRejected, loaded, pendingOf, rejected } = useOutbox();
+  const { dismissRejected, enqueue, flush, isRejected, loaded, pendingOf, rejected } = useOutbox();
   const { worker } = useWorkerSession();
   const findWaitingOrders = useFindWaitingOrders();
   const findCart = useFindCart();
@@ -169,8 +169,7 @@ export const MaterialIssueScreen = () => {
     queuedPicks ||
     pendingUnpick ||
     queuedIssues > 0 ||
-    detail.isFetching ||
-    detail.isError;
+    detail.isFetching;
 
   const queuedCount = [t.record.picked, t.record.issued, t.record.unpicked].reduce(
     (sum, label) => sum + pendingOf(label).length,
@@ -329,7 +328,7 @@ export const MaterialIssueScreen = () => {
       void lookUp(code);
       return;
     }
-    if (detail.data === undefined || detail.isFetching || detail.isError) return;
+    if (detail.data === undefined || detail.isFetching) return;
     setWaitingScans((prev) => prev.slice(1));
     scanBag(code);
   });
@@ -347,6 +346,7 @@ export const MaterialIssueScreen = () => {
       setWaitingScans([code]);
       return;
     }
+    if (orderId !== null && detail.isError && !detail.isFetching) void detail.refetch();
     setWaitingScans((prev) => (prev.includes(code) ? prev : [...prev, code]));
   };
   const scanField = useScanField({ onScan: receiveScan });
@@ -517,6 +517,54 @@ export const MaterialIssueScreen = () => {
 
       if (rejectedJobs.length > 0) {
         const failures = [...(result?.rejected ?? []), ...latest.current.rejected];
+        const returnedCarts = rejectedJobs.flatMap((job) => job.carts);
+        const returnedBags = rejectedJobs.flatMap((job) => job.bags);
+        const rescan = (carts: IssueCart[], bags: Bag[]) => {
+          setScannedBags(
+            (prev) =>
+              new Set([
+                ...prev,
+                ...carts.map((cart) => cartKeyOf(cart.id)),
+                ...bags.map((bag) => bag.key),
+              ]),
+          );
+        };
+        const after = await detail.refetch();
+        const left =
+          after.isError || after.data === undefined ? null : openBagsOf(after.data.lines);
+
+        if (left !== null) {
+          const leftCarts = issueCartsOf(left);
+          const keptCarts = returnedCarts.filter(
+            (cart) => leftCarts.find((each) => each.id === cart.id)?.qty === cart.qty,
+          );
+          const keptBags = returnedBags.filter(
+            (bag) => left.find((each) => each.key === bag.key)?.qty === bag.qty,
+          );
+          const taken = [
+            ...returnedCarts
+              .filter((cart) => !keptCarts.includes(cart))
+              .map((cart) => `${cart.line.itemCode ?? ''} ${t.cart.name(cart.number)}`.trim()),
+            ...returnedBags.filter((bag) => !keptBags.includes(bag)).map((bag) => bag.lot.lotNo),
+          ];
+
+          if (taken.length > 0) {
+            rescan(keptCarts, keptBags);
+            await dismissRejected(
+              ...failures
+                .filter((each) =>
+                  rejectedJobs.some((job) => keyOf(job) === each.entry.idempotencyKey),
+                )
+                .map((each) => each.entry.id),
+            ).catch(() => undefined);
+            setReview({ title: t.bags.takenElsewhere, lines: taken });
+            if (sentJobs.length > 0) {
+              workResult.show({ tone: 'done', title: t.issueScreen.sent(whatOf(sentJobs)) });
+            }
+            return;
+          }
+        }
+        rescan(returnedCarts, returnedBags);
         setOutcome({
           kind: 'rejected',
           sent: sentJobs.length === 0 ? null : whatOf(sentJobs),

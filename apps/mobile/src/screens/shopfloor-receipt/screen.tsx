@@ -34,6 +34,7 @@ import { useScreenTitle } from '../../patterns/screen-title';
 import { useTerminalWarehouse } from '../../patterns/terminal-warehouse';
 import { useTerminalWarehouses, useTerminalWarehouseScope } from '../../patterns/this-terminal';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
+import { useNextScan, useWaitingScans } from '../../patterns/waiting-scans';
 import { receivesTransfersWithIssues } from '../../patterns/warehouse-types';
 import {
   waitingNotice,
@@ -178,6 +179,7 @@ export const ShopfloorReceiptScreen = () => {
   const [arriving, setArriving] = useState<{
     found: UnfinishedTransfer;
     firstLotId: number | null;
+    nextScans?: readonly string[];
   } | null>(null);
   const [sending, setSending] = useState(false);
   const [cancellingReceipt, setCancellingReceipt] = useState(false);
@@ -316,6 +318,7 @@ export const ShopfloorReceiptScreen = () => {
   const warehouseFacts = useWarehouseFacts();
 
   const open = (value: string) => {
+    void queryClient.resetQueries({ queryKey: [...scannedIssueKey, value] });
     setScanned(value);
     setChosenIssueId(null);
     setScanSeq((seq) => seq + 1);
@@ -356,15 +359,32 @@ export const ShopfloorReceiptScreen = () => {
     signal(again || matched.some(isBlank) ? 'warn' : 'confirm');
   };
 
-  const scanField = useScanField({
-    onScan: (raw) => {
-      const value = raw.trim();
+  const findingScan = scanned !== null && (found.isPending || seekingTransfer);
+  const openingLines =
+    issue !== null &&
+    !closed &&
+    (destination.isLoading ||
+      (lines.length === 0 && toDraftLines(issue.lines).length > 0) ||
+      lines.some(
+        (line) =>
+          lotNo(line.lotId).kind === 'loading' ||
+          !issue.lines.some((each) => each.goodsIssueLineId === line.goodsIssueLineId),
+      ));
+  const choosingIssue = lookup?.kind === 'pick';
+  const scans = useWaitingScans();
+  const { takeAll: dropWaitingScans } = scans;
 
-      if (placing.checking || placing.asked !== null) {
-        signal('reject');
-        return;
-      }
-
+  useNextScan(
+    scans,
+    findingScan ||
+      choosingIssue ||
+      openingLines ||
+      matchedTransfer !== undefined ||
+      arriving !== null ||
+      sending ||
+      placing.checking ||
+      placing.asked !== null,
+    (value) => {
       if (issue !== null && !closed) {
         const matched = linesOfCode(value);
 
@@ -386,6 +406,27 @@ export const ShopfloorReceiptScreen = () => {
 
       open(value);
     },
+  );
+
+  useEffect(() => {
+    if (found.isError) dropWaitingScans();
+  }, [found.isError, dropWaitingScans]);
+
+  const scanField = useScanField({
+    onScan: (raw) => {
+      if (placing.checking || placing.asked !== null) {
+        signal('reject');
+        return;
+      }
+
+      if (choosingIssue) {
+        dropWaitingScans();
+        open(raw.trim());
+        return;
+      }
+
+      scans.add(raw.trim());
+    },
   });
 
   const replaceField: ScanField = {
@@ -403,7 +444,6 @@ export const ShopfloorReceiptScreen = () => {
     },
   };
 
-  const findingScan = scanned !== null && (found.isPending || seekingTransfer);
   const scanMissed =
     scanned !== null &&
     found.isSuccess &&
@@ -421,7 +461,11 @@ export const ShopfloorReceiptScreen = () => {
     if (matchedTransfer === undefined || lotWithoutIssue === null) return;
 
     signal('confirm');
-    setArriving({ found: matchedTransfer, firstLotId: lotWithoutIssue });
+    setArriving({
+      found: matchedTransfer,
+      firstLotId: lotWithoutIssue,
+      nextScans: dropWaitingScans(),
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 스캔한 LOT 의 이동을 찾았을 때만 연다
   }, [matchedTransfer?.transfer.stockTransferId, lotWithoutIssue, scanSeq]);
 
@@ -439,6 +483,7 @@ export const ShopfloorReceiptScreen = () => {
   }, [cancelled, elsewhere, scanFoundKind, scanSeq]);
 
   const dropIssue = () => {
+    dropWaitingScans();
     setScanned(null);
     setChosenIssueId(null);
     setLines([]);
@@ -603,6 +648,7 @@ export const ShopfloorReceiptScreen = () => {
         key={arriving.found.transfer.stockTransferId}
         found={arriving.found}
         firstLotId={arriving.firstLotId}
+        nextScans={arriving.nextScans ?? []}
         nextLabel={t.another}
         onLeave={() => {
           setArriving(null);
@@ -938,6 +984,7 @@ export const ShopfloorReceiptScreen = () => {
           uomOf={(uomId) => uomLabelOf(uoms.data, uomId)}
           onChoose={setChosenIssueId}
           onCancel={() => {
+            dropWaitingScans();
             setScanned(null);
             scanField.focus();
           }}

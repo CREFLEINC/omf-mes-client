@@ -10,6 +10,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { scanLikeDevice } from '../../test/scanner-keys';
 import { resultTitle } from '../../test/result-title';
 import { itemRoutes } from '../../test/master-routes';
 import { runBackStep } from '../../patterns/back-step';
@@ -2149,6 +2150,53 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     await openItem();
     expect(await screen.findByText(`${ORIGINAL_LOT_NO} 박스에서 꺼냄`)).toBeTruthy();
     expect(screen.getByText('소포장')).toBeTruthy();
+  });
+
+  const threeLots = {
+    lots: [1000, 1001, 1002].map((lotId) => ({ lotId, lotNo: `BOX-${String(lotId)}` })),
+    byLot: [{ goodsIssueId: 500, goodsIssueNo: ISSUE_NO, issuedAt: ISSUE_AT }],
+    linesById: {
+      500: [1000, 1001, 1002].map((lotId, index) => ({
+        ...splitLine,
+        goodsIssueLineId: index + 1,
+        lineNo: index + 1,
+        lotId,
+        lotNo: `BOX-${String(lotId)}`,
+        splitFromLotId: null,
+        splitFromLotNo: null,
+      })),
+    },
+  };
+
+  it('첫 라벨을 조회하는 동안 이어 찍은 라벨도 빠짐없이 확인한다', async () => {
+    mount(threeLots);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
+    scanLikeDevice('BOX-1000');
+    scanLikeDevice('BOX-1001');
+    scanLikeDevice('BOX-1002');
+
+    expect(await screen.findByText('확인 1/1')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('조회에 실패한 라벨을 다시 찍으면 새로 조회해 전표를 연다', async () => {
+    const server = { down: true };
+    mount({
+      ...threeLots,
+      extra: [
+        {
+          match: (req: Request) => server.down && new URL(req.url).pathname === '/trace/lots',
+          respond: () => jsonResponse({ message: 'down' }, { status: 400 }),
+        },
+      ],
+    });
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
+    scan('BOX-1000');
+    expect(await screen.findByRole('alert')).toBeTruthy();
+
+    server.down = false;
+    scan('BOX-1000');
+    expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
   });
 
   it('Q13 · US3-2 전량 출고한 원래 LOT 라벨도 같은 길로 열린다 — 분할 표시는 없다', async () => {

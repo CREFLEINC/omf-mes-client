@@ -663,6 +663,21 @@ describe('품목 단위 지시서 피킹', () => {
     expect(screen.queryByRole('button', { name: t.pick })).not.toBeInTheDocument();
   });
 
+  it('이미 다 피킹한 LOT을 다시 스캔하면 재고 없음이 아니라 피킹했다고 알린다', async () => {
+    mount({ items: [{ ...PIN, noStockQty: 0 }], lots: [{ ...PIN_LOT, places: { 21: 900 } }] });
+    await openOrder();
+    await rowOf('PIN');
+
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('900');
+    await userEvent.click(await recordButton());
+    await waitFor(async () => expect(await rowOf('PIN')).toHaveTextContent('900/1,200'));
+    scanLikeDevice('LOT-PIN');
+
+    expect(await screen.findByText(t.scan.picked)).toBeInTheDocument();
+    expect(screen.queryByText(t.scan.noStock)).not.toBeInTheDocument();
+  });
+
   it('등록되지 않은 피킹은 받은 이유를 그대로 보인다', async () => {
     mount({ items: [PIN], lots: [{ ...PIN_LOT, places: { 21: 900 } }], pick: 'conflict' });
     await openOrder();

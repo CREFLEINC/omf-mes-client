@@ -1422,7 +1422,16 @@ export const MaterialPickingScreen = () => {
   };
 
   const blockedTexts: Readonly<Record<string, string>> = t.scan.blocked;
-  const noStockText = blockedTexts[foundLot?.statusCode ?? ''] ?? t.scan.noStock;
+  const pickedHere =
+    foundLot !== null &&
+    (isBagAlreadyPicked(foundLot.lotNo, sessionBags) ||
+      lines.some((each) =>
+        each.pickedLots?.some(
+          (lot) => lot.lotNo === foundLot.lotNo || lot.splitFromLot?.lotNo === foundLot.lotNo,
+        ),
+      ));
+  const noStockText =
+    blockedTexts[foundLot?.statusCode ?? ''] ?? (pickedHere ? t.scan.picked : t.scan.noStock);
   const scanNotice =
     busy || scanned === null || scannedLot.isFetching || scanTargetId !== null
       ? null

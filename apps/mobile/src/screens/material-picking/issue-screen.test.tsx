@@ -93,6 +93,7 @@ interface Options {
   status?: string;
   issueErrors?: unknown[];
   cart?: { statusCode: string; pickingOrderId: number };
+  takenCartId?: number;
   queuedPick?: boolean;
 }
 
@@ -173,6 +174,25 @@ const mount = (options: Options = {}) => {
       return jsonResponse(options.cart ?? { statusCode: 'READY', pickingOrderId: 7 });
     if (pathname === '/logistics/picking-carts:issue') {
       cartIssues.push(req.clone());
+      if (options.takenCartId !== undefined && cartIssues.length === 1) {
+        server.lines = server.lines.map((each) => ({
+          ...each,
+          pickedLots: each.pickedLots.map((lot) =>
+            (lot as { cart?: { pickingCartId: number } }).cart?.pickingCartId ===
+            options.takenCartId
+              ? { ...lot, issuedQty: lot.qty }
+              : lot,
+          ),
+        }));
+        return jsonResponse(
+          {
+            code: 'STATE_LOCKED',
+            message: '이미 출고한 대차입니다.',
+            errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: '이미 출고한 대차입니다.' }],
+          },
+          { status: 400 },
+        );
+      }
       if (server.issue === 'offline') throw new TypeError('Failed to fetch');
       if (server.issue === 'rejected')
         return jsonResponse(
@@ -596,6 +616,11 @@ describe('스캔한 소포장 출고', () => {
 
     expect(await screen.findByText(t.reviewFailed)).toBeInTheDocument();
     expect(issues).toHaveLength(0);
+
+    scanLikeDevice(label(2));
+    server.detailFails = false;
+    await issueNow(2);
+    await waitFor(() => expect(issues).toHaveLength(1));
   });
 
   it('피킹이 전송 대기에 있으면 전송될 때까지 출고를 막는다', async () => {
@@ -862,6 +887,24 @@ describe('대차 출고', () => {
     expect(await cartRow(3)).toHaveAttribute('data-done', 'false');
   });
 
+  it('출고하는 사이 다른 기기가 대차를 먼저 내보냈으면 그 대차만 빼고 나머지 스캔을 남긴다', async () => {
+    const { issues, cartIssues } = mount({ lines: twoCarts(), takenCartId: 501 });
+    await open();
+    await scanCarts(1, 2);
+    scanLikeDevice(label(9));
+    await issueCarts(t.cart.with(t.cart.count(2), t.bags.count(1)));
+
+    expect(await screen.findByText(t.bags.takenElsewhere)).toBeInTheDocument();
+    expect(screen.getByText(`ABC-123 ${t.cart.name(1)}`)).toBeInTheDocument();
+    expect(screen.queryByText(t.rejected.title)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(t.returned.title('2'))).not.toBeInTheDocument());
+    expect(issues).toHaveLength(0);
+
+    await issueCarts(t.cart.with(t.cart.count(1), t.bags.count(1)));
+    await waitFor(() => expect(issues).toHaveLength(1));
+    expect(await cartIssues[1]!.clone().json()).toMatchObject({ pickingCartIds: [502] });
+  });
+
   it('대차 출고가 거부되면 사유를 보인다', async () => {
     mount({
       lines: twoCarts(),
@@ -874,6 +917,10 @@ describe('대차 출고', () => {
 
     expect(await screen.findByText(t.rejected.title)).toBeInTheDocument();
     expect(screen.getByText('보류된 LOT이 있습니다')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: t.issueScreen.toList }));
+    await open();
+    expect(await cartRow(1)).toHaveAttribute('data-done', 'true');
   });
 
   it('연결이 끊기면 전송 대기에 담고 그 대차를 목록에서 뺀다', async () => {
