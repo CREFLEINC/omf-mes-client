@@ -226,6 +226,8 @@ export const materialPicking = {
   cart: {
     load: (loaded: string, capacity: string, uom: string) =>
       `이번 대차 ${loaded} / ${capacity} ${uom}`,
+    resume: (number: number, loaded: string, capacity: string, uom: string) =>
+      `${String(number)}번 대차 ${loaded} / ${capacity} ${uom}`,
     spill: (now: string, rest: string, uom: string, carts: number) =>
       carts === 1
         ? `이번 대차 ${now} ${uom}, 다음 대차 ${rest} ${uom}`
@@ -253,6 +255,9 @@ export const materialPicking = {
     issue: (what: string) => `${what} 출고`,
     with: (carts: string, bags: string) => `${carts}, ${bags}`,
     printLabel: 'POP에서 대차 라벨을 인쇄해 주세요',
+    relabel: 'POP에서 새 라벨을 인쇄해\n대차에 부착해 주세요',
+    partlyLoaded: '덜 찬 대차입니다. 더 싣거나 마감해 주세요.',
+    toPicking: '자재 피킹 화면으로',
   },
   outOfSequence: '선출 순서가 앞선 LOT 이 있습니다. 그대로 피킹할 수 있습니다.',
   bag: {
