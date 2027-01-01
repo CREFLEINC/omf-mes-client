@@ -191,6 +191,11 @@
   width: 128px;
 }
 
+.pu-table.pick td.pst-short {
+  padding-inline: 2px;
+  white-space: normal;
+}
+
 .pst-lots-tight .pst-col-pick {
   width: 52px;
 }
