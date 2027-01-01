@@ -60,6 +60,9 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     lotCount: (count: number) => `${String(count)}`,
     open: (no: string) => `Nhận ${no}`,
     groupCount: (count: number) => `${String(count)} phiếu`,
+    confirmedOf: (done: number, total: number) =>
+      `Đã xác nhận ${String(done)}/${String(total)} LOT`,
+    noRequest: 'Không có số yêu cầu',
     partial: 'Nhận thiếu',
     transferFrom: (code: string) => `Chuyển từ ${code}`.trim(),
   },
@@ -100,14 +103,11 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     openItem: (item: string) => `Xem số lượng nhận của ${item}`,
     now: (qty: string) => `Lần này ${qty}`,
     confirmed: (itemCode: string) => `Đã xác nhận ${itemCode}`,
-    other: 'Vật tư không thuộc phiếu này',
+    setAside: (requestNo: string, done: number, total: number) =>
+      `Đã lưu ${String(done)}/${String(total)} LOT của ${requestNo}`,
+    undo: (lotNo: string) => `Bỏ xác nhận ${lotNo}`,
     short: (qty: string) => `Thiếu ${qty}`,
     again: (itemCode: string) => `${itemCode} đã được xác nhận`,
-  },
-  replace: {
-    body: 'Phiếu đang nhận chưa được xác nhận nhập kho. Nếu mở nhãn mới, nội dung đã xác nhận sẽ bị mất.',
-    keep: 'Tiếp tục nhận',
-    proceed: 'Mở nhãn mới',
   },
   place: {
     column: 'Vị trí',

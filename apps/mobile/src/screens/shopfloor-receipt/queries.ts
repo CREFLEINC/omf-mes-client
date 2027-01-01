@@ -1,4 +1,10 @@
-import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { findLot } from '../../patterns/lots';
@@ -253,15 +259,9 @@ const openIssue = async (
 
 export const scannedIssueKey = ['shopfloor-receipt-issue'] as const;
 
-export const useScannedGoodsIssue = (
-  code: string | null,
-  chosenIssueId: number | null = null,
-): UseQueryResult<IssueLookup> => {
-  const { client } = useApiClient();
-
-  return useQuery({
+const scannedIssueQuery = (client: Client, code: string | null, chosenIssueId: number | null) =>
+  queryOptions({
     queryKey: [...scannedIssueKey, code, chosenIssueId] as const,
-    enabled: code !== null,
     queryFn: ({ signal }) => {
       if (code === null) {
         throw new Error('스캔하기 전에는 출고 전표를 조회하지 않습니다.');
@@ -270,6 +270,22 @@ export const useScannedGoodsIssue = (
       return lookupIssue(client, code, chosenIssueId, signal);
     },
   });
+
+export const useScannedGoodsIssue = (
+  code: string | null,
+  chosenIssueId: number | null = null,
+): UseQueryResult<IssueLookup> => {
+  const { client } = useApiClient();
+
+  return useQuery({ ...scannedIssueQuery(client, code, chosenIssueId), enabled: code !== null });
+};
+
+export const useFindScannedIssue = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  return (code: string): Promise<IssueLookup> =>
+    queryClient.fetchQuery({ ...scannedIssueQuery(client, code, null), staleTime: 0 });
 };
 
 export const WAITING_SIZE = 200;

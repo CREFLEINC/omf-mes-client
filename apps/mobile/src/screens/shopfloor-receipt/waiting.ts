@@ -1,4 +1,3 @@
-import { toPlantParts } from '../../patterns/plant-time';
 import type { UnfinishedTransfer } from '../stock-transfer/queries';
 import type { GoodsIssue } from './receipt';
 
@@ -7,9 +6,14 @@ export type WaitingEntry = { key: string; at: string } & (
   | { kind: 'transfer'; found: UnfinishedTransfer }
 );
 
-export interface WaitingGroup<Entry> {
-  day: string | null;
-  entries: Entry[];
+export type WaitingSource =
+  | { kind: 'request'; issueRequestNo: string | null }
+  | { kind: 'transfer'; fromWarehouseId: number };
+
+export interface WaitingGroup {
+  key: string;
+  source: WaitingSource;
+  entries: WaitingEntry[];
 }
 
 export const waitingEntriesOf = (
@@ -34,21 +38,27 @@ export const waitingEntriesOf = (
 
 const timeOf = (at: string): number => Date.parse(at);
 
-export const groupWaitingByDay = <Entry extends { at: string }>(
-  entries: readonly Entry[],
-): WaitingGroup<Entry>[] => {
-  const groups = new Map<string, WaitingGroup<Entry>>();
+const sourceOf = (entry: WaitingEntry): WaitingSource =>
+  entry.kind === 'issue'
+    ? { kind: 'request', issueRequestNo: entry.issue.issueRequestNo ?? null }
+    : { kind: 'transfer', fromWarehouseId: entry.found.transfer.fromWarehouseId };
+
+const keyOf = (source: WaitingSource): string =>
+  source.kind === 'request'
+    ? `request-${source.issueRequestNo ?? ''}`
+    : `transfer-${String(source.fromWarehouseId)}`;
+
+export const groupWaitingBySource = (entries: readonly WaitingEntry[]): WaitingGroup[] => {
+  const groups = new Map<string, WaitingGroup>();
   const oldestFirst = [...entries].sort((a, b) => timeOf(a.at) - timeOf(b.at));
 
   for (const entry of oldestFirst) {
-    const day = toPlantParts(entry.at)?.date ?? null;
-    const found = groups.get(day ?? '');
+    const source = sourceOf(entry);
+    const key = keyOf(source);
+    const found = groups.get(key);
 
     if (found === undefined) {
-      groups.set(day ?? '', {
-        day,
-        entries: [entry],
-      });
+      groups.set(key, { key, source, entries: [entry] });
     } else {
       found.entries.push(entry);
     }

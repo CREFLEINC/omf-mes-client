@@ -88,6 +88,12 @@ export const usePlacing = ({
     setWaitingIds((current) => [...new Set([...current, ...lineIds])]);
   };
 
+  const dropLots = (lineIds: readonly number[]) => {
+    setPlaces((current) => withoutPlace(current, lineIds));
+    setWaitingIds((current) => current.filter((id) => !lineIds.includes(id)));
+    setBand(null);
+  };
+
   const addLots = (lineIds: number[]): boolean => {
     const again = lineIds.every((id) => waitingIds.includes(id));
 
@@ -165,6 +171,7 @@ export const usePlacing = ({
     checking: band?.kind === 'checking',
     reset,
     addLots,
+    dropLots,
     scanPlace,
     acceptAsked: () => {
       if (asked !== null) place(asked.location, asked.lineIds, asked.itemIds);
