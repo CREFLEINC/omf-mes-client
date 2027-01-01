@@ -265,6 +265,39 @@
   font-weight: 700;
 }
 
+.pissue-table:has(.pissue-table__additional) .pissue-table__col-line {
+  width: 112px;
+}
+
+.pissue-table:has(.pissue-table__additional) .pissue-table__col-product {
+  width: 100px;
+}
+
+.pissue-table:has(.pissue-table__additional) .pissue-table__line + td {
+  font-size: 12px;
+}
+
+.pissue-table__line-cell {
+  display: flex;
+  gap: var(--space-1, 4px);
+  align-items: center;
+}
+
+.pissue-table__line-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pissue-table__additional {
+  flex: none;
+  padding: 0 2px;
+  background: var(--semantic-warning-container);
+  color: var(--on-semantic-warning-container);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
 .pissue-table--orders .pissue-table__wo {
   color: var(--on-surface-variant);
 }

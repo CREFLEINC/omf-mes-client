@@ -650,6 +650,26 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
     await waitFor(() => expect(store.get(CHOSEN_WAREHOUSE_KEY)).toBe('32'));
   });
 
+  it('추가 요청서만 라인 이름 옆에 「추가」를 표시하고 순서는 바꾸지 않는다', async () => {
+    mount({
+      terminal: { warehouseId: 31, warehouseName: '1라인 생산창고' },
+      orders: [
+        order(),
+        order({ pickingOrderId: 46, pickingOrderNo: 'PK-46', additional: true }),
+        order({ pickingOrderId: 47, pickingOrderNo: 'PK-47', additional: false }),
+      ],
+    });
+
+    expect((await orderRow(/PK-45/))[0]).toBe('사출 1호기');
+    expect((await orderRow(/PK-46/))[0]).toBe(`사출 1호기${t.list.additional}`);
+    expect((await orderRow(/PK-47/))[0]).toBe('사출 1호기');
+    expect(
+      screen
+        .getAllByRole('button', { name: /PK-4\d/ })
+        .map((each) => each.getAttribute('aria-label')),
+    ).toEqual([45, 46, 47].map((no) => expect.stringContaining(`PK-${String(no)}`)));
+  });
+
   it('재고 없는 지시서는 접어 두고 건수는 배지처럼 재고 있는 것만 센다', async () => {
     const user = userEvent.setup();
     mount({

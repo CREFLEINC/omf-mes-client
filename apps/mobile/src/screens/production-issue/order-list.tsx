@@ -243,7 +243,14 @@ const OrderRow = ({
       }}
     >
       <td className="pissue-table__line">
-        {line === null ? '' : masterName({ nameVi: line.nameVi }, line.lineName)}
+        <span className="pissue-table__line-cell">
+          <span className="pissue-table__line-name">
+            {line === null ? '' : masterName({ nameVi: line.nameVi }, line.lineName)}
+          </span>
+          {order.additional === true ? (
+            <span className="pissue-table__additional">{t.additional}</span>
+          ) : null}
+        </span>
         {picking ? <span className="pissue-table__hidden">{t.picking}</span> : null}
       </td>
       <td>{order.workOrderItem?.itemCode ?? ''}</td>

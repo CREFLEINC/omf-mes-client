@@ -129,7 +129,10 @@ const isDetailResponse = (
   );
 };
 
-export const useApplyPickResponse = (pickingOrderId: number | null) => {
+export const useApplyPickResponse = (
+  pickingOrderId: number | null,
+  onApply: (response: PickingOrderResponse) => void,
+) => {
   const queryClient = useQueryClient();
   const applied = useRef(new WeakSet<object>());
 
@@ -145,6 +148,7 @@ export const useApplyPickResponse = (pickingOrderId: number | null) => {
       zoneSelections: response.zoneSelections ?? previous?.zoneSelections ?? [],
       issueScans: response.issueScans ?? previous?.issueScans ?? [],
     }));
+    onApply(response);
 
     return true;
   };

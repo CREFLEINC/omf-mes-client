@@ -231,6 +231,8 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   cart: {
     load: (loaded: string, capacity: string, uom: string) =>
       `Xe đẩy này ${loaded} / ${capacity} ${uom}`,
+    resume: (number: number, loaded: string, capacity: string, uom: string) =>
+      `Xe đẩy ${String(number)}: ${loaded} / ${capacity} ${uom}`,
     spill: (now: string, rest: string, uom: string, carts: number) =>
       carts === 1
         ? `Xe này ${now} ${uom}, xe sau ${rest} ${uom}`
@@ -257,6 +259,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     issue: (what: string) => `Xuất ${what}`,
     with: (carts: string, bags: string) => `${carts}, ${bags}`,
     printLabel: 'Hãy in nhãn xe đẩy tại POP',
+    relabel: 'Hãy in nhãn mới tại POP\nvà dán lên xe đẩy',
+    partlyLoaded: 'Xe chưa đầy. Xếp thêm hoặc chốt xe.',
+    toPicking: 'Đến màn hình lấy hàng vật tư',
   },
   outOfSequence: 'Còn LOT có thứ tự xuất trước sớm hơn. Vẫn lấy hàng được.',
   bag: {

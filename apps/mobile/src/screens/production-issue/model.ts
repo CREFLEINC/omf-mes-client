@@ -6,7 +6,7 @@ import type { LocationNameOf } from '../../patterns/locations';
 import { toPlantParts } from '../../patterns/plant-time';
 import { ApiRequestError } from '../../patterns/request';
 
-export type PickingOrder = components['schemas']['PickingOrder'];
+export type PickingOrder = components['schemas']['PickingOrder'] & { additional?: boolean };
 export type PickingLine = components['schemas']['PickingLine'];
 export type OrderDetail = components['schemas']['PickingOrderDetailResponse'];
 export type PickLotBody = components['schemas']['PickingLotPick'];
