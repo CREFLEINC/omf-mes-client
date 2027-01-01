@@ -12,6 +12,7 @@ import { plantShortDateTime } from '../../patterns/plant-time';
 import { rowNumberStyle } from '../../patterns/row-number';
 import type { UnfinishedTransfer, useUnfinishedTransfers } from '../stock-transfer/queries';
 import { useRemainingLines, useWaitingIssues } from './queries';
+import { lineTextOf } from './receipt';
 import {
   groupWaitingBySource,
   waitingEntriesOf,
@@ -168,13 +169,18 @@ export const WaitingIssueList = ({
               {loading && list.length === 0 ? <LoadingRows label={t.loading} columns={5} /> : null}
               {groups.map((group) => {
                 const firstNo = firstNoOf.get(group.key) ?? 1;
+                const head = headOf(group.source);
+                const lineText = lineTextOf(
+                  group.entries.flatMap((entry) => (entry.kind === 'issue' ? entry.issue : [])),
+                );
                 return (
                   <tbody key={group.key}>
                     <tr className="shopfloor-receipt__group">
                       <th scope="rowgroup" colSpan={5}>
                         <span className="shopfloor-receipt__group-head">
-                          <span>{headOf(group.source)}</span>
+                          <span className="shopfloor-receipt__group-name">{lineText ?? head}</span>
                           <span className="shopfloor-receipt__group-meta">
+                            {lineText === null ? null : <span>{head}</span>}
                             <span>{t.groupCount(group.entries.length)}</span>
                           </span>
                         </span>

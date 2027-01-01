@@ -62695,6 +62695,8 @@ export interface components {
        * @example WO-20261215-0002
        */
       workOrderNo: string | null;
+      /** @description 이 출고에 실린 자재를 쓸 W/O — 출고 줄들의 요청 줄 W/O 를 합친 것이며 요청 전체의 W/O 가 아니다. 생산일이 이른 순이고 취소한 W/O 는 뺀다. 알 수 없으면 빈 목록. */
+      demandWorkOrders?: components['schemas']['DemandWorkOrder'][];
       /**
        * @description 묶음으로 보낸 피킹 출고(대차 한 대). 라벨만 품목마다 한 장으로 묶는다 — 재고·LOT·출고 라인은 박스 LOT 그대로다. 근거: 사용자 결정 2026-12-23
        * @example false
