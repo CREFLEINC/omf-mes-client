@@ -4,8 +4,25 @@ import type { UnfinishedTransfer } from '../stock-transfer/queries';
 import type { GoodsIssue } from './receipt';
 import { groupWaitingBySource, waitingEntriesOf } from './waiting';
 
-const issue = (goodsIssueId: number, issuedAt: string, issueRequestNo: string | null = 'MIR-1') =>
-  ({ goodsIssueId, issuedAt, issueRequestNo }) as GoodsIssue;
+const issue = (
+  goodsIssueId: number,
+  issuedAt: string,
+  lineName: string | null = null,
+  issueRequestNo: string | null = null,
+) =>
+  ({
+    goodsIssueId,
+    issuedAt,
+    issueRequestNo,
+    demandWorkOrders:
+      lineName === null
+        ? undefined
+        : [
+            {
+              productionLine: { productionLineId: 1, lineCode: 'L1', lineName, nameVi: null },
+            },
+          ],
+  }) as GoodsIssue;
 
 const transfer = (stockTransferId: number, shippedAt: string | null, requestedAt: string) =>
   ({
@@ -16,14 +33,14 @@ const transfer = (stockTransferId: number, shippedAt: string | null, requestedAt
 const keysOf = (entries: readonly { key: string }[]): string[] => entries.map((each) => each.key);
 
 describe('받을 자재 묶음', () => {
-  it('출고를 요청별로 묶고, 가장 오래된 출고가 든 요청부터 보인다', () => {
+  it('출고를 생산라인과 요청 날짜별로 묶고, 가장 오래된 출고가 든 묶음부터 보인다', () => {
     const groups = groupWaitingBySource(
       waitingEntriesOf(
         [
-          issue(4, '2026-12-25T02:00:00Z', 'MIR-1'),
-          issue(3, '2026-12-22T02:00:00Z', 'MIR-2'),
-          issue(2, '2026-12-21T09:00:00Z', 'MIR-2'),
-          issue(1, '2026-12-21T03:00:00Z', 'MIR-1'),
+          issue(4, '2026-12-25T02:00:00Z', '조립 1라인', 'MIR-20261221-0003'),
+          issue(3, '2026-12-22T02:00:00Z', '조립 1라인', 'MIR-20261222-0001'),
+          issue(2, '2026-12-21T09:00:00Z', '조립 1라인', 'MIR-20261222-0002'),
+          issue(1, '2026-12-21T03:00:00Z', '조립 1라인', 'MIR-20261221-0001'),
         ],
         new Set([2]),
         [transfer(9, '2026-12-21T05:00:00Z', '2026-12-20T05:00:00Z')],
@@ -31,9 +48,9 @@ describe('받을 자재 묶음', () => {
     );
 
     expect(groups.map((group) => group.source)).toEqual([
-      { kind: 'request', issueRequestNo: 'MIR-1' },
+      { kind: 'request', line: { name: '조립 1라인', more: '' }, requestedOn: '12-21' },
       { kind: 'transfer', fromWarehouseId: 5 },
-      { kind: 'request', issueRequestNo: 'MIR-2' },
+      { kind: 'request', line: { name: '조립 1라인', more: '' }, requestedOn: '12-22' },
     ]);
     expect(groups.map((group) => keysOf(group.entries))).toEqual([
       ['issue-1', 'issue-4'],
@@ -56,10 +73,10 @@ describe('받을 자재 묶음', () => {
     expect(groups.flatMap((group) => keysOf(group.entries))).toEqual(['transfer-9', 'issue-1']);
   });
 
-  it('요청번호가 없는 출고는 한 묶음으로 모은다', () => {
+  it('생산라인과 요청번호가 없는 출고는 한 묶음으로 모은다', () => {
     const groups = groupWaitingBySource(
       waitingEntriesOf(
-        [issue(1, '2026-12-25T03:00:00Z', null), issue(2, '2026-12-25T04:00:00Z', null)],
+        [issue(1, '2026-12-25T03:00:00Z'), issue(2, '2026-12-25T04:00:00Z')],
         new Set(),
         [],
       ),

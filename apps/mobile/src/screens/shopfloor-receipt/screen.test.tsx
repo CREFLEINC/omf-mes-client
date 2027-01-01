@@ -859,7 +859,7 @@ describe('생산창고 입고 화면', () => {
       expect(asked.every((query) => query.get('destinationWarehouseId') === '51')).toBe(true);
     });
 
-    it('받을 출고는 오래된 출고부터 요청별로 묶어 보인다', async () => {
+    it('받을 출고는 오래된 출고부터 생산라인과 요청 날짜로 묶어 보인다', async () => {
       token.value = tokenFor(55);
       const asked: URLSearchParams[] = [];
       mount({ extra: [terminalRoute(null), waitingRoute(asked)] });
@@ -869,7 +869,8 @@ describe('생산창고 입고 화면', () => {
 
       expect(asked[0]?.get('sort')).toBe('issuedAt,asc');
       expect(older.compareDocumentPosition(newer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(older.closest('tbody')).toHaveTextContent('MIR-20261215-0001');
+      expect(older.closest('tbody')).toHaveTextContent(/생산라인 미지정요청 12-15/);
+      expect(older.closest('tbody')).not.toHaveTextContent('MIR');
       expect(older.closest('tbody')).toHaveTextContent('3건');
       expect(older.closest('tbody')).not.toHaveTextContent('지남');
     });
@@ -2442,7 +2443,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
               {
                 goodsIssueId: second ? 501 : 500,
                 goodsIssueNo: second ? SECOND_ISSUE_NO : ISSUE_NO,
-                issueRequestNo: second ? 'MIR-2' : 'MIR-1',
+                issueRequestNo: second ? 'MIR-20261216-0002' : 'MIR-20261215-0001',
                 issuedAt: ISSUE_AT,
                 issueTypeCode: 'PRODUCTION',
                 sourceDocumentTypeCode: 'PICKING_ORDER',
@@ -2476,7 +2477,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     scan(SECOND_LOT_NO);
 
     expect(await screen.findByRole('region', { name: SECOND_ISSUE_NO })).toBeTruthy();
-    expect(await screen.findByText('MIR-1의 LOT 2/3개를 저장했습니다')).toBeTruthy();
+    expect(await screen.findByText('하던 출고의 LOT 2/3개를 저장했습니다')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText('확인 1/1')).toBeTruthy();
 
@@ -2500,7 +2501,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     });
   });
 
-  it('서버가 생산라인을 보내면 요청번호 앞에 라인 이름을 보인다', async () => {
+  it('요청번호 대신 생산라인 이름과 요청 날짜를 보인다', async () => {
     const lineOf = (productionLineId: number, lineName: string) => ({
       workOrderId: productionLineId,
       workOrderNo: `WO-${String(productionLineId)}`,
@@ -2543,12 +2544,14 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan('BOX-1000');
 
-    expect(await screen.findByRole('heading', { name: /조립 1라인 외 1.*MIR-1/ })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: /^조립 1라인\s*외 1\s*요청 12-15/ }),
+    ).toBeTruthy();
 
     await screen.findByText(/확인했습니다$/);
     scan(SECOND_LOT_NO);
 
-    expect(await screen.findByRole('heading', { name: /조립 4라인.*MIR-2/ })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /^조립 4라인\s*요청 12-16/ })).toBeTruthy();
     expect(await screen.findByText('조립 1라인 외 1의 LOT 1/3개를 저장했습니다')).toBeTruthy();
   });
 
