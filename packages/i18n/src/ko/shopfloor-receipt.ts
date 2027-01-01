@@ -60,6 +60,8 @@ export const shopfloorReceipt = {
     confirmedOf: (done: number, total: number) =>
       `LOT ${String(total)}개 중 ${String(done)}개 확인`,
     noRequest: '요청번호 없음',
+    lines: (first: string, others: number) =>
+      others === 0 ? first : `${first} 외 ${String(others)}`,
     partial: '수령 부족',
     transferFrom: (code: string) => `${code} 재고 이동`.trim(),
   },
@@ -101,8 +103,8 @@ export const shopfloorReceipt = {
     openItem: (item: string) => `${item} 수령 수량 보기`,
     now: (qty: string) => `이번 ${qty}`,
     confirmed: (itemCode: string) => `${itemCode} 확인했습니다`,
-    setAside: (requestNo: string, done: number, total: number) =>
-      `${requestNo}의 LOT ${String(done)}/${String(total)}개를 저장했습니다`,
+    setAside: (from: string, done: number, total: number) =>
+      `${from}의 LOT ${String(done)}/${String(total)}개를 저장했습니다`,
     undo: (lotNo: string) => `${lotNo} 확인 취소`,
     short: (qty: string) => `${qty} 부족합니다`,
     again: (itemCode: string) => `${itemCode} 이미 확인했습니다`,

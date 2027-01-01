@@ -1,5 +1,5 @@
-import type { components } from '@omf-mes/api-client';
-import { messages } from '@omf-mes/i18n';
+import { demandLines, type components } from '@omf-mes/api-client';
+import { masterName, messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
 import { formatPackQty, type PackageUnit } from '../../patterns/package-qty';
@@ -10,6 +10,16 @@ export type GoodsIssue = components['schemas']['GoodsIssue'];
 export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
 export type ShopfloorReceiptCreate = components['schemas']['ShopfloorReceiptCreate'];
 export type ShopfloorReceiptLineCreate = components['schemas']['ShopfloorReceiptLineCreate'];
+
+export const lineTextOf = (
+  issues: readonly Pick<GoodsIssue, 'demandWorkOrders'>[],
+): string | null => {
+  const [first, ...others] = demandLines(issues.flatMap((issue) => issue.demandWorkOrders ?? []));
+
+  return first === undefined
+    ? null
+    : messages.shopfloorReceipt.waiting.lines(masterName(first, first.lineName), others.length);
+};
 
 export const RECEIPT_LABEL = messages.shopfloorReceipt.record.received;
 

@@ -2500,6 +2500,58 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     });
   });
 
+  it('서버가 생산라인을 보내면 요청번호 앞에 라인 이름을 보인다', async () => {
+    const lineOf = (productionLineId: number, lineName: string) => ({
+      workOrderId: productionLineId,
+      workOrderNo: `WO-${String(productionLineId)}`,
+      planDate: null,
+      plannedStartAt: null,
+      productionLine: {
+        productionLineId,
+        lineCode: `L${String(productionLineId)}`,
+        lineName,
+        nameVi: null,
+      },
+      item: null,
+    });
+    const [found] = twoIssues.extra ?? [];
+    if (found === undefined) throw new Error('시험 자료가 없습니다');
+    mount({
+      ...twoIssues,
+      extra: [
+        {
+          match: found.match,
+          respond: async (req) => {
+            const body = (await (await found.respond(req)).json()) as {
+              items: { goodsIssueId: number }[];
+            };
+
+            return jsonResponse({
+              ...body,
+              items: body.items.map((each) => ({
+                ...each,
+                demandWorkOrders:
+                  each.goodsIssueId === 500
+                    ? [lineOf(1, '조립 1라인'), lineOf(2, '조립 2라인')]
+                    : [lineOf(4, '조립 4라인')],
+              })),
+            });
+          },
+        },
+      ],
+    });
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
+    scan('BOX-1000');
+
+    expect(await screen.findByRole('heading', { name: /조립 1라인 외 1.*MIR-1/ })).toBeTruthy();
+
+    await screen.findByText(/확인했습니다$/);
+    scan(SECOND_LOT_NO);
+
+    expect(await screen.findByRole('heading', { name: /조립 4라인.*MIR-2/ })).toBeTruthy();
+    expect(await screen.findByText('조립 1라인 외 1의 LOT 1/3개를 저장했습니다')).toBeTruthy();
+  });
+
   it('잘못 확인한 LOT은 체크를 눌러 풀고, 모두 풀면 저장한 확인도 지운다', async () => {
     const user = userEvent.setup();
     mount(threeLots);

@@ -97,6 +97,7 @@ import {
   varianceOf,
   type DraftLine,
   type ReceiptGroup,
+  lineTextOf,
 } from './receipt';
 import { ReceiptCancelPanel } from './receipt-cancel-panel';
 import { PlaceMark, placeStatusOf, UndesignatedDialog, UnplacedDialog } from './place-parts';
@@ -423,7 +424,7 @@ export const ShopfloorReceiptScreen = () => {
       if (done > 0) {
         setSetAside(
           t.check.setAside(
-            issue.issue.issueRequestNo ?? issue.issue.goodsIssueNo,
+            lineTextOf([issue.issue]) ?? issue.issue.issueRequestNo ?? issue.issue.goodsIssueNo,
             done,
             lines.length,
           ),
@@ -828,6 +829,7 @@ export const ShopfloorReceiptScreen = () => {
   };
 
   const groups = receiptGroupsOf(lines);
+  const lineText = issue === null ? null : lineTextOf([issue.issue]);
   const holdsLine = (group: ReceiptGroup, id: number | null): boolean =>
     group.lines.some((line) => line.goodsIssueLineId === id);
   const focus =
@@ -1237,8 +1239,8 @@ export const ShopfloorReceiptScreen = () => {
             aria-label={issue?.issue.goodsIssueNo ?? t.lines.legend}
           >
             <h2 className="shopfloor-receipt__check-title">
-              <span>
-                {remainder ? t.check.titleRemaining : t.check.title}
+              <span className="shopfloor-receipt__check-name">
+                <span>{remainder ? t.check.titleRemaining : (lineText ?? t.check.title)}</span>
                 {issue?.issue.issueRequestNo ? <small>{issue.issue.issueRequestNo}</small> : null}
               </span>
               <span>{t.check.progress(doneCount, groups.length)}</span>
