@@ -5,8 +5,8 @@ import { useEffect, useRef } from 'react';
 import { useApiClient } from '../../patterns/api-context';
 import { useServerReachable } from '../../patterns/online-status';
 import { readCart, type PickingCart } from '../../patterns/picking-cart';
+import type { LotPlace } from '../../patterns/place-dialog';
 import { runRequest } from '../../patterns/request';
-import type { LotPlace } from './item-level';
 import {
   OPEN_ORDER_STATUS,
   type PickingItem,
@@ -325,10 +325,11 @@ export const useLotPlaces = (
           locationId,
           locationCode: balance.locationCode ?? '',
           qty: (places.get(locationId)?.qty ?? 0) + balance.availableQty,
+          shortageQty: (places.get(locationId)?.shortageQty ?? 0) + (balance.shortageQty ?? 0),
         });
       }
 
-      return [...places.values()].filter((place) => place.qty > 0);
+      return [...places.values()].filter((place) => place.qty > 0 || place.shortageQty > 0);
     },
   });
 };

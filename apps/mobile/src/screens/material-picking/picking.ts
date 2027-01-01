@@ -44,6 +44,7 @@ export interface PickTarget extends Pick<
   uomId: number | null;
   uomCode?: string;
   noStockQty?: number;
+  shortageQty?: number;
   places?: readonly PickPlace[];
 }
 

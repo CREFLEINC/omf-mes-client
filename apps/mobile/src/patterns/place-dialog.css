@@ -1,0 +1,40 @@
+.pick-place__lot {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 12px;
+  font-family: var(--font-mono);
+}
+
+.pick-place__lot > strong {
+  font-size: 14px;
+}
+
+.pick-place__lot > span {
+  color: var(--on-surface-muted);
+  font-size: 11px;
+}
+
+.pick-place__open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 12px;
+  background: var(--surface);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  text-align: start;
+}
+
+.pick-place__open > strong {
+  overflow: hidden;
+  font-size: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick-place__open:disabled {
+  color: var(--state-disabled-text);
+}

@@ -6,6 +6,32 @@
   padding: var(--space-4, 16px) var(--space-4, 16px) 0;
 }
 
+.pissue .work-card {
+  position: relative;
+}
+
+.pissue__qty {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  column-gap: var(--space-2, 8px);
+}
+
+.pissue__qty > .work-card__total {
+  grid-column: 2;
+}
+
+.pissue__qty > .shortage-open {
+  grid-column: 3;
+  justify-self: end;
+  margin-block: -4px;
+}
+
+.pissue .work-card__item-lot {
+  position: relative;
+  z-index: 1;
+}
+
 .pissue__table-end {
   margin-bottom: 56px;
 }

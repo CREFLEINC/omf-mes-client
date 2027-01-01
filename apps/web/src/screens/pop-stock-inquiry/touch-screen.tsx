@@ -700,6 +700,7 @@ export const TouchStockInquiry = () => {
               const isPickable = canReprintBalance(row) && lotId !== null;
               const isPicked = lotId !== null && picked.has(lotId);
               const quality = row.qualityStatusCode ?? null;
+              const isShort = (row.shortageQty ?? 0) > 0;
 
               return (
                 <tr
@@ -747,12 +748,13 @@ export const TouchStockInquiry = () => {
                   {showsLotInTransit ? (
                     <td className="num">{row.inTransitQty ? qty(row.inTransitQty) : null}</td>
                   ) : null}
-                  <td className="mid">
-                    {quality === null ? null : quality === 'NORMAL' ? (
-                      qualityOf(quality)
-                    ) : (
+                  <td className={puCx('mid', isShort && 'pst-short')}>
+                    {quality === null ? null : quality !== 'NORMAL' ? (
                       <PuChip tone={qualityTone(quality)}>{qualityOf(quality)}</PuChip>
+                    ) : isShort ? null : (
+                      qualityOf(quality)
                     )}
+                    {isShort ? <PuChip tone="bad">{messages.stockShortage.name}</PuChip> : null}
                   </td>
                 </tr>
               );

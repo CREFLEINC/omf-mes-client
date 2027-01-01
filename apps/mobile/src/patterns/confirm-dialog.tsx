@@ -9,6 +9,7 @@ export interface ConfirmDialogProps {
   title: ReactNode;
   children?: ReactNode;
   cancelLabel?: string | undefined;
+  cancelDisabled?: boolean;
   proceedLabel: string;
   proceedDisabled?: boolean;
   proceedDescribedBy?: string;
@@ -23,6 +24,7 @@ export const ConfirmDialog = ({
   title,
   children,
   cancelLabel,
+  cancelDisabled = false,
   proceedLabel,
   proceedDisabled = false,
   proceedDescribedBy,
@@ -46,6 +48,7 @@ export const ConfirmDialog = ({
             variant="outlined"
             size="lg"
             className="confirm-dialog__action"
+            disabled={cancelDisabled}
             onClick={onCancel}
           >
             {cancelLabel}

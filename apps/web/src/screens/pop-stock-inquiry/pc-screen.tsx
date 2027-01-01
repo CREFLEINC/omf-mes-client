@@ -984,9 +984,14 @@ const PcStockBalances = ({
 
   const qualityCell = (row: Balance): ReactNode => {
     const code = row.qualityStatusCode ?? null;
+    const shortage =
+      (row.shortageQty ?? 0) > 0 ? (
+        <span className="psi-bad">{messages.stockShortage.name}</span>
+      ) : null;
+    if (shortage !== null && (code === null || code === 'NORMAL')) return shortage;
     if (code === null) return t.none;
 
-    return (
+    const quality = (
       <span
         className={
           code === 'DEFECTIVE' || code === 'SCRAPPED'
@@ -998,6 +1003,14 @@ const PcStockBalances = ({
       >
         {qualityOf(code)}
       </span>
+    );
+
+    return shortage === null ? (
+      quality
+    ) : (
+      <>
+        {quality} {shortage}
+      </>
     );
   };
 

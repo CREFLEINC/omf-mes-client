@@ -149,6 +149,7 @@ import { shotConversion } from './shot-conversion';
 import { stateLocked } from './state-locked';
 import { stockAdjust } from './stock-adjust';
 import { stockReinstatement } from './stock-reinstatement';
+import { stockShortage } from './stock-shortage';
 import { stockStatus } from './stock-status';
 import { stockTransfer } from './stock-transfer';
 import { stocktaking } from './stocktaking';
@@ -359,6 +360,7 @@ export const vi: Translated<Messages> = {
   stateLocked,
   stockAdjust,
   stockReinstatement,
+  stockShortage,
   stockStatus,
   stocktaking,
   stockTransfer,

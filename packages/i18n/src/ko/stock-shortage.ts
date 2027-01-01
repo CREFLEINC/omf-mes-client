@@ -1,0 +1,20 @@
+export const stockShortage = {
+  name: '실재고 부족',
+  title: '실재고 부족',
+  card: (item: string) => `${item} 위치 안내`,
+  at: (place: string, qty: string) => `${place}, 전산 재고 ${qty}`,
+  reasons: { NOT_FOUND: '실물이 없음', DEFECTIVE: '불량이라 못 씀' },
+  cancel: '취소',
+  loadFailed: '전산 재고를 확인하지 못했습니다. 창을 닫고 다시 열어 주세요.',
+  unknown: '저장됐는지 확인하지 못했습니다. 다시 눌러 주세요.',
+  failed: '저장하지 못했습니다. 다시 눌러 주세요.',
+  recorded: (qty: string) => `실재고 부족 ${qty} 기록했습니다`,
+  atPlace: (qty: string) => `실재고 부족 ${qty}`,
+  found: {
+    title: '실재고 부족으로 기록한 자재입니다',
+    at: (place: string, qty: string) => `${place}, ${qty}`,
+    ask: '기록을 취소하고 피킹할까요?',
+    close: '닫기',
+    proceed: '취소하고 피킹',
+  },
+};
