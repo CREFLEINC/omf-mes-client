@@ -1,4 +1,8 @@
-import { readEveryPage, type PickingZoneSelection } from '@omf-mes/api-client';
+import {
+  readEveryPage,
+  type PickingIssueScan,
+  type PickingZoneSelection,
+} from '@omf-mes/api-client';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
@@ -101,6 +105,7 @@ export interface PickingOrderDetail {
   lines: PickingLine[];
   items: PickingItem[];
   zoneSelections: PickingZoneSelection[];
+  issueScans: PickingIssueScan[];
 }
 
 type PickingOrderResponse = Awaited<ReturnType<typeof fetchPickingOrder>>;
@@ -110,6 +115,7 @@ const detailOf = (data: PickingOrderResponse): PickingOrderDetail => ({
   lines: data.lines,
   items: data.items ?? [],
   zoneSelections: data.zoneSelections ?? [],
+  issueScans: data.issueScans ?? [],
 });
 
 const isDetailResponse = (
@@ -140,6 +146,7 @@ export const useApplyPickResponse = (
     queryClient.setQueryData<PickingOrderDetail>(queryKey, (previous) => ({
       ...detailOf(response),
       zoneSelections: response.zoneSelections ?? previous?.zoneSelections ?? [],
+      issueScans: response.issueScans ?? previous?.issueScans ?? [],
     }));
     onApply(response);
 

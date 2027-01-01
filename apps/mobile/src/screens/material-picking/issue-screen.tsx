@@ -66,6 +66,7 @@ import { ReturnedNotice } from './returned-notice';
 import { ScanCard, type ScanResult } from './scan-card';
 import { ScanPostEntry, ScanPostPanel } from './scan-post-panel';
 import { useScannedBags } from './scanned-bags';
+import { scanBodyOf, scansOfOthers, scansToRestore, useShareScans } from './shared-scans';
 import { ignoreScannerEnter } from '../../patterns/scanner-enter';
 import { useBagUnpick } from './use-bag-unpick';
 import { WaitingList } from './waiting-list';
@@ -106,7 +107,10 @@ export const MaterialIssueScreen = () => {
   const [waitingScans, setWaitingScans] = useState<readonly string[]>([]);
   const [looking, setLooking] = useState(false);
   const [panel, setPanel] = useState<'cancel' | 'scanPost' | null>(null);
-  const [scannedBags, setScannedBags] = useScannedBags(orderId, worker?.workerNo ?? null);
+  const [scannedBags, setScannedBags, hasKeptScans] = useScannedBags(
+    orderId,
+    worker?.workerNo ?? null,
+  );
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [review, setReview] = useState<{ title: string; lines: string[] } | null>(null);
@@ -144,8 +148,11 @@ export const MaterialIssueScreen = () => {
   const looseBags = openBags.filter((bag) => bag.lot.cart == null);
   const chosenCarts = carts.filter((cart) => scannedBags.has(cartKeyOf(cart.id)));
   const scannedLoose = looseBags.filter((bag) => scannedBags.has(bag.key));
-  const leftCount = looseBags.length - scannedLoose.length;
-  const rows = issueRowsOf(carts, looseBags, scannedBags);
+  const issueScans = detail.data?.issueScans ?? [];
+  const scannedElsewhere = scansOfOthers(issueScans);
+  const everyScanned = new Set([...scannedBags, ...scannedElsewhere]);
+  const leftCount = looseBags.filter((bag) => !everyScanned.has(bag.key)).length;
+  const rows = issueRowsOf(carts, looseBags, scannedBags, scannedElsewhere);
   const scannedRow =
     scanResult?.tone === 'success'
       ? (rows.find((row) => row.keys.includes(scanResult.key)) ?? null)
@@ -194,6 +201,24 @@ export const MaterialIssueScreen = () => {
     ...carts.map((cart) => [cartKeyOf(cart.id), cartLabelOf(cart)] as const),
     ...looseBags.map((bag) => [bag.key, bag.lot.lotNo] as const),
   ]);
+  const restorable = hasKeptScans
+    ? []
+    : [...scansToRestore(issueScans, worker?.workerNo ?? null)].filter((key) =>
+        openLabels.has(key),
+      );
+  const restoreKey = loaded ? restorable.join() : '';
+  useEffect(() => {
+    if (restoreKey === '') return;
+    setScannedBags((prev) => new Set([...restorable, ...prev]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 되살릴 스캔이 달라질 때만 넣는다
+  }, [restoreKey]);
+  useShareScans({
+    pickingOrderId: orderId,
+    workerNo: worker?.workerNo ?? null,
+    body: scanBodyOf(scannedLoose, chosenCarts),
+    ready: loaded && detail.data !== undefined && restorable.length === 0,
+    scans: issueScans,
+  });
   const seenLabels = useRef(new Map<string, string>());
   const takenKeys =
     detail.data === undefined || detail.isFetching || busy || queuedIssues > 0 || pendingUnpick
@@ -266,7 +291,7 @@ export const MaterialIssueScreen = () => {
     const cart = carts.find((each) => each.id === pickingCartId);
 
     if (cart !== undefined) {
-      if (chosenCarts.includes(cart)) {
+      if (everyScanned.has(cartKeyOf(cart.id))) {
         showScan({ tone: 'warning', title: t.cart.again, lotNo: null });
         return;
       }
@@ -322,7 +347,7 @@ export const MaterialIssueScreen = () => {
       return;
     }
 
-    const found = scanBagOf(code, lines, looseBags, scannedBags);
+    const found = scanBagOf(code, lines, looseBags, everyScanned);
 
     if (found.kind === 'ok') {
       const keys = found.bags.map((bag) => bag.key);
@@ -889,7 +914,7 @@ export const MaterialIssueScreen = () => {
       ) : fixing ? (
         <BagCheck
           groups={bagGroupsOf(openBags)}
-          scanned={scannedBags}
+          scanned={everyScanned}
           chosen={chosenBags}
           onChoose={(key) => {
             setChosenBags((prev) => {

@@ -24,7 +24,9 @@ const useKeysOfOrder = (queryKey: QueryKey, orderId: number | null) => {
     );
   };
 
-  return [(orderId === null ? undefined : data?.get(orderId)) ?? NO_KEYS, update] as const;
+  const kept = orderId === null ? undefined : data?.get(orderId);
+
+  return [kept ?? NO_KEYS, update, kept !== undefined] as const;
 };
 
 export const useScannedBags = (orderId: number | null, workerNo: string | null) =>

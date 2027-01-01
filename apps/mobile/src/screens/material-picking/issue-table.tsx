@@ -41,6 +41,7 @@ export const IssueTable = ({
   const table = useRef<HTMLTableElement>(null);
   const needle = term?.trim().toLowerCase() ?? '';
   const done = rows.reduce((sum, row) => sum + row.done, 0);
+  const mine = rows.reduce((sum, row) => sum + row.mine, 0);
   const total = rows.reduce((sum, row) => sum + row.total, 0);
   const listed = doneOnly ? rows.filter((row) => row.done === row.total) : rows;
   const shown = listed.filter(({ line }) =>
@@ -54,7 +55,7 @@ export const IssueTable = ({
     if (box) box.scrollTop = 0;
   };
 
-  useEffect(toTop, [done]);
+  useEffect(toTop, [mine]);
 
   return (
     <section className="picking-out__section" aria-label={t.bags.legend}>

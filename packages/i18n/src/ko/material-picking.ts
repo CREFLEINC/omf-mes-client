@@ -362,7 +362,7 @@ export const materialPicking = {
     other: '이 출고 목록에 없는 소포장입니다. 라벨을 다시 확인하세요.',
     issue: (count: number) => `소포장 ${String(count)}개 출고`,
     issueNone: '출고',
-    partialTitle: (count: number) => `소포장 ${String(count)}개는 이번에 나가지 않습니다`,
+    partialTitle: (count: number) => `소포장 ${String(count)}개는 아직 스캔하지 않았습니다`,
     partialBody: (what: string) => `스캔한 ${what}만 출고합니다.`,
     partialLeft: '남는 소포장은 집힌 채로 두고, 다음에 스캔해서 출고합니다.',
     keepScanning: '마저 스캔하기',

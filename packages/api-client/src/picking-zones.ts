@@ -1,5 +1,6 @@
 import type { Json, NoParameters, Op } from './forward-contract';
 import type { components, paths } from './generated/api';
+import type { PickingIssueScan } from './picking-issue-scans';
 
 type DetailPath = paths['/logistics/picking-orders/{pickingOrderId}'];
 type ErrorBody = Json<components['schemas']['ErrorResponse']>;
@@ -17,6 +18,7 @@ export interface PickingZonePaths {
         200: Json<
           components['schemas']['PickingOrderDetailResponse'] & {
             zoneSelections?: PickingZoneSelection[];
+            issueScans?: PickingIssueScan[];
           }
         >;
       };
