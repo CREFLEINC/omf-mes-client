@@ -18,6 +18,7 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     planCount: (count: number) => `${String(count)} phiếu`,
     noPlan: 'Chưa có giờ bắt đầu',
     picking: 'Đang lấy hàng',
+    additional: 'Thêm',
     noStockToggle: (count: number, open: boolean) =>
       `Hết tồn kho ${String(count)} ${open ? '(thu gọn)' : '(xem)'}`,
     open: (orderNo: string, workOrderNo: string) => `Mở ${orderNo} ${workOrderNo}`,

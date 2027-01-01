@@ -15,6 +15,7 @@ export const productionIssue = {
     planCount: (count: number) => `${String(count)}건`,
     noPlan: '계획 시작 없음',
     picking: '피킹 중',
+    additional: '추가',
     noStockToggle: (count: number, open: boolean) =>
       `재고 없음 ${String(count)}건 ${open ? '접기' : '보기'}`,
     open: (orderNo: string, workOrderNo: string) => `${orderNo} ${workOrderNo} 열기`,
