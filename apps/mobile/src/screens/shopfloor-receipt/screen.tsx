@@ -764,7 +764,7 @@ export const ShopfloorReceiptScreen = () => {
                 body: t.place.split(placedLines.length, unplacedLines.length),
               };
 
-      queryClient.removeQueries({ queryKey: waitingIssueKeys.all });
+      if (!waiting) queryClient.removeQueries({ queryKey: waitingIssueKeys.all });
       restart();
       workResult.show(waiting ? waitingNotice(what) : { tone: 'done', ...done });
     } finally {
