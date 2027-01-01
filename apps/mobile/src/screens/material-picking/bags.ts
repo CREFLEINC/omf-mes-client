@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { requestNoOf, type components } from '@omf-mes/api-client';
 import {
   openPickedLotsOf,
   pickedLotKeyOf,
@@ -165,7 +165,7 @@ export const toBagIssueDraft = (
 
   return {
     label: messages.materialPicking.record.issued,
-    summary: joinSummary(order.pickingOrderNo, messages.materialPicking.bags.count(lines.length)),
+    summary: joinSummary(requestNoOf(order), messages.materialPicking.bags.count(lines.length)),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',
@@ -195,7 +195,7 @@ export const toCartIssueDraft = (
   return {
     label: messages.materialPicking.record.issued,
     summary: joinSummary(
-      order.pickingOrderNo,
+      requestNoOf(order),
       messages.materialPicking.cart.count(pickingCartIds.length),
     ),
     workerNo,

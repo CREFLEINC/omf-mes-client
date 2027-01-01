@@ -582,8 +582,8 @@ const mount = (options: {
   return { savedZones, picks, issues, registers, closes, shortageCalls, asked, pickByOther };
 };
 
-const openOrder = async () => {
-  await userEvent.click(await screen.findByRole('button', { name: t.orders.open('PK-7') }));
+const openOrder = async (requestNo = 'PK-7') => {
+  await userEvent.click(await screen.findByRole('button', { name: t.orders.open(requestNo) }));
 };
 
 const rowOf = async (itemCode: string): Promise<HTMLElement> => {
@@ -1151,7 +1151,7 @@ describe('품목 단위 지시서 피킹', () => {
         lots: [{ ...PIN_LOT }],
         orders: [order({ ...REQUEST, demandWorkOrders: [WORK_ORDER] })],
       });
-      await openOrder();
+      await openOrder(REQUEST.issueRequestNo);
       await rowOf('PIN');
 
       const info = screen.getByRole('button', { name: /AAR5WY1 FS-540/ });
@@ -1178,7 +1178,7 @@ describe('품목 단위 지시서 피킹', () => {
         lots: [{ ...PIN_LOT }],
         orders: [order({ ...REQUEST, demandWorkOrders: [WORK_ORDER, other] })],
       });
-      await openOrder();
+      await openOrder(REQUEST.issueRequestNo);
       await rowOf('PIN');
 
       expect(screen.getByRole('button', { name: /AAR5WY1 FS-540 외 1종/ })).toBeInTheDocument();
@@ -1190,7 +1190,7 @@ describe('품목 단위 지시서 피킹', () => {
         lots: [{ ...PIN_LOT }],
         orders: [order({ ...REQUEST, productionLine: null })],
       });
-      await openOrder();
+      await openOrder(REQUEST.issueRequestNo);
       await rowOf('PIN');
 
       const info = screen.getByRole('button', { name: /^도착 S530/ });

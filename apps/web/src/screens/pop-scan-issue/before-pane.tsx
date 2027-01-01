@@ -1,3 +1,4 @@
+import { requestNoOf } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
@@ -28,7 +29,7 @@ type Work = ReturnType<typeof useScanIssue>;
 type OrderRow = Work['rows'][number];
 
 const orderColumns: PcColumn<OrderRow>[] = [
-  pcTextColumn('pickingNo', t.pickingNo, 140, ({ order }) => order.pickingOrderNo),
+  pcTextColumn('requestNo', t.requestNo, 150, ({ order }) => requestNoOf(order)),
   pcTextColumn(
     'destination',
     labels.destination,

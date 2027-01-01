@@ -156,7 +156,7 @@ describe('PC 모드 라벨 출력', () => {
 
     await user.click(
       await screen.findByRole('checkbox', {
-        name: issue.table.choose(`PK-20261231-0001 ${t.cart(2)}`),
+        name: issue.table.choose(`MIR-20261230-0007 ${t.cart(2)}`),
       }),
     );
     await user.keyboard('{F9}');
@@ -174,7 +174,7 @@ describe('PC 모드 라벨 출력', () => {
     setup({ labels: [cartRow()] });
     const user = userEvent.setup();
     const box = await screen.findByRole('checkbox', {
-      name: issue.table.choose(`PK-20261231-0001 ${t.cart(1)}`),
+      name: issue.table.choose(`MIR-20261230-0007 ${t.cart(1)}`),
     });
 
     await user.type(

@@ -1,3 +1,4 @@
+import { requestNoOf } from '@omf-mes/api-client';
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -94,7 +95,7 @@ export const WaitingList = ({
           loading={loading}
           doneCountOf={(order) => order.issuedItemCount}
           nameOf={(order) =>
-            t.issueScreen.open(destinationOf(order, t.orders.toWorkOrder), order.pickingOrderNo)
+            t.issueScreen.open(destinationOf(order, t.orders.toWorkOrder), requestNoOf(order))
           }
           onChoose={onChoose}
         />

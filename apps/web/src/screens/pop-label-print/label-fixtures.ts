@@ -35,6 +35,7 @@ export const cartRow = (cart: Partial<PickingCart> = {}): LotRow => {
       cartNo: 1,
       pickingOrderId: 61,
       pickingOrderNo: 'PK-20261231-0001',
+      issueRequestNo: 'MIR-20261230-0007',
       statusCode: 'READY',
       closed: false,
       printable: true,

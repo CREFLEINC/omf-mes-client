@@ -1,4 +1,4 @@
-import { demandLineCodes, demandLines, type components } from '@omf-mes/api-client';
+import { requestNoOf, demandLineCodes, demandLines, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
@@ -168,7 +168,7 @@ export const sourceOf = (lot: SplitMaterialLot): SplitSource | null =>
     ? { kind: 'issue', no: lot.goodsIssue.goodsIssueNo, lineNo: lot.goodsIssue.lineNo }
     : lot.pickingOrder === null || lot.pickingOrder === undefined
       ? null
-      : { kind: 'picking', no: lot.pickingOrder.pickingOrderNo, lineNo: lot.pickingOrder.lineNo };
+      : { kind: 'picking', no: requestNoOf(lot.pickingOrder), lineNo: lot.pickingOrder.lineNo };
 
 const sourceKeyOf = (lot: SplitMaterialLot): string =>
   lot.goodsIssue !== null

@@ -39,6 +39,7 @@ const inCart = (lotId: number, lotNo: string, pickingCartId: number) => ({
 const orderOf = (pickingOrderId: number) => ({
   pickingOrderId,
   pickingOrderNo: `PK-${String(pickingOrderId)}`,
+  issueRequestNo: `MIR-${String(pickingOrderId)}`,
   warehouseId: 51,
   warehouseName: '자재창고',
   toWarehouse: { warehouseId: 60, warehouseCode: 'WH20', warehouseName: '생산창고' },
@@ -206,8 +207,8 @@ const start = async (options?: Parameters<typeof setup>[0]) => {
   const calls = setup(options);
   const user = userEvent.setup();
 
-  await screen.findByText('PK-7');
-  await screen.findByText('PK-8');
+  await screen.findByText('MIR-7');
+  await screen.findByText('MIR-8');
   const scan = async (code: string) => {
     await user.type(screen.getByPlaceholderText(t.scanPlaceholder), `${code}{Enter}`);
   };
@@ -242,7 +243,7 @@ describe('소포장 스캔 출고', () => {
     });
     expect(lotIdsOf(posts[0]?.body ?? {})).toEqual([11, 12, 13]);
     await waitFor(() => {
-      expect(screen.queryByText('PK-7')).toBeNull();
+      expect(screen.queryByText('MIR-7')).toBeNull();
     });
   });
 
@@ -287,7 +288,7 @@ describe('소포장 스캔 출고', () => {
 
     await scan('WHOLE');
     expect(await screen.findByText(t.several)).toBeInTheDocument();
-    await user.click(screen.getByText('PK-8'));
+    await user.click(screen.getByText('MIR-8'));
     await scan('WHOLE');
     expect(await screen.findAllByText(bags.progress(1, 2))).not.toHaveLength(0);
     expect(screen.getByText(bags.progress(0, 3))).toBeInTheDocument();

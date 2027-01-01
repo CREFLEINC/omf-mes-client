@@ -107,7 +107,7 @@ const DOCUMENT_HEADERS: Record<LabelKindChoice, string> = {
   all: t.documentNo,
   split: issue.pc.issueNo,
   bundle: issue.pc.issueNo,
-  cart: t.pickingNo,
+  cart: t.requestNo,
   direct: direct.pc.registrationNo,
 };
 
