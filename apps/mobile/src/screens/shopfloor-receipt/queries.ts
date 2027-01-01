@@ -273,6 +273,7 @@ export const useScannedGoodsIssue = (
 };
 
 export const WAITING_SIZE = 200;
+const REMAINING_REFRESH_MS = 60_000;
 
 const mergeIssues = (
   waiting: readonly GoodsIssue[],
@@ -293,6 +294,34 @@ export interface WaitingIssues {
 export const waitingIssueKeys = {
   all: ['shopfloor-receipt-waiting'] as const,
   list: (scope: number | 'plant') => ['shopfloor-receipt-waiting', scope] as const,
+  remaining: (goodsIssueId: number) =>
+    ['shopfloor-receipt-waiting', 'remaining', goodsIssueId] as const,
+};
+
+export const useRemainingLines = (
+  goodsIssueIds: readonly number[],
+): ReadonlyMap<number, GoodsIssueLine[]> => {
+  const { client } = useApiClient();
+
+  return useQueries({
+    queries: goodsIssueIds.map((goodsIssueId) => ({
+      queryKey: waitingIssueKeys.remaining(goodsIssueId),
+      staleTime: 0,
+      refetchInterval: REMAINING_REFRESH_MS,
+      queryFn: async ({ signal }: { signal: AbortSignal }) =>
+        receivableLinesOf(await linesOf(client, goodsIssueId, signal)),
+    })),
+    combine: (results) =>
+      new Map(
+        results.flatMap((result, index) => {
+          const goodsIssueId = goodsIssueIds[index];
+
+          return result.data === undefined || goodsIssueId === undefined
+            ? []
+            : [[goodsIssueId, result.data] as const];
+        }),
+      ),
+  });
 };
 
 /** `scope` — 단말 창고, 또는 `'plant'`(창고 미지정 단말: 서버가 단말 공장으로 거른다 · #2600). */

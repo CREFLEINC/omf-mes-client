@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
+import { useOutbox } from './outbox';
 import { formatPackQty } from './package-qty';
 import { signal } from './scan-feedback';
 import './work-result.css';
@@ -14,6 +15,7 @@ export interface WorkResultNotice {
   title: string;
   body?: string | null;
   action?: { to: string; label: string };
+  sentTitle?: string;
 }
 
 export interface WorkedLine {
@@ -44,11 +46,24 @@ export const waitingNotice = (what: string, hint: string = t.waitingHint): WorkR
   tone: 'waiting',
   title: t.waiting(what),
   body: hint,
+  sentTitle: t.sent(what),
 });
 
 export const useWorkResult = () => {
+  const { loaded, pending, rejected, handledElsewhere } = useOutbox();
   const [notice, setNotice] = useState<WorkResultNotice | null>(null);
+  const refused = rejected.length + handledElsewhere.length;
+  const latestRefused = useRef(refused);
+  latestRefused.current = refused;
+  const refusedBefore = useRef(refused);
+
+  useEffect(() => {
+    if (notice?.sentTitle === undefined || !loaded || pending > 0) return;
+    setNotice(refused > refusedBefore.current ? null : { tone: 'done', title: notice.sentTitle });
+  }, [notice, loaded, pending, refused]);
+
   const show = useCallback((next: WorkResultNotice) => {
+    refusedBefore.current = latestRefused.current;
     setNotice(next);
     signal(next.tone === 'done' ? 'confirm' : 'warn');
   }, []);

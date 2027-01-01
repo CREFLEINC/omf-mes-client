@@ -8,6 +8,7 @@ export const workResult = {
   issued: (what: string) => `${what}\n출고 완료`.trim(),
   counted: (place: string) => `${place}\n실사 완료`.trim(),
   waiting: (what: string) => `${what}\n전송 대기`.trim(),
+  sent: (what: string) => `${what}\n전송 완료`.trim(),
   waitingHint: '연결되면 자동 전송됩니다.',
   at: (place: string) => `위치 ${place}`,
   atWarehouse: (place: string, warehouse: string) => `위치 ${place}, ${warehouse}`,
