@@ -35,7 +35,7 @@ import {
   toCartIssueDraft,
   type Bag,
 } from './bags';
-import { cartKeyOf, issueCartsOf, keysOfCart, type IssueCart } from './cart';
+import { cartKeyOf, issueCartsOf, type IssueCart } from './cart';
 import { IssueCancelPanel } from './issue-cancel-panel';
 import { issueErrorsOf, reasonsOf } from './issue-errors';
 import { issueRowsOf } from './issue-rows';
@@ -64,7 +64,7 @@ import {
 import { ReturnedNotice } from './returned-notice';
 import { ScanCard, type ScanResult } from './scan-card';
 import { ScanPostEntry, ScanPostPanel } from './scan-post-panel';
-import { useScannedBags, useScannedLotCounts } from './scanned-bags';
+import { useScannedBags } from './scanned-bags';
 import { ignoreScannerEnter } from './scanner-enter';
 import { useBagUnpick } from './use-bag-unpick';
 import { WaitingList } from './waiting-list';
@@ -103,7 +103,6 @@ export const MaterialIssueScreen = () => {
   const [looking, setLooking] = useState(false);
   const [panel, setPanel] = useState<'cancel' | 'scanPost' | null>(null);
   const [scannedBags, setScannedBags] = useScannedBags(orderId, worker?.workerNo ?? null);
-  const scannedOf = useScannedLotCounts(worker?.workerNo ?? null);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [review, setReview] = useState<{ title: string; lines: string[] } | null>(null);
@@ -223,7 +222,7 @@ export const MaterialIssueScreen = () => {
         showScan({ tone: 'warning', title: t.cart.again, lotNo: null });
         return;
       }
-      setScannedBags((prev) => new Set([...prev, ...keysOfCart(cart)]));
+      setScannedBags((prev) => new Set([...prev, cartKeyOf(cart.id)]));
       showScan({ tone: 'success', key: cartKeyOf(cart.id), lotNo: null });
       return;
     }
@@ -420,7 +419,7 @@ export const MaterialIssueScreen = () => {
       );
       if (gone.length > 0 || resized || goneCarts.length > 0) {
         const keptCarts = chosenCarts.filter((cart) => !goneCarts.includes(cart));
-        setScannedBags(() => new Set([...kept, ...keptCarts.flatMap(keysOfCart)]));
+        setScannedBags(() => new Set([...kept, ...keptCarts.map((cart) => cartKeyOf(cart.id))]));
         setReview({
           title: t.bags.changed,
           lines: [
@@ -488,7 +487,7 @@ export const MaterialIssueScreen = () => {
         );
       const savedKeys = new Set(
         saved.flatMap((job) => [
-          ...job.carts.flatMap(keysOfCart),
+          ...job.carts.map((cart) => cartKeyOf(cart.id)),
           ...job.bags.map((bag) => bag.key),
         ]),
       );
@@ -698,7 +697,6 @@ export const MaterialIssueScreen = () => {
         <WaitingList
           orders={orders}
           only={candidates}
-          scannedOf={scannedOf}
           onScan={scanFromSearch}
           scanPostEntry={
             <ScanPostEntry

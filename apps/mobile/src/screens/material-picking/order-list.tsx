@@ -46,14 +46,8 @@ const useFreshOrders = ({ data, refetch }: UseQueryResult<PickingOrder[]>): void
   }, [active, refetch]);
 };
 
-export interface OrderProgress {
-  done: number;
-  total: number;
-  label: string;
-}
-
-const ProgressBar = ({ done, total, label }: OrderProgress) => (
-  <span className="pick-table__progress" role="img" aria-label={label}>
+const ProgressBar = ({ done, total }: { done: number; total: number }) => (
+  <span className="pick-table__progress" role="img" aria-label={t.orders.pickedOf(done, total)}>
     <span>
       <span style={{ width: `${String((done / total) * 100)}%` }} />
     </span>
@@ -61,14 +55,7 @@ const ProgressBar = ({ done, total, label }: OrderProgress) => (
   </span>
 );
 
-const pickedProgressOf = ({ pickedItemCount, itemCount }: PickingOrder): OrderProgress | null =>
-  pickedItemCount === undefined || itemCount === 0
-    ? null
-    : {
-        done: pickedItemCount,
-        total: itemCount,
-        label: t.orders.pickedOf(pickedItemCount, itemCount),
-      };
+const pickedCountOf = (order: PickingOrder): number | undefined => order.pickedItemCount;
 
 const openLabelOf = (order: PickingOrder): string => t.orders.open(order.pickingOrderNo);
 
@@ -169,8 +156,7 @@ interface OrderTableProps {
   orders: readonly PickingOrder[];
   noStock?: boolean;
   loading?: boolean;
-  toLabel?: string;
-  progressOf?: (order: PickingOrder) => OrderProgress | null;
+  doneCountOf?: (order: PickingOrder) => number | undefined;
   nameOf?: (order: PickingOrder) => string;
   onChoose: (pickingOrderId: number) => void;
 }
@@ -179,8 +165,7 @@ export const OrderTable = ({
   orders,
   noStock = false,
   loading = false,
-  toLabel = t.orders.columns.to,
-  progressOf = pickedProgressOf,
+  doneCountOf = pickedCountOf,
   nameOf = openLabelOf,
   onChoose,
 }: OrderTableProps) => {
@@ -207,7 +192,7 @@ export const OrderTable = ({
                 {t.orders.columns.no}
               </th>
               <th scope="col">{t.orders.columns.item}</th>
-              <th scope="col">{toLabel}</th>
+              <th scope="col">{t.orders.columns.to}</th>
               <th scope="col" aria-hidden="true" />
             </tr>
           </thead>
@@ -231,7 +216,7 @@ export const OrderTable = ({
               </tr>
               {group.orders.map((order, index) => {
                 const contents = contentsOf(order);
-                const progress = progressOf(order);
+                const doneCount = doneCountOf(order);
                 return (
                   <tr
                     key={order.pickingOrderId}
@@ -257,7 +242,9 @@ export const OrderTable = ({
                       <span className="pick-table__destination">
                         {destinationOf(order, t.orders.toWorkOrder)}
                       </span>
-                      {progress === null ? null : <ProgressBar {...progress} />}
+                      {doneCount === undefined || order.itemCount === 0 ? null : (
+                        <ProgressBar done={doneCount} total={order.itemCount} />
+                      )}
                     </td>
                     <td className="pick-table__go">
                       <Icon name="chevron_right" size={20} />
