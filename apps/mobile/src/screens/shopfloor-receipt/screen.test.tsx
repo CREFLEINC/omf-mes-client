@@ -744,6 +744,47 @@ describe('생산창고 입고 화면', () => {
       expect(screen.queryByText('연결되면 자동 전송됩니다.')).toBeNull();
     });
 
+    it('연결이 끊긴 채 확정해도 받아 둔 목록에서 확정한 출고만 빠진다', async () => {
+      token.value = tokenFor(55);
+      const user = userEvent.setup();
+      let connected = true;
+      mount({
+        extra: [
+          terminalRoute(51),
+          {
+            match: waitingRoute([]).match,
+            respond: () => {
+              if (!connected) throw new TypeError('Failed to fetch');
+              return jsonResponse({
+                items: [
+                  waitingIssue({}),
+                  waitingIssue({ goodsIssueId: 403, goodsIssueNo: SECOND_ISSUE_NO }),
+                ],
+                page,
+              });
+            },
+          },
+          {
+            match: (req) =>
+              req.method === 'POST' &&
+              new URL(req.url).pathname === '/logistics/shopfloor-receipts',
+            respond: () => {
+              throw new TypeError('Failed to fetch');
+            },
+          },
+        ],
+      });
+      await user.click(await screen.findByRole('button', { name: `${ISSUE_NO} 수령` }));
+      await typeReceived(user, '500');
+      connected = false;
+      await user.click(screen.getByRole('button', { name: '입고 확정' }));
+      await screen.findByText(resultTitle('RM-1001 500 EA 전송 대기'));
+
+      expect(screen.getByRole('button', { name: `${SECOND_ISSUE_NO} 수령` })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
+      expect(screen.getByRole('heading', { name: '받을 자재1' })).toBeTruthy();
+    });
+
     it('전송 대기였던 입고를 서버가 거절하면 전송 완료로 알리지 않는다', async () => {
       token.value = tokenFor(55);
       const user = userEvent.setup();
@@ -1142,6 +1183,24 @@ describe('생산창고 입고 화면', () => {
 
         expect(screen.getByRole('heading', { name: '받을 자재' })).toBeTruthy();
         expect(screen.queryByRole('button', { name: `${TRANSFER_NO} 수령` })).toBeNull();
+      });
+
+      it('출고 목록을 받지 못하면 재고 이동은 보이되 건수를 전체처럼 알리지 않는다', async () => {
+        token.value = tokenFor(55);
+        mount({
+          extra: [
+            terminalRoute(51),
+            productionRoute('PRODUCTION'),
+            {
+              match: waitingRoute([]).match,
+              respond: () => jsonResponse({ message: '' }, { status: 500 }),
+            },
+            ...transferRoutes([]),
+          ],
+        });
+
+        expect(await screen.findByRole('button', { name: `${TRANSFER_NO} 수령` })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: '받을 자재' })).toBeTruthy();
       });
 
       it('목록을 받은 뒤에 보내진 자재도 스캔하면 목록을 다시 받아 바로 받는다', async () => {

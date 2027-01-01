@@ -130,7 +130,7 @@ export const WaitingIssueList = ({
         <div className="shopfloor-receipt__waiting-head">
           <h2 className="shopfloor-receipt__waiting-title">
             {t.title}
-            {list.length === 0 ? null : <span>{list.length}</span>}
+            {list.length === 0 || waiting.data === undefined ? null : <span>{list.length}</span>}
           </h2>
           <Button variant="outlined" size="md" onClick={onCancelReceipt}>
             {messages.shopfloorReceipt.receiptCancel.open}
