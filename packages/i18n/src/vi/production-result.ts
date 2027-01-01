@@ -441,6 +441,10 @@ export const productionResult: Translated<typeof ko.productionResult> = {
         offline: 'Mất kết nối nên không đóng được. Vui lòng kiểm tra kết nối rồi bấm lại.',
         pending: (count: number): string =>
           `Còn ${String(count)} kết quả chưa gửi. Vui lòng đóng sau khi đã gửi hết kết quả.`,
+        unregisteredInputs: (count: number): string =>
+          `Còn ${String(count)} vật tư chưa đăng ký đưa vào. Vui lòng đăng ký hoặc hủy ở màn hình nạp liệu rồi đóng W/O.`,
+        unsentInputs: (count: number): string =>
+          `Còn ${String(count)} vật tư đưa vào chưa gửi. Vui lòng mở màn hình nạp liệu để gửi hết rồi đóng W/O.`,
         status: 'W/O này chưa bắt đầu làm nên chưa đóng được. Chỉ đóng được W/O đã bắt đầu làm.',
         unidentified:
           'Chưa xác định được máy hoặc công đoạn nên chưa đóng được. Vui lòng nhờ quản trị viên kiểm tra đăng ký máy và ánh xạ công đoạn.',

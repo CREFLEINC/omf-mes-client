@@ -304,8 +304,9 @@ describe('P-02-03 「자재 투입 스캔」 끔 공정 — 반제품 대조 대
     await scan(user, WIP_S1);
     await screen.findByLabelText(t.scanned.qtyLabel(WIP_S1));
     await scan(user, WIP_S2);
+    await user.click(await screen.findByRole('button', { name: t.scanned.submitCount(2) }));
     await waitFor(() => {
-      expect(posts).toHaveLength(1);
+      expect(posts).toHaveLength(2);
     });
     await waitFor(() => {
       expect(within(enteredRow(WIP_S1)).getByText(t.entered.sent)).toBeTruthy();
@@ -458,12 +459,10 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
       expect(screen.queryByRole('dialog', { name: t.wipPick.title })).toBeNull();
     });
     await waitFor(() => {
-      expect(posts).toHaveLength(1);
-    });
-    await waitFor(() => {
       expect(within(enteredPart()).getAllByText(WIP_S2)).toHaveLength(1);
     });
-    expect(await screen.findByText(t.wip.allInput('SAMPLE-ITEM-7251'))).toBeTruthy();
+    expect(screen.getByLabelText(t.scanned.qtyLabel(WIP_S2))).toHaveProperty('value', '40');
+    expect(posts).toHaveLength(0);
   });
 
   it('US5-5·FR-009a wipSourceOperation 이 없으면(첫 공정) 단추가 없다', async () => {

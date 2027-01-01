@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createStubFetch,
@@ -229,6 +229,48 @@ const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
 const confirmOf = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: t.confirm });
 
 const ownRunning = () => [session(55, TERMINAL_ID, 'RUNNING')];
+
+describe('WorkOrderCloseAction — 저장되지 않은 투입', () => {
+  afterEach(() => {
+    globalThis.localStorage.clear();
+  });
+
+  const material = { lotId: 1, lotNo: 'LOT-SYN-1', itemId: 1, uomId: 1 };
+  const store = (name: string, item: object): void => {
+    globalThis.localStorage.setItem(`omf-mes.material-input-scan.${name}`, JSON.stringify([item]));
+  };
+
+  it('등록하지 않은 투입이 있으면 마감을 막는다', () => {
+    store('pending', { workOrderId: WORK_ORDER_ID, material, qty: '5' });
+    renderAction(routes([], { judgment: 'NORMAL' }));
+    expect(screen.getByRole('button', { name: t.button })).toBeDisabled();
+    expect(screen.getByText(t.blocked.unregisteredInputs(1))).toBeVisible();
+  });
+
+  it('등록했지만 아직 전송되지 않은 투입이 있어도 막는다', () => {
+    store('outbox', {
+      idempotencyKey: 'sample-key',
+      workerNo: '900028',
+      body: {
+        workOrderId: WORK_ORDER_ID,
+        itemId: 1,
+        lotId: 1,
+        inputQty: 5,
+        uomId: 1,
+        occurredAt: '2026-10-22T08:00:00+07:00',
+      },
+    });
+    renderAction(routes([], { judgment: 'NORMAL' }));
+    expect(screen.getByRole('button', { name: t.button })).toBeDisabled();
+    expect(screen.getByText(t.blocked.unsentInputs(1))).toBeVisible();
+  });
+
+  it('다른 W/O의 투입은 막지 않는다', () => {
+    store('pending', { workOrderId: WORK_ORDER_ID + 1, material, qty: '5' });
+    renderAction(routes([], { judgment: 'NORMAL' }));
+    expect(screen.getByRole('button', { name: t.button })).toBeEnabled();
+  });
+});
 
 describe('WorkOrderCloseAction — 보내는 순서', () => {
   it('미달이면 잔량 처리를 고르게 하고, 이 단말 세션을 끝낸 뒤 마감하고 작업 시작으로 돌아간다', async () => {

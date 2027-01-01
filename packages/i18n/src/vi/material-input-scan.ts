@@ -31,6 +31,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     state: 'Trạng thái',
     qty: 'Số lượng',
     pending: 'Chưa đăng ký',
+    failedMark: 'Đăng ký lỗi',
     sent: 'Đã đăng ký',
   },
   mold: {
@@ -75,12 +76,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       failed: 'Không tra cứu được. Vui lòng quét lại.',
       offline: 'Mất kết nối nên không tra cứu được vật tư. Vui lòng quét lại khi có kết nối.',
       recorded: (item: string, qty: string): string => `Đưa vào ${item} ${qty}`,
-      overWipLeft: (left: string): string =>
-        `Không thể đưa vào nhiều hơn số lượng còn có thể đưa vào (${left}). Hãy sửa số lượng.`,
-      undone: (item: string): string => `Đã hủy lượt đưa vào chưa gửi của ${item}.`,
       allInput: (item: string): string => `${item} đã đưa vào hết lượng cấp phát.`,
-      leftoversSent: (count: number): string =>
-        `Đã gửi ${String(count)} lượt đưa vào chưa gửi đã quét trước đó.`,
     },
   },
   scanned: {
@@ -89,7 +85,6 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     removed: (item: string): string => `Đã hủy quét ${item}.`,
     extraInput: 'Đưa thêm',
     undo: 'Hủy',
-    undoMaterial: (lotNo: string): string => `Hủy đưa vào chưa gửi ${lotNo}`,
     manualReasons: {
       unknown: 'Không tự điền được số lượng đưa vào. Vui lòng nhập số lượng đưa vào thực tế.',
       none: 'Đã đưa vào hết lượng cấp phát. Muốn đưa thêm vui lòng tự nhập lượng đưa vào.',
@@ -108,6 +103,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     },
     keypadSubmit: 'Đăng ký đưa vào',
     submitQty: (qtyWithUnit: string): string => `Đăng ký ${qtyWithUnit}`,
+    submitCount: (count: number): string => `Đăng ký ${String(count)} mục`,
     overMark: (qty: string): string => `Đưa vào quá ${qty}`,
     heldMark: 'Cần kiểm tra tạm giữ',
     fourMChangeMark: 'Hàng thay đổi 4M',
@@ -119,9 +115,9 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
   remaining: {
     done: 'Đã đăng ký xong toàn bộ vật tư',
     next: 'Vui lòng quét nhãn vật tư tiếp theo',
-    sending: 'Khi quét vật tư tiếp theo, vật tư này sẽ tự động được đăng ký',
     workOrderMissing: 'Chưa chỉ định W/O. Vui lòng chọn W/O ở màn hình danh sách W/O',
     scan: 'Vui lòng quét nhãn vật tư',
+    qtyNeeded: (item: string): string => `Vui lòng kiểm tra số lượng đưa vào của ${item}`,
     record: (item: string): string => `Vui lòng đăng ký đưa vào ${item}`,
     recordMany: (count: number): string =>
       `Vui lòng đăng ký đưa vào ${String(count)} vật tư đã quét`,

@@ -433,6 +433,10 @@ export const productionResult = {
         offline: '연결이 끊겨 마감할 수 없습니다. 연결을 확인한 뒤 다시 눌러 주세요.',
         pending: (count: number): string =>
           `전송 대기 실적 ${String(count)}건이 있습니다. 모두 전송된 뒤 마감해 주세요.`,
+        unregisteredInputs: (count: number): string =>
+          `등록하지 않은 투입 ${String(count)}건이 있습니다. 투입 화면에서 등록하거나 취소한 뒤 마감해 주세요.`,
+        unsentInputs: (count: number): string =>
+          `전송 대기 투입 ${String(count)}건이 있습니다. 투입 화면을 열어 모두 전송한 뒤 마감해 주세요.`,
         status:
           '이 W/O는 아직 작업이 시작되지 않아 마감할 수 없습니다. 작업을 시작한 W/O만 마감할 수 있습니다.',
         unidentified:

@@ -477,7 +477,6 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0099{Enter}');
     expect(await screen.findByText(t.scanned.manualReasons.unknown)).toBeTruthy();
-    expect(screen.queryByText(t.remaining.sending)).toBeNull();
     expect(screen.getByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'))).toHaveProperty(
       'value',
       '',
@@ -534,7 +533,7 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     expect(field).toHaveProperty('value', '88');
     expect(within(editor()).getByText('88 EA')).toBeTruthy();
     expect(within(scannedList()).getByText('12 EA')).toBeTruthy();
-    expect(screen.getByText(t.remaining.sending)).toBeTruthy();
+    expect(screen.getByText(t.remaining.record('예시 자재 A'))).toBeTruthy();
 
     await user.clear(field);
     await user.type(field, '8');
@@ -547,7 +546,7 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     expect(sent.map((one) => (one.body as { inputQty: number }).inputQty)).toEqual([12, 8]);
   });
 
-  it('스캔하면 잔량으로 잡고, 다음 스캔에서 (고친 양으로) 보낸다', async () => {
+  it('다음 자재를 스캔해도 보내지 않고, [투입 등록] 한 번에 모두 보낸다', async () => {
     const user = userEvent.setup();
     const sent = renderScreen(
       [lot(), lot({ lotId: 7302, lotNo: 'SAMPLE-LOT-0002', itemId: 7202 })],
@@ -555,24 +554,72 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
       [recordedRoute([])],
     );
 
-    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
-    const field = await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'));
-    expect(field).toHaveProperty('value', '100');
-    expect(screen.getByText(t.remaining.sending)).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: t.scanned.undoMaterial('SAMPLE-LOT-0001') }),
-    ).toBeTruthy();
+    await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '30');
+    await prepareWithoutRecord(user, 'SAMPLE-LOT-0002', '5');
+    await user.click(enteredRow('SAMPLE-LOT-0001'));
+    expect(await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'))).toHaveProperty(
+      'value',
+      '30',
+    );
+    expect(within(scannedList()).getAllByText(t.entered.pending)).toHaveLength(2);
+    expect(screen.getByText(t.remaining.recordMany(2))).toBeTruthy();
     expect(sent).toHaveLength(0);
 
-    await user.clear(field);
-    await user.type(field, '30');
-    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0002{Enter}');
+    await user.click(screen.getByRole('button', { name: t.scanned.submitCount(2) }));
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+    expect(sent.map((one) => one.body)).toMatchObject([
+      { lotId: 7301, inputQty: 30 },
+      { lotId: 7302, inputQty: 5 },
+    ]);
+    expect(storedPending()).toHaveLength(0);
+  });
 
+  it('수량이 없는 자재가 섞이면 아무것도 보내지 않고 그 자재를 알린다', async () => {
+    const user = userEvent.setup();
+    const sent = renderScreen(
+      [lot(), lot({ lotId: 7302, lotNo: 'SAMPLE-LOT-0002', itemId: 7202 })],
+      okRoute([consumption(7301)]),
+      [recordedRoute([])],
+    );
+
+    await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '');
+    await prepareWithoutRecord(user, 'SAMPLE-LOT-0002', '5');
+
+    expect(await screen.findByText(t.remaining.qtyNeeded('예시 자재 A'))).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
+    expect(sent).toHaveLength(0);
+  });
+
+  it('거절된 자재는 이유와 함께 「등록 전」으로 남고, 화면을 다시 열어도 남아 다시 등록할 수 있다', async () => {
+    const user = userEvent.setup();
+    const reject: StubRoute = {
+      match: (request) => isPost(request, CONSUMPTIONS_PATH),
+      respond: () =>
+        jsonResponse(
+          { errors: [{ scope: 'field', field: 'lotId', code: 'INVALID', message: '합성 거절' }] },
+          { status: 400 },
+        ),
+    };
+    renderScreen([lot()], reject, [recordedRoute([])]);
+    await prepare(user, [['SAMPLE-LOT-0001', '12']]);
+    expect(await screen.findByText('합성 거절')).toBeTruthy();
+    expect(storedPending()).toMatchObject([{ qty: '12', failReason: '합성 거절' }]);
+    expect(storedOutbox()).toHaveLength(0);
+
+    cleanup();
+    const sent = renderScreen([lot()], okRoute([consumption(7301)]), [recordedRoute([])]);
+    expect(await screen.findByText('합성 거절')).toBeTruthy();
+    expect(within(enteredRow('SAMPLE-LOT-0001')).getByText(t.entered.failedMark)).toBeTruthy();
+    expect(sent).toHaveLength(0);
+
+    await user.click(await screen.findByRole('button', { name: t.scanned.submitQty('12 EA') }));
     await waitFor(() => {
       expect(sent).toHaveLength(1);
     });
-    expect((sent[0]?.body as { lotId: number; inputQty: number }).inputQty).toBe(30);
-    expect((sent[0]?.body as { lotId: number }).lotId).toBe(7301);
+    expect(screen.queryByText('합성 거절')).toBeNull();
+    expect(storedPending()).toHaveLength(0);
   });
 
   it('[취소]는 창의 투입을 보내지 않고 버린다', async () => {
@@ -581,34 +628,59 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
     await user.click(
-      await screen.findByRole('button', { name: t.scanned.undoMaterial('SAMPLE-LOT-0001') }),
+      await screen.findByRole('button', { name: t.scanned.removeMaterial('SAMPLE-LOT-0001') }),
     );
 
-    expect(await screen.findByText(t.scan.outcomes.undone('예시 자재 A'))).toBeTruthy();
+    expect(await screen.findByText(t.scanned.removed('예시 자재 A'))).toBeTruthy();
     expect(within(scannedList()).queryByText(t.entered.pending)).toBeNull();
     expect(sent).toHaveLength(0);
   });
 
-  it('스캔하면 「미전송」으로 저장하고, 다음 스캔에서 보내며 지운다', async () => {
+  it('여러 건이 차례로 거절돼도 각 자재의 수량이 그대로 돌아온다', async () => {
     const user = userEvent.setup();
+    const reject: StubRoute = {
+      match: (request) => isPost(request, CONSUMPTIONS_PATH),
+      respond: () =>
+        jsonResponse(
+          { errors: [{ scope: 'field', field: 'lotId', code: 'INVALID', message: '합성 거절' }] },
+          { status: 400 },
+        ),
+    };
     const sent = renderScreen(
       [lot(), lot({ lotId: 7302, lotNo: 'SAMPLE-LOT-0002', itemId: 7202 })],
-      okRoute([consumption(7301)]),
+      reject,
       [recordedRoute([])],
     );
+    await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '30');
+    await prepareWithoutRecord(user, 'SAMPLE-LOT-0002', '5');
+    await user.click(screen.getByRole('button', { name: t.scanned.submitCount(2) }));
 
-    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
-    await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'));
-    expect(storedPending()).toHaveLength(1);
-    expect(within(editor()).getByText(t.entered.pending)).toBeTruthy();
-    expect(sent).toHaveLength(0);
-
-    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0002{Enter}');
     await waitFor(() => {
-      expect(sent).toHaveLength(1);
+      expect(within(scannedList()).getAllByText(t.entered.failedMark)).toHaveLength(2);
     });
-    expect(storedPending()).toHaveLength(1);
-    expect(storedPending()[0]?.material.lotId).toBe(7302);
+    expect(sent).toHaveLength(2);
+    expect(storedPending()).toMatchObject([
+      { material: { lotId: 7301 }, qty: '30' },
+      { material: { lotId: 7302 }, qty: '5' },
+    ]);
+  });
+
+  it('등록하지 않고 화면을 나갔다 오면 보내지 않고 「등록 전」으로 남는다', async () => {
+    const user = userEvent.setup();
+    const sent = renderScreen([lot()], okRoute([consumption(7301)]), [recordedRoute([])]);
+    await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '30');
+
+    cleanup();
+    await new Promise((resolve) => globalThis.setTimeout(resolve, 10));
+    const sentLater = renderScreen([lot()], okRoute([consumption(7301)]), [recordedRoute([])]);
+
+    expect(await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'))).toHaveProperty(
+      'value',
+      '30',
+    );
+    expect(within(editor()).getByText(t.entered.pending)).toBeTruthy();
+    expect(storedOutbox()).toHaveLength(0);
+    expect([...sent, ...sentLater]).toHaveLength(0);
   });
 
   it('지난 투입 기록의 단위가 섞였으면 잔량으로 자동 투입하지 않는다', async () => {
@@ -622,7 +694,10 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
     await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'));
-    expect(storedPending()).toHaveLength(0);
+    expect(screen.getByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'))).toHaveProperty(
+      'value',
+      '',
+    );
     expect(sent).toHaveLength(0);
   });
 
@@ -657,25 +732,25 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
 
     const field = await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'));
     expect(field).toHaveProperty('value', '7');
-    expect(await screen.findByText(t.remaining.sending)).toBeTruthy();
 
     await user.click(
-      screen.getByRole('button', { name: t.scanned.undoMaterial('SAMPLE-LOT-0001') }),
+      screen.getByRole('button', { name: t.scanned.removeMaterial('SAMPLE-LOT-0001') }),
     );
     expect(storedPending()).toHaveLength(0);
     expect(sent).toHaveLength(0);
   });
 
-  it('다른 W/O에서 남은 「미전송」은 열 때 보내고 한 번 알린다', async () => {
+  it('다른 W/O에서 등록하지 않은 투입은 보내지도 지우지도 않는다', async () => {
     globalThis.localStorage.setItem(PENDING_KEY, JSON.stringify([pendingItem(WORK_ORDER_ID + 1)]));
+    const user = userEvent.setup();
     const sent = renderScreen([lot()], okRoute([consumption(7301)]), [recordedRoute([])]);
 
-    expect(await screen.findByText(t.scan.outcomes.leftoversSent(1))).toBeTruthy();
+    await prepare(user, [['SAMPLE-LOT-0001', '12']]);
     await waitFor(() => {
       expect(sent).toHaveLength(1);
     });
-    expect((sent[0]?.body as { workOrderId: number }).workOrderId).toBe(WORK_ORDER_ID + 1);
-    expect(storedPending()).toHaveLength(0);
+    expect((sent[0]?.body as { workOrderId: number }).workOrderId).toBe(WORK_ORDER_ID);
+    expect(storedPending()).toMatchObject([{ workOrderId: WORK_ORDER_ID + 1, qty: '7' }]);
   });
 
   it('다 투입한 LOT을 스캔하면 정보만 보이고, [추가 투입]을 눌러야 입력이 열리며 그때 막는다', async () => {
@@ -1037,7 +1112,7 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     respond: () => jsonResponse(body, { status }),
   });
 
-  it('US2-1·SC-004 반제품을 스캔하면 불출 줄 없이도 남은 전량을 채우고, 칩·근거를 보이며, 다음 스캔에서 그 양으로 보낸다', async () => {
+  it('US2-1·SC-004 반제품을 스캔하면 불출 줄 없이도 남은 전량을 채우고, 칩·근거를 보이며, 등록하면 그 양으로 보낸다', async () => {
     const user = userEvent.setup();
     const sent = renderScreen(
       [wipLot(), lot()],
@@ -1049,7 +1124,7 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     const field = await screen.findByLabelText(t.scanned.qtyLabel(WIP_LOT_NO));
     expect(field).toHaveProperty('value', '40');
     expect(screen.queryByText(/투입량에 채웠습니다/)).toBeNull();
-    expect(screen.getByRole('button', { name: t.scanned.undoMaterial(WIP_LOT_NO) })).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.scanned.removeMaterial(WIP_LOT_NO) })).toBeTruthy();
     expect(sent).toHaveLength(0);
 
     const row = rowOf(WIP_LOT_NO);
@@ -1057,7 +1132,7 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     expect(screen.getByText('실적 100 · 투입 60 · 잔량 40 EA')).toBeTruthy();
     expect(within(row).getByText(t.entered.pending)).toBeTruthy();
 
-    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
     await waitFor(() => {
       expect(sent).toHaveLength(1);
     });
@@ -1076,7 +1151,7 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     const field = await screen.findByLabelText(t.scanned.qtyLabel(WIP_LOT_NO));
     await user.clear(field);
     await user.type(field, '30');
-    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
     await waitFor(() => {
       expect(sent).toHaveLength(1);
     });
@@ -1108,18 +1183,17 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     };
   };
 
-  it('다른 LOT 을 등록해도 거절된 LOT 의 문구는 남는다', async () => {
+  it('다른 LOT 을 스캔해도 거절된 LOT 은 「등록 실패」로 남는다', async () => {
     const user = userEvent.setup();
     const sent = renderScreen([wipLot(), lot()], rejectFirst(), [noRecords]);
 
     await prepare(user, [[WIP_LOT_NO, '40']]);
     expect(await screen.findByText(t.confirm.failed)).toBeTruthy();
 
-    await prepare(user, [['SAMPLE-LOT-0001', '10']]);
-    await waitFor(() => {
-      expect(sent).toHaveLength(2);
-    });
-    expect(screen.getByText(t.confirm.failed)).toBeTruthy();
+    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
+    await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'));
+    expect(within(rowOf(WIP_LOT_NO)).getByText(t.entered.failedMark)).toBeTruthy();
+    expect(sent).toHaveLength(1);
   });
 
   it('남은 투입 가능 수량보다 많이 넣으면 칸 아래 알리고 단추를 잠가 보내지도 넘어가지도 않는다(omf-all-around#376 10번)', async () => {
@@ -1133,18 +1207,16 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     expect(sent).toHaveLength(0);
   });
 
-  it('미전송 반제품을 남은 수량보다 많게 고친 채 다른 LOT 을 스캔하면 그 스캔을 받지 않고 보내지도 않는다(PR #1857 리뷰)', async () => {
+  it('수량이 넘는 반제품이 남아 있으면 다른 LOT 을 스캔해도 한꺼번에 등록하지 못한다', async () => {
     const user = userEvent.setup();
     const sent = renderScreen([wipLot(), lot()], okRoute([consumption(7351), consumption(7301)]), [
       noRecords,
     ]);
 
     await prepareWithoutRecord(user, WIP_LOT_NO, '50');
-    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
+    await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '10');
 
-    expect(await screen.findAllByText(t.scan.outcomes.overWipLeft('40 EA'))).not.toHaveLength(0);
-    expect(screen.queryByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'))).toBeNull();
-    expect(screen.getByLabelText(t.scanned.qtyLabel(WIP_LOT_NO))).toHaveProperty('value', '50');
+    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
     expect(sent).toHaveLength(0);
   });
 
