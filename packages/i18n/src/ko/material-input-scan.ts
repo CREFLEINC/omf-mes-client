@@ -28,6 +28,7 @@ export const materialInputScan = {
     state: '상태',
     qty: '수량',
     pending: '등록 전',
+    failedMark: '등록 실패',
     sent: '등록 완료',
   },
   mold: {
@@ -73,12 +74,7 @@ export const materialInputScan = {
       failed: '조회하지 못했습니다. 다시 스캔해 주세요.',
       offline: '연결이 끊겨 자재를 조회할 수 없습니다. 연결된 뒤 다시 스캔해 주세요.',
       recorded: (item: string, qty: string): string => `${item} ${qty} 투입`,
-      overWipLeft: (left: string): string =>
-        `투입 가능 수량(${left})보다 많이 투입할 수 없습니다. 수량을 수정해 주세요.`,
-      undone: (item: string): string => `${item} 미전송 투입을 취소했습니다.`,
       allInput: (item: string): string => `${item} 출고 수량을 모두 투입했습니다.`,
-      leftoversSent: (count: number): string =>
-        `앞서 스캔한 미전송 투입 ${String(count)}건을 전송했습니다.`,
     },
   },
 
@@ -88,7 +84,6 @@ export const materialInputScan = {
     removed: (item: string): string => `${item} 스캔을 취소했습니다.`,
     extraInput: '추가 투입',
     undo: '취소',
-    undoMaterial: (lotNo: string): string => `${lotNo} 미전송 투입 취소`,
     manualReasons: {
       unknown: '투입 수량을 자동으로 채우지 못했습니다. 실제 투입 수량을 입력해 주세요.',
       none: '출고 수량을 모두 투입했습니다. 추가로 투입하려면 투입 수량을 직접 입력해 주세요.',
@@ -107,6 +102,7 @@ export const materialInputScan = {
     },
     keypadSubmit: '투입 등록',
     submitQty: (qtyWithUnit: string): string => `${qtyWithUnit} 투입 등록`,
+    submitCount: (count: number): string => `${String(count)}건 투입 등록`,
     overMark: (qty: string): string => `과투입 ${qty}`,
     heldMark: '보류 확인 필요',
     fourMChangeMark: '4M 변경품',
@@ -119,9 +115,9 @@ export const materialInputScan = {
   remaining: {
     done: '투입할 자재를 모두 등록했습니다',
     next: '다음 자재 라벨을 스캔해 주세요',
-    sending: '다음 자재를 스캔하면 이 자재는 자동으로 등록됩니다',
     workOrderMissing: 'W/O가 지정되지 않았습니다. W/O 목록에서 W/O를 선택해 주세요',
     scan: '자재 라벨을 스캔해 주세요',
+    qtyNeeded: (item: string): string => `${item}의 투입 수량을 확인해 주세요`,
     record: (item: string): string => `${item}의 투입을 등록해 주세요`,
     recordMany: (count: number): string => `스캔한 자재 ${String(count)}건의 투입을 등록해 주세요`,
     wip: '앞 공정 반제품을 투입해 주세요',

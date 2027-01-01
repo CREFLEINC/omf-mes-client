@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApiClient } from '../../patterns/api-context';
 import { MAX_AUTO_ATTEMPTS, isRejected, retryDelayOf } from '../../patterns/outbox-policy';
 import { runRequest, toApiError } from '../../patterns/request';
+import type { ScannedMaterial } from './scan';
 
 type Client = ApiClient['client'];
 type MaterialConsumptionCreate = components['schemas']['MaterialConsumptionCreate'];
@@ -14,6 +15,7 @@ export interface OutboxEntry {
   idempotencyKey: string;
   workerNo: string;
   body: MaterialConsumptionCreate;
+  material?: ScannedMaterial;
 }
 
 const STORAGE_KEY = 'omf-mes.material-input-scan.outbox';
@@ -59,9 +61,8 @@ const writeStored = (entries: readonly OutboxEntry[]): void => {
   } catch {}
 };
 
-export const appendToStoredOutbox = (workerNo: string, body: MaterialConsumptionCreate): void => {
-  writeStored([...readStored(), { idempotencyKey: createIdempotencyKey(), workerNo, body }]);
-};
+export const unsentInputCount = (workOrderId: number): number =>
+  readStored().filter((entry) => entry.body.workOrderId === workOrderId).length;
 
 const postEntry = async (client: Client, entry: OutboxEntry): Promise<MaterialConsumption> =>
   runRequest(() =>
@@ -84,7 +85,7 @@ export interface OutboxRejection {
 export interface Outbox {
   pendingCount: number;
   isOnline: boolean;
-  enqueue: (workerNo: string, body: MaterialConsumptionCreate) => void;
+  enqueue: (workerNo: string, body: MaterialConsumptionCreate, material?: ScannedMaterial) => void;
   accepted: readonly MaterialConsumption[];
   rejections: readonly OutboxRejection[];
   clearResults: () => void;
@@ -186,14 +187,20 @@ export const useOutbox = (): Outbox => {
     })();
   }, [client, entries, isOnline, isStalled, retryTick]);
 
-  const enqueue = useCallback((workerNo: string, body: MaterialConsumptionCreate): void => {
-    setEntries((prev) => {
-      const next = [...prev, { idempotencyKey: createIdempotencyKey(), workerNo, body }];
-      writeStored(next);
+  const enqueue = useCallback(
+    (workerNo: string, body: MaterialConsumptionCreate, material?: ScannedMaterial): void => {
+      setEntries((prev) => {
+        const next = [
+          ...prev,
+          { idempotencyKey: createIdempotencyKey(), workerNo, body, material },
+        ];
+        writeStored(next);
 
-      return next;
-    });
-  }, []);
+        return next;
+      });
+    },
+    [],
+  );
 
   const clearResults = useCallback((): void => {
     setAccepted([]);

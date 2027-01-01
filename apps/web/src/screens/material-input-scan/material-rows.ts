@@ -92,7 +92,6 @@ export interface InputRecordView {
   qty: number;
   uomId: number;
   occurredAt: string;
-  state: 'pending' | 'sent';
 }
 
 const pad2 = (value: number): string => String(value).padStart(2, '0');

@@ -1570,6 +1570,7 @@ const ProductionWorkScreen = () => {
     workOrder.data === undefined
       ? null
       : closeBlockedReason({
+          workOrderId: workOrder.data.workOrderId,
           gate: gates.close,
           statusCode: workOrder.data.statusCode,
           isOnline: outbox.isOnline,

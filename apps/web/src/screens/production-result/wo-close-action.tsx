@@ -3,6 +3,8 @@ import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { PuButton, puToast } from '../../patterns/pop-uniform';
+import { unsentInputCount } from '../material-input-scan/outbox';
+import { pendingInputsOf } from '../material-input-scan/pending-input';
 import type { FlowGateVerdict } from './flow-gating';
 import { CLOSABLE_STATUSES } from './wo-close';
 import { WorkOrderCloseDialog } from './wo-close-dialog';
@@ -27,7 +29,7 @@ export interface WorkOrderCloseActionProps {
 
 export type CloseBlockInput = Pick<
   WorkOrderCloseActionProps,
-  'gate' | 'statusCode' | 'isOnline' | 'pendingCount' | 'workerNo'
+  'workOrderId' | 'gate' | 'statusCode' | 'isOnline' | 'pendingCount' | 'workerNo'
 >;
 
 export const blockedReason = (props: CloseBlockInput): string | null => {
@@ -41,6 +43,10 @@ export const blockedReason = (props: CloseBlockInput): string | null => {
   if (!CLOSABLE_STATUSES.includes(props.statusCode)) return t.blocked.status;
   if (!props.isOnline) return t.blocked.offline;
   if (props.pendingCount > 0) return t.blocked.pending(props.pendingCount);
+  const unregistered = pendingInputsOf(props.workOrderId).length;
+  if (unregistered > 0) return t.blocked.unregisteredInputs(unregistered);
+  const unsentInputs = unsentInputCount(props.workOrderId);
+  if (unsentInputs > 0) return t.blocked.unsentInputs(unsentInputs);
   if (props.workerNo === null || props.workerNo.trim() === '')
     return messages.popChrome.workerMissing;
 

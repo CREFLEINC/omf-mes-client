@@ -87,6 +87,7 @@ import {
   dropQty,
   EMPTY_QTY_DRAFTS,
   readQty,
+  toInputQty,
   validateQty,
   exceedsDecimalScale,
   qtyText,
@@ -95,16 +96,8 @@ import {
 } from './input-qty';
 import { toMaterialConsumption } from './post-request';
 import { readWorkOrderId } from './screen-params';
-import { appendToStoredOutbox, useOutbox, type OutboxRejection } from './outbox';
-import {
-  newPendingId,
-  readPendingInputs,
-  removePendingInput,
-  savePendingInput,
-  toPendingBody,
-  type PendingInput,
-} from './pending-input';
-import { SEND_TIMING } from './send-timing';
+import { useOutbox } from './outbox';
+import { pendingInputsOf, writePendingInputsOf } from './pending-input';
 import { WipPickDialog } from './wip-pick-dialog';
 import { useConfirmSessionMold, useOpenWorkSession } from './session';
 import { isEmergencyTypeCode } from './work-order-type';
@@ -206,8 +199,13 @@ const MISSED_KINDS: readonly ScanOutcome['kind'][] = [
 
 export const MaterialInputScanScreen = () => {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const workOrderId = readWorkOrderId(searchParams);
+
+  return <MaterialInputScan key={workOrderId} workOrderId={workOrderId} />;
+};
+
+const MaterialInputScan = ({ workOrderId }: { workOrderId: number | null }) => {
+  const navigate = useNavigate();
   const identity = usePopIdentity();
   const { terminalId, processes, equipment } = identity;
   const workerSession = useWorkerSession();
@@ -225,7 +223,11 @@ export const MaterialInputScanScreen = () => {
   const workOrder = usePopWorkOrder(workOrderId).data;
   const isEmergency = isEmergencyTypeCode(workOrder?.workOrderTypeCode ?? undefined);
 
-  const [draft, setDraft] = useState<ScanDraft>(EMPTY_SCAN_DRAFT);
+  const [restored] = useState(() => pendingInputsOf(workOrderId));
+  const [draft, setDraft] = useState<ScanDraft>(() => ({
+    ...EMPTY_SCAN_DRAFT,
+    materials: restored.map((one) => one.material),
+  }));
   const scan = useScanLookup();
   const clearOutcome = (): void => {
     if (!scan.isPending) scan.reset();
@@ -269,22 +271,37 @@ export const MaterialInputScanScreen = () => {
   const { workSessionId, isNotStarted, isMoldConfirmed } = useOpenWorkSession(workOrderId);
   const confirmSessionMold = useConfirmSessionMold();
 
-  const [qtyDrafts, setQtyDrafts] = useState<QtyDrafts>(EMPTY_QTY_DRAFTS);
+  const [qtyDrafts, setQtyDrafts] = useState<QtyDrafts>(() =>
+    restored.reduce(
+      (drafts, one) => writeQty(drafts, one.material.lotId, one.qty),
+      EMPTY_QTY_DRAFTS,
+    ),
+  );
   const outbox = useOutbox();
   const [localRecords, setLocalRecords] = useState<readonly LocalRecord[]>([]);
-  const [armedLotIds, setArmedLotIds] = useState<readonly number[]>([]);
+  const [armedLotIds, setArmedLotIds] = useState<readonly number[]>(() =>
+    restored.map((one) => one.material.lotId),
+  );
+  const [failReasons, setFailReasons] = useState<Readonly<Record<number, string>>>(() =>
+    Object.fromEntries(
+      restored.flatMap((one) =>
+        one.failReason === undefined ? [] : [[one.material.lotId, one.failReason]],
+      ),
+    ),
+  );
   const arm = (lotId: number): void => {
     setArmedLotIds((prev) => (prev.includes(lotId) ? prev : [...prev, lotId]));
   };
   const disarm = (lotId: number): void => {
     setArmedLotIds((prev) => prev.filter((one) => one !== lotId));
+    setFailReasons(({ [lotId]: _cleared, ...rest }) => rest);
   };
-  const [selectedLotId, setSelectedLotId] = useState<number | null>(null);
+  const [selectedLotId, setSelectedLotId] = useState<number | null>(
+    () => restored.at(-1)?.material.lotId ?? null,
+  );
   const [scanFocusRequest, setScanFocusRequest] = useState(0);
 
-  const [pendingInput, setPendingInput] = useState<PendingInput | null>(null);
   const [lastInputLotId, setLastInputLotId] = useState<number | null>(null);
-  const autoLotId = pendingInput?.material.lotId ?? null;
   const [manualReasons, setManualReasons] = useState<Readonly<Record<number, ManualReason>>>({});
 
   const [toastOutcome, setToastOutcome] = useState<ScanOutcome | null>(null);
@@ -296,8 +313,7 @@ export const MaterialInputScanScreen = () => {
     setQtyDrafts((prev) => writeQty(prev, lotId, left !== null && left > 0 ? qtyText(left) : ''));
   };
 
-  const startScan = ({ code, inputPath, inProcessQty }: QueuedScan): boolean => {
-    if (!flushAuto()) return false;
+  const startScan = ({ code, inputPath, inProcessQty }: QueuedScan): void => {
     scan.mutate(
       {
         draft,
@@ -351,7 +367,6 @@ export const MaterialInputScanScreen = () => {
         },
       },
     );
-    return true;
   };
 
   const dropMaterial = (lotId: number): void => {
@@ -368,16 +383,13 @@ export const MaterialInputScanScreen = () => {
     if (removed !== undefined) {
       puToast(t.scanned.removed(itemNameOf(removed.lotId, removed.itemId)));
     }
-    if (recordsOf(lotId).some((record) => record.state === 'sent')) {
+    if (recordsOf(lotId).length > 0) {
       setQtyDrafts((prev) => dropQty(prev, lotId));
       disarm(lotId);
       return;
     }
     dropMaterial(lotId);
   };
-
-  const canRecordNow =
-    gate.verdict === 'allowed' && workerNo !== null && workOrderId !== null && !isNotStarted;
 
   const beginInput = (material: ScannedMaterial): ManualReason | null => {
     const { lotId, uomId } = material;
@@ -415,57 +427,7 @@ export const MaterialInputScanScreen = () => {
     prefillQty(lotId, left);
     arm(lotId);
 
-    if (reason === null && canRecordNow && workOrderId !== null && workerNo !== null) {
-      const item: PendingInput = {
-        id: newPendingId(),
-        workOrderId,
-        workerNo,
-        workSessionId,
-        material,
-        qty: left === null ? '' : qtyText(left),
-        scannedAt: new Date().toISOString(),
-      };
-      if (SEND_TIMING === 'immediate') {
-        sendPending(item);
-      } else {
-        savePendingInput(item);
-        setPendingInput(item);
-      }
-    }
-
     return reason;
-  };
-
-  const [retriedRejections, setRetriedRejections] = useState<readonly OutboxRejection[]>([]);
-
-  const dismissRejectionsOf = (lotId: number): void => {
-    setRetriedRejections((prev) => [
-      ...prev,
-      ...outbox.rejections.filter((rejection) => rejection.entry.body.lotId === lotId),
-    ]);
-  };
-
-  const sendPending = (item: PendingInput): boolean => {
-    if (gate.verdict !== 'allowed') return true;
-
-    const lotId = item.material.lotId;
-    const body = toPendingBody(item);
-    if (body !== null && blockOverWipLeft(item.material, body.inputQty)) return false;
-    removePendingInput(item.id);
-    setPendingInput(null);
-    if (body === null) return true;
-
-    dismissRejectionsOf(lotId);
-    outbox.enqueue(item.workerNo, body);
-    awaitingToast.current.push({ lotId });
-    setLocalRecords((prev) => [
-      ...prev,
-      { lotId, qty: body.inputQty, uomId: body.uomId, occurredAt: body.occurredAt },
-    ]);
-    setQtyDrafts((prev) => dropQty(prev, lotId));
-    disarm(lotId);
-    clearOutcome();
-    return true;
   };
 
   const awaitingToast = useRef<{ lotId: number }[]>([]);
@@ -489,56 +451,40 @@ export const MaterialInputScanScreen = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 받아 준 기록이 늘 때만 본다
   }, [outbox.accepted]);
 
-  const blockOverWipLeft = (material: ScannedMaterial, inputQty: number): boolean => {
-    const wip = material.wip ?? null;
-    if (wip === null) return false;
-    const left = wipLeftOf(material.lotId, wip);
-    if (left === null || inputQty <= left) return false;
-    puToast(t.scan.outcomes.overWipLeft(qtyWithUnit(String(left), material.uomId)), 'bad');
-    return true;
-  };
-
   const live = useRef({ beginInput, armedLotIds, scanQueue });
   live.current = { beginInput, armedLotIds, scanQueue };
-
-  const flushAuto = (): boolean => {
-    if (pendingInput === null) return true;
-
-    return sendPending({ ...pendingInput, qty: readQty(qtyDrafts, pendingInput.material.lotId) });
-  };
 
   useEffect(() => {
     const [next] = scanQueue;
     if (next === undefined || scan.isPending) return;
-    if (startScan(next)) {
-      setScanQueue((prev) => prev.slice(1));
-      return;
-    }
-    markMissed(scanQueue.map((one) => one.code));
-    setScanQueue([]);
+    startScan(next);
+    setScanQueue((prev) => prev.slice(1));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 대기 줄이나 조회 상태가 바뀔 때만 다음 스캔을 시작한다
   }, [scanQueue, scan.isPending]);
-
-  const undoAuto = (): void => {
-    if (pendingInput === null) return;
-
-    const { lotId, itemId } = pendingInput.material;
-    removePendingInput(pendingInput.id);
-    setPendingInput(null);
-    removeMaterial(lotId);
-    puToast(t.scan.outcomes.undone(itemNameOf(lotId, itemId)));
-  };
 
   const startExtraInput = (lotId: number): void => {
     setQtyDrafts((prev) => writeQty(prev, lotId, ''));
     arm(lotId);
   };
 
-  const isAutoSendable = autoLotId !== null && validateQty(readQty(qtyDrafts, autoLotId)) === null;
-  const pendingMaterials = draft.materials.filter(
-    (material) =>
-      armedLotIds.includes(material.lotId) && !(material.lotId === autoLotId && isAutoSendable),
+  const pendingMaterials = draft.materials.filter((material) =>
+    armedLotIds.includes(material.lotId),
   );
+
+  useEffect(() => {
+    if (workOrderId === null) return;
+    writePendingInputsOf(
+      workOrderId,
+      draft.materials
+        .filter((material) => armedLotIds.includes(material.lotId))
+        .map((material) => ({
+          workOrderId,
+          material,
+          qty: readQty(qtyDrafts, material.lotId),
+          failReason: failReasons[material.lotId],
+        })),
+    );
+  }, [workOrderId, draft.materials, armedLotIds, qtyDrafts, failReasons]);
 
   const recordedLots = useRecordedLotLabels(
     [...recorded.byLot.keys()].filter(
@@ -561,44 +507,34 @@ export const MaterialInputScanScreen = () => {
 
   const changeQty = (lotId: number, value: string): void => {
     setQtyDrafts((prev) => writeQty(prev, lotId, value));
-    if (pendingInput !== null && pendingInput.material.lotId === lotId) {
-      const next = { ...pendingInput, qty: value };
-      savePendingInput(next);
-      setPendingInput(next);
-    }
   };
 
-  const recordMaterial = (lotId: number): void => {
-    if (workOrderId === null || workerNo === null) return;
+  const registerAll = (): void => {
+    if (!canSubmit || workOrderId === null || workerNo === null) return;
 
-    if (gate.verdict !== 'allowed') return;
+    const registeredAt = new Date();
+    for (const material of pendingMaterials) {
+      const { lotId } = material;
+      const body = toMaterialConsumption(
+        workOrderId,
+        material,
+        qtyDrafts,
+        registeredAt,
+        workSessionId,
+      );
+      if (body === null) continue;
 
-    const material = draft.materials.find((candidate) => candidate.lotId === lotId);
-    if (material === undefined) return;
-
-    const body = toMaterialConsumption(workOrderId, material, qtyDrafts, new Date(), workSessionId);
-    if (body === null) return;
-
-    if (blockOverWipLeft(material, body.inputQty)) return;
-
-    if (pendingInput !== null && pendingInput.material.lotId === lotId) {
-      removePendingInput(pendingInput.id);
-      setPendingInput(null);
+      outbox.enqueue(workerNo, body, material);
+      awaitingToast.current.push({ lotId });
+      setLocalRecords((prev) => [
+        ...prev,
+        { lotId, qty: body.inputQty, uomId: body.uomId, occurredAt: body.occurredAt },
+      ]);
+      setQtyDrafts((prev) => dropQty(prev, lotId));
+      disarm(lotId);
+      setLastInputLotId(lotId);
     }
-
-    dismissRejectionsOf(lotId);
-    outbox.enqueue(workerNo, body);
-    awaitingToast.current.push({ lotId });
-    setLocalRecords((prev) => [
-      ...prev,
-      { lotId, qty: body.inputQty, uomId: body.uomId, occurredAt: body.occurredAt },
-    ]);
-    setQtyDrafts((prev) => dropQty(prev, lotId));
-    disarm(lotId);
     clearOutcome();
-    const next = pendingMaterials.find((candidate) => candidate.lotId !== lotId);
-    if (next !== undefined) setSelectedLotId(next.lotId);
-    setLastInputLotId(lotId);
     setScanFocusRequest((prev) => prev + 1);
   };
 
@@ -619,72 +555,48 @@ export const MaterialInputScanScreen = () => {
   useEffect(() => {
     if (outbox.rejections.length < handledRejections.current) handledRejections.current = 0;
     const fresh = outbox.rejections.slice(handledRejections.current);
-    const rejected = fresh.map((one) => one.entry.body.lotId);
     handledRejections.current = outbox.rejections.length;
-    if (rejected.length === 0) return;
+    if (fresh.length === 0) return;
     if (workOrderId !== null && fresh.some((one) => shouldRecheckWorkOrder(one.error))) {
       void queryClient.invalidateQueries({ queryKey: popWorkOrderKeys.detail(workOrderId) });
     }
 
-    setDraft((prev) => ({
-      ...prev,
-      materials: prev.materials.filter((material) => !rejected.includes(material.lotId)),
-    }));
-    setArmedLotIds((prev) => prev.filter((lotId) => !rejected.includes(lotId)));
-  }, [outbox.rejections, queryClient, workOrderId]);
-
-  const isMounted = useRef(false);
-  useEffect(() => {
-    isMounted.current = true;
-
-    return () => {
-      isMounted.current = false;
-      globalThis.setTimeout(() => {
-        if (isMounted.current) return;
-        for (const item of readPendingInputs()) {
-          const body = toPendingBody(item);
-          removePendingInput(item.id);
-          if (body !== null) appendToStoredOutbox(item.workerNo, body);
-        }
-      }, 0);
-    };
-  }, []);
-
-  const leftoversHandled = useRef(false);
-  useEffect(() => {
-    if (leftoversHandled.current || workOrderId === null || workerNo === null) return;
-    leftoversHandled.current = true;
-
-    const stored = readPendingInputs();
-    const restore = stored
-      .filter((item) => item.workOrderId === workOrderId && item.workerNo === workerNo)
-      .at(-1);
-    let sentCount = 0;
-
-    for (const item of stored) {
-      if (item === restore) continue;
-      removePendingInput(item.id);
-      const body = toPendingBody(item);
-      if (body === null) continue;
-      outbox.enqueue(item.workerNo, body);
-      sentCount += 1;
-    }
-
-    if (restore !== undefined) {
-      const { material } = restore;
+    for (const { entry, error } of fresh) {
+      const { body, material } = entry;
+      const failReason = describeRecordError(error, labels.describeUom(body.uomId));
+      if (material === undefined) {
+        puToast(failReason, 'bad');
+        continue;
+      }
+      if (body.workOrderId !== workOrderId) {
+        const others = pendingInputsOf(body.workOrderId).filter(
+          (one) => one.material.lotId !== body.lotId,
+        );
+        writePendingInputsOf(body.workOrderId, [
+          ...others,
+          { workOrderId: body.workOrderId, material, qty: qtyText(body.inputQty), failReason },
+        ]);
+        continue;
+      }
       setDraft((prev) =>
-        prev.materials.some((one) => one.lotId === material.lotId)
+        prev.materials.some((one) => one.lotId === body.lotId)
           ? prev
           : { ...prev, materials: [...prev.materials, material] },
       );
-      setQtyDrafts((prev) => writeQty(prev, material.lotId, restore.qty));
-      arm(material.lotId);
-      setSelectedLotId(material.lotId);
-      setPendingInput(restore);
+      setQtyDrafts((prev) =>
+        writeQty(
+          prev,
+          body.lotId,
+          qtyText(body.inputQty + (toInputQty(readQty(prev, body.lotId)) ?? 0)),
+        ),
+      );
+      arm(body.lotId);
+      setFailReasons((prev) => ({ ...prev, [body.lotId]: failReason }));
+      if (pendingMaterials.length === 0) setSelectedLotId(body.lotId);
+      else puToast(failReason, 'bad');
     }
-    if (sentCount > 0) puToast(t.scan.outcomes.leftoversSent(sentCount));
-    /* eslint-disable-next-line react-hooks/exhaustive-deps -- 화면이 열릴 때 한 번만 정리한다. */
-  }, [workOrderId, workerNo]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 거절이 늘 때만 「등록 전」으로 되돌린다
+  }, [outbox.rejections]);
 
   const outcome = scan.data;
 
@@ -743,10 +655,10 @@ export const MaterialInputScanScreen = () => {
     if (issuedLots.isEnabled) void issuedLots.refetch();
   };
   useEffect(() => {
-    if (issuedLots.data === undefined || selectedLotId === null || pendingInput !== null) return;
-    if (!isAwaitingIssuedQty(selectedLotId)) return;
-    const material = draft.materials.find((candidate) => candidate.lotId === selectedLotId);
-    if (material !== undefined) live.current.beginInput(material);
+    if (issuedLots.data === undefined) return;
+    for (const material of draft.materials) {
+      if (isAwaitingIssuedQty(material.lotId)) live.current.beginInput(material);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 출고 LOT 목록이 새로 들어올 때만 다시 채운다
   }, [issuedLots.data]);
   const inProcessLeftOf = useInProcessLeft(workOrderId);
@@ -796,7 +708,6 @@ export const MaterialInputScanScreen = () => {
       qty: item.qty,
       uomId: item.uomId,
       occurredAt: item.occurredAt,
-      state: 'sent',
     }));
     for (const local of localRecords) {
       if (local.lotId !== lotId) continue;
@@ -817,27 +728,9 @@ export const MaterialInputScanScreen = () => {
         qty: local.qty,
         uomId: local.uomId,
         occurredAt: local.occurredAt,
-        state: 'sent',
       });
     }
-    if (pendingInput !== null && pendingInput.material.lotId === lotId) {
-      const qty = Number(readQty(qtyDrafts, lotId));
-      list.push({
-        key: `pending-${pendingInput.id}`,
-        qty: Number.isFinite(qty) ? qty : 0,
-        uomId: pendingInput.material.uomId,
-        occurredAt: pendingInput.scannedAt,
-        state: 'pending',
-      });
-    }
-
-    return list.sort((x, y) =>
-      x.state !== y.state
-        ? x.state === 'pending'
-          ? 1
-          : -1
-        : Date.parse(x.occurredAt) - Date.parse(y.occurredAt),
-    );
+    return list;
   };
 
   function wipLeftOf(lotId: number, wip: StockLeft): number | null {
@@ -911,7 +804,6 @@ export const MaterialInputScanScreen = () => {
   const isAllInput = needRows.length > 0 && needRows.every((row) => !row.isOpen);
 
   const hasRecorded =
-    isAutoSendable ||
     recorded.byLot.size > 0 ||
     draft.materials.some((material) => recordedQtyOf(material.lotId) !== null);
   function itemOfLotNo(lotNo: string): string {
@@ -932,28 +824,6 @@ export const MaterialInputScanScreen = () => {
       labels.describeItem(itemId)
     );
   }
-
-  const remainingRaw = remainingText({
-    blockReason,
-    hasWorkOrder: workOrderId !== null,
-    pendingItems: [...pendingMaterials]
-      .sort((a, b) => Number(b.lotId === editingRow?.lotId) - Number(a.lotId === editingRow?.lotId))
-      .map((material) => itemNameOf(material.lotId, material.itemId)),
-    hasRecorded,
-    isAllInput,
-    isAutoSending: isAutoSendable,
-  });
-  const remaining =
-    scanOff && blockReason === undefined
-      ? t.inputScanOff.title
-      : isWipOnly && remainingRaw === t.remaining.scan
-        ? t.remaining.wip
-        : remainingRaw;
-  const lastRejection =
-    outbox.rejections.filter((one) => !retriedRejections.includes(one)).at(-1) ?? null;
-  const rejection = lastRejection?.error ?? null;
-  const rejectionUom =
-    lastRejection === null ? '' : labels.describeUom(lastRejection.entry.body.uomId);
 
   const editingMaterial = editingRow?.material;
   const isEditingPending =
@@ -983,14 +853,6 @@ export const MaterialInputScanScreen = () => {
   };
   const editingOver =
     inputLot === null ? undefined : wipOverText(inputLot.lotId, editingQty, editingMaterial);
-  const pendingOver =
-    pendingInput === null
-      ? undefined
-      : wipOverText(
-          pendingInput.material.lotId,
-          readQty(qtyDrafts, pendingInput.material.lotId),
-          pendingInput.material,
-        );
   const editingUomId = editingMaterial?.uomId ?? editingRow?.receipt?.uomId;
   const qtyUom =
     editingUomId !== undefined
@@ -1008,12 +870,44 @@ export const MaterialInputScanScreen = () => {
     qtyDecimalScale !== undefined && exceedsDecimalScale(editingQty, qtyDecimalScale)
       ? t.scanned.qtyProblems.tooManyDecimals(qtyDecimalScale)
       : undefined;
-  const canSubmit =
-    inputLot !== null &&
-    canRecord &&
-    validateQty(editingQty) === null &&
-    editingOver === undefined &&
-    editingScaleError === undefined;
+  const blockedMaterial = pendingMaterials.find((material) => {
+    const qty = readQty(qtyDrafts, material.lotId);
+    const scale = labels.decimalScaleOf(material.uomId);
+
+    return (
+      validateQty(qty) !== null ||
+      wipOverText(material.lotId, qty, material) !== undefined ||
+      (scale !== undefined && exceedsDecimalScale(qty, scale))
+    );
+  });
+  const canSubmit = pendingMaterials.length > 0 && canRecord && blockedMaterial === undefined;
+  const [onlyPending] = pendingMaterials;
+  const submitText =
+    !canSubmit || onlyPending === undefined
+      ? t.scanned.keypadSubmit
+      : pendingMaterials.length === 1
+        ? t.scanned.submitQty(qtyWithUnit(readQty(qtyDrafts, onlyPending.lotId), onlyPending.uomId))
+        : t.scanned.submitCount(pendingMaterials.length);
+  const remainingRaw = remainingText({
+    blockReason,
+    hasWorkOrder: workOrderId !== null,
+    pendingItems: [...pendingMaterials]
+      .sort((a, b) => Number(b.lotId === editingRow?.lotId) - Number(a.lotId === editingRow?.lotId))
+      .map((material) => itemNameOf(material.lotId, material.itemId)),
+    hasRecorded,
+    isAllInput,
+    qtyNeededItem:
+      blockedMaterial === undefined || blockedMaterial.lotId === inputLot?.lotId
+        ? undefined
+        : itemNameOf(blockedMaterial.lotId, blockedMaterial.itemId),
+  });
+  const remaining =
+    scanOff && blockReason === undefined
+      ? t.inputScanOff.title
+      : isWipOnly && remainingRaw === t.remaining.scan
+        ? t.remaining.wip
+        : remainingRaw;
+  const failReason = inputLot === null ? undefined : failReasons[inputLot.lotId];
   const editingName = editingRow === null ? '' : itemNameOf(editingRow.lotId, editingRow.itemId);
   const cancellableItemsOf = (lotId: number): RecordedItem[] =>
     (recorded.byLot.get(lotId)?.items ?? []).filter((item) => !item.isServerMade);
@@ -1021,7 +915,6 @@ export const MaterialInputScanScreen = () => {
     gate.verdict === 'allowed' &&
     workerNo !== null &&
     !armedLotIds.includes(lotId) &&
-    autoLotId !== lotId &&
     cancellableItemsOf(lotId).length > 0;
   const cancelRecord =
     cancelLotId === null
@@ -1081,14 +974,6 @@ export const MaterialInputScanScreen = () => {
       : null;
   const isRemainingShown = blockNote !== null && blockNote === remaining;
   const loadError = receipt.isError ? toApiError(receipt.error) : null;
-  const pendingWipFilled = ((): string | null => {
-    const wip = pendingInput?.material.wip ?? null;
-    if (pendingInput === null || wip === null) return null;
-    const left = wipLeftOf(pendingInput.material.lotId, wip);
-
-    return left === null ? null : qtyWithUnit(String(left), pendingInput.material.uomId);
-  })();
-
   const notesOf = (row: MaterialRow): { text: string; tone: PuChipTone }[] => {
     const { material, receipt: line } = row;
     const done = recordedQtyOf(row.lotId);
@@ -1096,6 +981,9 @@ export const MaterialInputScanScreen = () => {
     const wip = material?.wip ?? null;
 
     return [
+      failReasons[row.lotId] === undefined
+        ? null
+        : { text: t.entered.failedMark, tone: 'bad' as const },
       wip === null
         ? null
         : { text: t.wip.chip(wip.operationSeq, wip.processName), tone: 'idle' as const },
@@ -1121,14 +1009,9 @@ export const MaterialInputScanScreen = () => {
     ].filter((note) => note !== null);
   };
   const lastInputAt = (lotId: number): number =>
-    Math.max(
-      0,
-      ...recordsOf(lotId)
-        .filter((record) => record.state === 'sent')
-        .map((record) => Date.parse(record.occurredAt)),
-    );
+    Math.max(0, ...recordsOf(lotId).map((record) => Date.parse(record.occurredAt)));
   const isPendingRow = (row: MaterialRow): boolean =>
-    row.material !== undefined && (armedLotIds.includes(row.lotId) || row.lotId === autoLotId);
+    row.material !== undefined && armedLotIds.includes(row.lotId);
   const entryBaseOf = (row: MaterialRow) => {
     const { code, name } = labelOfRow(row);
 
@@ -1157,10 +1040,7 @@ export const MaterialInputScanScreen = () => {
           key: `pending-${String(row.lotId)}`,
           state: 'pending',
           qtyText: qty === '' ? null : qtyWithUnit(qty, uomId),
-          cancelLabel:
-            row.lotId === autoLotId
-              ? t.scanned.undoMaterial(row.lotNo)
-              : t.scanned.removeMaterial(row.lotNo),
+          cancelLabel: t.scanned.removeMaterial(row.lotNo),
         };
       }),
     ...rows
@@ -1187,8 +1067,7 @@ export const MaterialInputScanScreen = () => {
     if (entry.state === 'sent') {
       clearOutcome();
       setCancelLotId(entry.lotId);
-    } else if (entry.lotId === autoLotId) undoAuto();
-    else removeMaterial(entry.lotId);
+    } else removeMaterial(entry.lotId);
   };
   const selectEntry = (lotId: number): void => {
     clearOutcome();
@@ -1197,12 +1076,11 @@ export const MaterialInputScanScreen = () => {
 
       return;
     }
-    if (lotId !== autoLotId && !flushAuto()) return;
     setSelectedLotId(lotId);
     setScanFocusRequest((prev) => prev + 1);
   };
   const isWaitingLot = (lotId: number): boolean =>
-    !armedLotIds.includes(lotId) && lotId !== autoLotId && !isRecordedLot(lotId);
+    !armedLotIds.includes(lotId) && !isRecordedLot(lotId);
   const wipBasis =
     editingRow === null || editingWip === null
       ? null
@@ -1293,17 +1171,9 @@ export const MaterialInputScanScreen = () => {
                 variant="primary"
                 disabled={!canSubmit}
                 aria-describedby={canSubmit ? undefined : remainingId}
-                onClick={() => {
-                  if (inputLot !== null) recordMaterial(inputLot.lotId);
-                }}
+                onClick={registerAll}
               >
-                {canSubmit
-                  ? t.scanned.submitQty(
-                      editingUomId === undefined
-                        ? editingQty
-                        : qtyWithUnit(editingQty, editingUomId),
-                    )
-                  : t.scanned.keypadSubmit}
+                {submitText}
               </PuButton>
             )}
           </PuActionBar>
@@ -1403,10 +1273,9 @@ export const MaterialInputScanScreen = () => {
                   <span>{describeLoadError(loadError)}</span>
                 </PuNote>
               )}
-              {rejection !== null && (
+              {failReason !== undefined && (
                 <PuNote tone="bad">
-                  <b>{t.confirm.failed}</b>{' '}
-                  <span>{describeRecordError(rejection, rejectionUom)}</span>
+                  <b>{t.confirm.failed}</b> <span>{failReason}</span>
                 </PuNote>
               )}
               {blockNote !== null && (
@@ -1546,9 +1415,7 @@ export const MaterialInputScanScreen = () => {
             onCancelled={(record) => {
               setCancelledIds((prev) => [...prev, record.materialConsumptionId]);
               const remaining = recordsOf(cancelLotId).filter(
-                (one) =>
-                  one.state === 'sent' &&
-                  one.key !== `server-${String(record.materialConsumptionId)}`,
+                (one) => one.key !== `server-${String(record.materialConsumptionId)}`,
               );
               if (remaining.length === 0) dropMaterial(cancelLotId);
               puToast(t.cancelInput.done(cancelTarget?.name ?? ''));

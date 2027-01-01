@@ -67,7 +67,7 @@ export interface RemainingInput {
   pendingItems: readonly string[];
   hasRecorded: boolean;
   isAllInput?: boolean;
-  isAutoSending?: boolean;
+  qtyNeededItem?: string;
 }
 
 export const remainingText = ({
@@ -76,18 +76,20 @@ export const remainingText = ({
   pendingItems,
   hasRecorded,
   isAllInput = false,
-  isAutoSending = false,
+  qtyNeededItem,
 }: RemainingInput): string => {
   if (!hasWorkOrder) return t.remaining.workOrderMissing;
 
   const [firstPending] = pendingItems;
+  if (blockReason === t.confirm.reasons.qtyMissing && qtyNeededItem !== undefined) {
+    return t.remaining.qtyNeeded(qtyNeededItem);
+  }
   if (blockReason === t.confirm.reasons.qtyMissing && firstPending !== undefined) {
     return pendingItems.length === 1
       ? t.remaining.record(firstPending)
       : t.remaining.recordMany(pendingItems.length);
   }
   if (blockReason !== undefined) return blockReason;
-  if (isAutoSending) return t.remaining.sending;
   if (!hasRecorded) return t.remaining.scan;
 
   return isAllInput ? t.remaining.done : t.remaining.next;
