@@ -339,9 +339,11 @@ describe('출고 취소', () => {
     expect(screen.getByText(t.effects.keepSplitLabel)).toBeInTheDocument();
     expect(screen.queryByText(t.effects.putBack)).toBeNull();
     await user.click(screen.getByRole('button', { name: t.reissue }));
-    const { legend, progress } = messages.materialPicking.bags;
+    const { legend } = messages.materialPicking.bags;
     const check = await screen.findByRole('region', { name: legend });
-    expect(within(check).getAllByText(progress(0, 1))).not.toHaveLength(0);
+    expect(
+      within(check).getByText(messages.materialPicking.issueScreen.scanned(0, 1)),
+    ).toBeInTheDocument();
     expect(cancels).toHaveLength(1);
     expect(cancels[0]?.headers.get('X-Worker-No')).toBe('100027');
     expect(await cancels[0]?.json()).toEqual({ cancelReason: t.reasons.resend });

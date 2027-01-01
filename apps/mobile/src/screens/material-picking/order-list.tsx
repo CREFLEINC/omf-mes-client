@@ -46,14 +46,39 @@ const useFreshOrders = ({ data, refetch }: UseQueryResult<PickingOrder[]>): void
   }, [active, refetch]);
 };
 
-const OrderProgress = ({ picked, total }: { picked: number; total: number }) => (
-  <span className="pick-table__progress" role="img" aria-label={t.orders.pickedOf(picked, total)}>
+export interface OrderProgress {
+  done: number;
+  total: number;
+  label: string;
+}
+
+const ProgressBar = ({ done, total, label }: OrderProgress) => (
+  <span className="pick-table__progress" role="img" aria-label={label}>
     <span>
-      <span style={{ width: `${String((picked / total) * 100)}%` }} />
+      <span style={{ width: `${String((done / total) * 100)}%` }} />
     </span>
-    <span>{`${String(picked)}/${String(total)}`}</span>
+    <span>{`${String(done)}/${String(total)}`}</span>
   </span>
 );
+
+const pickedProgressOf = ({ pickedItemCount, itemCount }: PickingOrder): OrderProgress | null =>
+  pickedItemCount === undefined || itemCount === 0
+    ? null
+    : {
+        done: pickedItemCount,
+        total: itemCount,
+        label: t.orders.pickedOf(pickedItemCount, itemCount),
+      };
+
+const openLabelOf = (order: PickingOrder): string => t.orders.open(order.pickingOrderNo);
+
+export const matchesOrder = (order: PickingOrder, needle: string): boolean =>
+  [
+    order.leadItem?.itemCode,
+    order.leadItem?.itemName,
+    ...productsOf(order).flatMap(({ itemCode, name }) => [itemCode, name]),
+    destinationOf(order, t.orders.toWorkOrder),
+  ].some((value) => (value ?? '').toLowerCase().includes(needle));
 
 const moreItemsOf = (order: PickingOrder): number =>
   order.leadItem ? Math.max(0, order.itemCount - 1) : 0;
@@ -79,14 +104,7 @@ export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) =>
   const [term, setTerm] = useState<string | null>(null);
   const needle = term?.trim().toLowerCase() ?? '';
   const all = orders.data ?? [];
-  const list = all.filter((order) =>
-    [
-      order.leadItem?.itemCode,
-      order.leadItem?.itemName,
-      ...productsOf(order).flatMap(({ itemCode, name }) => [itemCode, name]),
-      destinationOf(order, t.orders.toWorkOrder),
-    ].some((value) => (value ?? '').toLowerCase().includes(needle)),
-  );
+  const list = all.filter((order) => matchesOrder(order, needle));
   const workable = list.filter((order) => order.stockAvailable !== false);
   const noStock = list.filter((order) => order.stockAvailable === false);
   usePrefetchPickingOrder(groupOrdersByDue(workable)[0]?.orders[0]?.pickingOrderId ?? null);
@@ -151,10 +169,21 @@ interface OrderTableProps {
   orders: readonly PickingOrder[];
   noStock?: boolean;
   loading?: boolean;
+  toLabel?: string;
+  progressOf?: (order: PickingOrder) => OrderProgress | null;
+  nameOf?: (order: PickingOrder) => string;
   onChoose: (pickingOrderId: number) => void;
 }
 
-const OrderTable = ({ orders, noStock = false, loading = false, onChoose }: OrderTableProps) => {
+export const OrderTable = ({
+  orders,
+  noStock = false,
+  loading = false,
+  toLabel = t.orders.columns.to,
+  progressOf = pickedProgressOf,
+  nameOf = openLabelOf,
+  onChoose,
+}: OrderTableProps) => {
   const groups = groupOrdersByDue(orders);
   const firstNoOf = new Map<string, number>();
   groups.reduce((before, group) => {
@@ -178,7 +207,7 @@ const OrderTable = ({ orders, noStock = false, loading = false, onChoose }: Orde
                 {t.orders.columns.no}
               </th>
               <th scope="col">{t.orders.columns.item}</th>
-              <th scope="col">{t.orders.columns.to}</th>
+              <th scope="col">{toLabel}</th>
               <th scope="col" aria-hidden="true" />
             </tr>
           </thead>
@@ -202,6 +231,7 @@ const OrderTable = ({ orders, noStock = false, loading = false, onChoose }: Orde
               </tr>
               {group.orders.map((order, index) => {
                 const contents = contentsOf(order);
+                const progress = progressOf(order);
                 return (
                   <tr
                     key={order.pickingOrderId}
@@ -212,11 +242,7 @@ const OrderTable = ({ orders, noStock = false, loading = false, onChoose }: Orde
                   >
                     <td className="pick-table__no">{firstNo + index}</td>
                     <td className="pick-table__item">
-                      <button
-                        type="button"
-                        className="pick-table__open"
-                        aria-label={t.orders.open(order.pickingOrderNo)}
-                      >
+                      <button type="button" className="pick-table__open" aria-label={nameOf(order)}>
                         <span className="pick-table__lead">
                           <span className="pick-table__product">
                             {productsOf(order)[0]?.name ??
@@ -231,9 +257,7 @@ const OrderTable = ({ orders, noStock = false, loading = false, onChoose }: Orde
                       <span className="pick-table__destination">
                         {destinationOf(order, t.orders.toWorkOrder)}
                       </span>
-                      {order.pickedItemCount === undefined || order.itemCount === 0 ? null : (
-                        <OrderProgress picked={order.pickedItemCount} total={order.itemCount} />
-                      )}
+                      {progress === null ? null : <ProgressBar {...progress} />}
                     </td>
                     <td className="pick-table__go">
                       <Icon name="chevron_right" size={20} />
