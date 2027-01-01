@@ -105,6 +105,7 @@ const mount = (options: {
   orders?: ReturnType<typeof order>[];
   pick?: 'ok' | 'offline' | 'conflict' | 'filled';
   closeRejected?: boolean;
+  closeDrops?: number;
   shortageReplies?: (() => Response | undefined)[];
   pickDelayMs?: number;
   detailDelayMs?: number;
@@ -120,7 +121,8 @@ const mount = (options: {
   const cartQtys = new Map<number, number>();
   const carts: { id: number; itemId: number; no: number; qty: number; closed: boolean }[] = [];
   const loads: { pickingLineId: number; cartId: number; qty: number }[] = [];
-  const closes: { workerNo: string | null }[] = [];
+  let closeDropsLeft = options.closeDrops ?? 0;
+  const closes: { workerNo: string | null; key: string | null; body: unknown }[] = [];
   const shortageCalls: {
     path: string;
     key: string | null;
@@ -340,8 +342,16 @@ const mount = (options: {
     },
     {
       match: (request) => /picking-carts\/\d+:close$/.test(new URL(request.url).pathname),
-      respond: (request) => {
-        closes.push({ workerNo: request.headers.get('X-Worker-No') });
+      respond: async (request) => {
+        closes.push({
+          workerNo: request.headers.get('X-Worker-No'),
+          key: request.headers.get('Idempotency-Key'),
+          body: await request.json(),
+        });
+        if (closeDropsLeft > 0) {
+          closeDropsLeft -= 1;
+          throw new TypeError('Failed to fetch');
+        }
         if (options.closeRejected === true)
           return jsonResponse(
             {
@@ -354,7 +364,13 @@ const mount = (options: {
         const id = Number(/(\d+):close$/.exec(new URL(request.url).pathname)![1]);
         const cart = carts.find((each) => each.id === id)!;
         cart.closed = true;
-        return jsonResponse({ pickingCartId: id, cartNo: cart.no, qty: cart.qty, uomCode: 'EA' });
+        return jsonResponse({
+          pickingCartId: id,
+          cartNo: cart.no,
+          qty: cart.qty,
+          uomCode: 'EA',
+          labelIssue: null,
+        });
       },
     },
     {
@@ -1633,6 +1649,44 @@ describe('대차 한 대씩 피킹', () => {
     await userEvent.click(close);
 
     expect(await within(dialog).findByText('이미 마감한 대차입니다')).toBeInTheDocument();
+  });
+
+  const pressClose = async (dialog: HTMLElement) => {
+    const close = within(dialog).getByRole('button', { name: t.cart.close });
+    await waitFor(() => expect(close).toBeEnabled());
+    await userEvent.click(close);
+  };
+
+  it('마감 응답이 끊기면 같은 키와 같은 본문으로 다시 보낸다', async () => {
+    const { closes } = mount({ items: [SHORT], lots: [shortLot()], closeDrops: 1 });
+    const dialog = await pickShort();
+    await pressClose(dialog);
+    await within(dialog).findByText(t.cart.closeFailed);
+    await pressClose(dialog);
+
+    await waitFor(() => expect(closes).toHaveLength(2));
+    expect(closes[0]).toEqual({
+      workerNo: '100027',
+      key: expect.any(String),
+      body: { businessDate: expect.any(String), occurredAt: expect.any(String) },
+    });
+    expect(closes[1]).toEqual(closes[0]);
+  });
+
+  it('마감 응답이 끊긴 뒤 더 실은 대차는 새 키로 마감한다', async () => {
+    const more: Lot = { lotId: 7, lotNo: 'LOT-DOOR-2', itemId: 41, places: { 21: 3 } };
+    const { closes } = mount({ items: [SHORT], lots: [shortLot(), more], closeDrops: 1 });
+    const dialog = await pickShort();
+    await pressClose(dialog);
+    await within(dialog).findByText(t.cart.closeFailed);
+    await userEvent.click(within(dialog).getByRole('button', { name: t.cart.closeLater }));
+    scanLikeDevice('LOT-DOOR-2');
+    await screen.findByDisplayValue('3');
+    await userEvent.click(await recordButton());
+    await pressClose(await screen.findByRole('dialog', { name: t.cart.closeTitle }));
+
+    await waitFor(() => expect(closes).toHaveLength(2));
+    expect(closes[1]?.key).not.toBe(closes[0]?.key);
   });
 
   it('재고가 남아 있으면 덜 찬 대차를 마감할지 묻지 않는다', async () => {
