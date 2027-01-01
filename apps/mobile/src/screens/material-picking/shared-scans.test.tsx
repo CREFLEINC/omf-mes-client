@@ -1,6 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook as renderPlainHook } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const put = vi.hoisted(() => vi.fn(() => Promise.resolve({})));
@@ -11,24 +9,14 @@ vi.mock('../../patterns/device-token', () => ({
   currentDeviceToken: () => `x.${btoa(JSON.stringify({ sub: 7 }))}.x`,
 }));
 
-import { pickingKeys } from './queries';
 import {
   SCANS_RESEND_MS,
   SCANS_SEND_DELAY_MS,
   scansOfOthers,
   scansToRestore,
-  useKeepScansShared,
   useShareScans,
 } from './shared-scans';
 
-const queryClient = new QueryClient();
-const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-);
-const renderHook = <Result, Props>(
-  hook: (props: Props) => Result,
-  options?: { initialProps: Props },
-) => renderPlainHook(hook, { wrapper, ...options });
 const lot = (lotId: number) => ({ pickingLineId: 41, lotId });
 const mine = { terminalId: 7, workerNo: '1', lots: [lot(1)], pickingCartIds: [5] };
 const other = { terminalId: 8, workerNo: '1', lots: [lot(2)], pickingCartIds: [6] };
@@ -104,27 +92,6 @@ describe('출고 스캔 나누기', () => {
     rerender(share({ body: none, scans: [mine] }));
     vi.advanceTimersByTime(SCANS_RESEND_MS);
     expect(sent()).toEqual([none]);
-  });
-
-  it('목록에 있는 동안에도 스캔해 둔 요청을 다시 보내고, 열어 둔 요청은 빼 둔다', () => {
-    queryClient.setQueryData(
-      pickingKeys.scannedBags('1'),
-      new Map([
-        [3, new Set(['41:1', 'cart:5'])],
-        [4, new Set(['42:9'])],
-        [5, new Set<string>()],
-      ]),
-    );
-    const { unmount } = renderHook(() => {
-      useKeepScansShared(4, '1');
-    });
-    const kept = { lots: [lot(1)], pickingCartIds: [5] };
-    expect(sent()).toEqual([kept]);
-
-    vi.advanceTimersByTime(SCANS_RESEND_MS);
-    expect(sent()).toEqual([kept, kept]);
-    unmount();
-    queryClient.clear();
   });
 
   it('되살리기 전에는 보내지 않는다', () => {

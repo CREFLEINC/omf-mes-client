@@ -40,9 +40,7 @@ export const IssueTable = ({
   const [doneOnly, setDoneOnly] = useState(false);
   const table = useRef<HTMLTableElement>(null);
   const needle = term?.trim().toLowerCase() ?? '';
-  const done = rows.reduce((sum, row) => sum + row.done, 0);
   const mine = rows.reduce((sum, row) => sum + row.mine, 0);
-  const total = rows.reduce((sum, row) => sum + row.total, 0);
   const listed = doneOnly ? rows.filter((row) => row.done === row.total) : rows;
   const shown = listed.filter(({ line }) =>
     [line.itemCode, line.itemName].some((value) => (value ?? '').toLowerCase().includes(needle)),
@@ -67,7 +65,11 @@ export const IssueTable = ({
         />
       )}
       <p className="pick-table__title">
-        <strong>{loading ? null : t.issueScreen.scanned(done, total)}</strong>
+        <strong>
+          {order?.issuedItemCount === undefined
+            ? null
+            : t.issueScreen.issuedKinds(order.issuedItemCount, order.itemCount)}
+        </strong>
         <ItemFilterButton
           iconOnly
           term={term}

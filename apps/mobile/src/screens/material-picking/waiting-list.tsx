@@ -11,17 +11,11 @@ import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { useListRefresh } from '../../patterns/list-refresh';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { destinationOf, groupOrdersByDue } from './order-groups';
-import { matchesOrder, OrderTable, type OrderProgress } from './order-list';
+import { matchesOrder, OrderTable } from './order-list';
 import type { PickingOrder } from './picking';
 import { usePrefetchPickingOrder } from './queries';
 
 const t = messages.materialPicking;
-
-const scannedProgressOf = ({
-  waitingLabelCount: total = 0,
-  scannedLabelCount: done = 0,
-}: PickingOrder): OrderProgress | null =>
-  total === 0 ? null : { done, total, label: t.issueScreen.scanned(done, total) };
 
 interface WaitingListProps {
   orders: UseQueryResult<PickingOrder[]>;
@@ -99,8 +93,7 @@ export const WaitingList = ({
         <OrderTable
           orders={shown}
           loading={loading}
-          toLabel={t.issueScreen.toColumn}
-          progressOf={scannedProgressOf}
+          doneCountOf={(order) => order.issuedItemCount}
           nameOf={(order) =>
             t.issueScreen.open(destinationOf(order, t.orders.toWorkOrder), requestNoOf(order))
           }
