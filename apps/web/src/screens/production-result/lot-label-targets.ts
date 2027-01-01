@@ -1,6 +1,6 @@
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import type { PrintTarget } from './flow-print';
-import { buildProductionLotLabel } from './label-tspl';
+import { buildProductionLotLabel, type ProductionLotLabelFields } from './label-tspl';
 
 export interface LotLabelSource {
   lotNo: string;
@@ -18,6 +18,20 @@ export interface LabelIssue {
   target: { displayName: string };
 }
 
+export const productionLabelFieldsOf = (
+  source: LotLabelSource,
+  issueSeq: number,
+): ProductionLotLabelFields => ({
+  itemCode: source.itemCode ?? '-',
+  itemName: source.itemName,
+  lotNo: source.lotNo,
+  qty: source.qty,
+  uomCode: source.uomCode,
+  issueSeq,
+  wip: source.wip,
+  producedOn: toPlantDateTimeParts(source.producedAt)?.date ?? null,
+});
+
 export const lotTargetsOf = (
   issues: readonly LabelIssue[],
   source: LotLabelSource,
@@ -26,17 +40,5 @@ export const lotTargetsOf = (
     documentIssueLogId: issue.documentIssueLogId,
     label: issue.target.displayName,
     command: (paper) =>
-      buildProductionLotLabel(
-        {
-          itemCode: source.itemCode ?? '-',
-          itemName: source.itemName,
-          lotNo: source.lotNo,
-          qty: source.qty,
-          uomCode: source.uomCode,
-          issueSeq: issue.issueSeq,
-          wip: source.wip,
-          producedOn: toPlantDateTimeParts(source.producedAt)?.date ?? null,
-        },
-        paper,
-      ),
+      buildProductionLotLabel(productionLabelFieldsOf(source, issue.issueSeq), paper),
   }));

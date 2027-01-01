@@ -11,7 +11,7 @@ import { renditionShell } from '../../patterns/pop-print';
 import { runRequest, toApiError } from '../../patterns/request';
 import { serverReasonOf } from '../../patterns/server-reason';
 import { appliedGoodQty } from '../production-result/flow-state';
-import { lotTargetsOf } from '../production-result/lot-label-targets';
+import { lotTargetsOf, type LotLabelSource } from '../production-result/lot-label-targets';
 import { workHistoryKeys } from './queries';
 
 type Client = ApiClient['client'];
@@ -40,6 +40,30 @@ export interface ReprintResult {
   message: string | null;
 }
 
+export const productionLabelSourceOf = async (
+  client: Client,
+  lot: Omit<ReprintLot, 'isReissue'>,
+): Promise<LotLabelSource> => {
+  const detail = await runRequest(() =>
+    client.GET('/trace/lots/{lotId}', {
+      params: { path: { lotId: lot.lotId }, query: { withProgress: true } },
+    }),
+  );
+
+  return {
+    lotNo: detail.lot.lotNo,
+    itemCode: lot.itemCode,
+    itemName: lot.itemName,
+    producedAt: detail.lot.manufacturedAt,
+    qty: appliedGoodQty(detail.lot),
+    uomCode: lot.uomCodeOf(detail.lot.uomId),
+    wip:
+      detail.lot.lotTypeCode === 'WIP'
+        ? { operationSeq: detail.lot.producedOperation?.operationSeq ?? null }
+        : null,
+  };
+};
+
 export const reprintProductionLotLabel = async (
   client: Client,
   workerNo: string,
@@ -50,24 +74,7 @@ export const reprintProductionLotLabel = async (
   let issue;
 
   try {
-    const detail = await runRequest(() =>
-      client.GET('/trace/lots/{lotId}', {
-        params: { path: { lotId: lot.lotId }, query: { withProgress: true } },
-      }),
-    );
-
-    source = {
-      lotNo: detail.lot.lotNo,
-      itemCode: lot.itemCode,
-      itemName: lot.itemName,
-      producedAt: detail.lot.manufacturedAt,
-      qty: appliedGoodQty(detail.lot),
-      uomCode: lot.uomCodeOf(detail.lot.uomId),
-      wip:
-        detail.lot.lotTypeCode === 'WIP'
-          ? { operationSeq: detail.lot.producedOperation?.operationSeq ?? null }
-          : null,
-    };
+    source = await productionLabelSourceOf(client, lot);
 
     const created = await runRequest(() =>
       client.POST('/app/document-issues', {

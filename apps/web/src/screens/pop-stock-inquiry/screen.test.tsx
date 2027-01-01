@@ -20,6 +20,7 @@ const t = messages.popStockInquiry;
 const history = messages.popWorkHistory;
 const material = messages.stockStatus.material;
 const nav = messages.screenPatterns.pageNav;
+const { preview } = messages.popMaterialLotLabel;
 
 const IDENTITY: PopIdentity = {
   terminalId: 101,
@@ -216,6 +217,7 @@ interface Options {
   identity?: PopIdentity;
   sent?: Sent[];
   materialCalls?: URLSearchParams[];
+  lotTypeCode?: string;
   hasNoBom?: boolean;
   itemTotal?: number;
   lotTotal?: number;
@@ -444,7 +446,7 @@ const routes = (options: Options): StubRoute[] => [
         lot: {
           lotId,
           lotNo: row?.lotNo,
-          lotTypeCode: 'MATERIAL',
+          lotTypeCode: options.lotTypeCode ?? 'MATERIAL',
           itemId: 701,
           initialQty: 1000,
           uomId: 5,
@@ -743,6 +745,33 @@ describe('P-06-02 재고 조회', () => {
       expect(screen.getByRole('button', { name: /F9/u })).toBeDisabled();
     });
   });
+
+  it.each([
+    ['pc', 'MATERIAL'],
+    ['pop', 'PRODUCTION'],
+  ] as const)(
+    '%s 모드에서 고른 %s LOT 의 라벨을 발행 기록 없이 보인다',
+    async (mode, lotTypeCode) => {
+      rememberPopViewMode(mode);
+      const user = userEvent.setup();
+      const sent: Sent[] = [];
+      renderScreen({ sent, lotTypeCode, identity: { ...IDENTITY, workerNo: null } });
+      const [first, second] = ITEM_A_LOTS.map((lot) => lot.lotNo ?? '');
+      const previewButton = () => screen.getByRole('button', { name: preview.title });
+
+      await user.click(await screen.findByText('SYN-ITEM-A'));
+      await user.click(await screen.findByRole('checkbox', { name: t.detail.select(first ?? '') }));
+      await user.click(previewButton());
+
+      const dialog = await screen.findByRole('dialog', { name: preview.title });
+      expect(await within(dialog).findByRole('img', { name: first })).toBeInTheDocument();
+      expect(sent.some((each) => each.path === '/app/document-issues')).toBe(false);
+
+      await user.click(within(dialog).getByRole('button', { name: preview.close }));
+      await user.click(screen.getByRole('checkbox', { name: t.detail.select(second ?? '') }));
+      expect(previewButton()).toBeDisabled();
+    },
+  );
 
   it('완제품으로 그 완제품의 자재 재고를 조회하고 고른 자재의 LOT 을 보인다', async () => {
     const user = userEvent.setup();
