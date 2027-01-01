@@ -19,7 +19,6 @@
   min-height: var(--control-height-lg);
   padding: var(--space-1) var(--space-3);
   white-space: normal;
-  word-break: keep-all;
 }
 
 .mobile-shell dialog.confirm-dialog > div > div:empty {

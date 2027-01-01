@@ -60,6 +60,7 @@ import {
   useFindWaitingOrders,
   usePickingOrder,
   usePickingOrders,
+  useQuietPickingRefresh,
 } from './queries';
 import { ReturnedNotice } from './returned-notice';
 import { ScanCard, type ScanResult } from './scan-card';
@@ -78,6 +79,9 @@ interface Notice {
   variant: 'success' | 'info' | 'warning' | 'error';
   title: string;
 }
+
+const cartLabelOf = (cart: IssueCart): string =>
+  `${cart.line.itemCode ?? ''} ${t.cart.name(cart.number)}`.trim();
 
 interface IssueJob {
   carts: IssueCart[];
@@ -170,6 +174,44 @@ export const MaterialIssueScreen = () => {
     pendingUnpick ||
     queuedIssues > 0 ||
     detail.isFetching;
+
+  useQuietPickingRefresh(
+    orderId,
+    detail.data === undefined ||
+      busy ||
+      looking ||
+      fixing ||
+      dialog !== null ||
+      panel !== null ||
+      outcome !== null ||
+      waitingScans.length > 0 ||
+      queuedPicks ||
+      pendingUnpick ||
+      queuedIssues > 0,
+  );
+
+  const openLabels = new Map([
+    ...carts.map((cart) => [cartKeyOf(cart.id), cartLabelOf(cart)] as const),
+    ...looseBags.map((bag) => [bag.key, bag.lot.lotNo] as const),
+  ]);
+  const seenLabels = useRef(new Map<string, string>());
+  const takenKeys =
+    detail.data === undefined || detail.isFetching || busy || queuedIssues > 0 || pendingUnpick
+      ? []
+      : [...scannedBags].filter((key) => !openLabels.has(key));
+  const takenKey = takenKeys.join();
+  useEffect(() => {
+    if (takenKeys.length === 0) return;
+    setScannedBags((prev) => new Set([...prev].filter((key) => !takenKeys.includes(key))));
+    setReview({
+      title: t.bags.takenElsewhere,
+      lines: takenKeys.flatMap((key) => seenLabels.current.get(key) ?? []),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 빠진 자재가 달라질 때만 알린다
+  }, [takenKey]);
+  useEffect(() => {
+    for (const [key, label] of openLabels) seenLabels.current.set(key, label);
+  });
 
   const queuedCount = [t.record.picked, t.record.issued, t.record.unpicked].reduce(
     (sum, label) => sum + pendingOf(label).length,
@@ -542,9 +584,7 @@ export const MaterialIssueScreen = () => {
             (bag) => left.find((each) => each.key === bag.key)?.qty === bag.qty,
           );
           const taken = [
-            ...returnedCarts
-              .filter((cart) => !keptCarts.includes(cart))
-              .map((cart) => `${cart.line.itemCode ?? ''} ${t.cart.name(cart.number)}`.trim()),
+            ...returnedCarts.filter((cart) => !keptCarts.includes(cart)).map(cartLabelOf),
             ...returnedBags.filter((bag) => !keptBags.includes(bag)).map((bag) => bag.lot.lotNo),
           ];
 

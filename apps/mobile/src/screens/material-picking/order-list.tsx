@@ -1,13 +1,13 @@
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { EmptyList } from '../../patterns/empty-list';
 import { LoadingRows } from '../../patterns/list-loading';
 import { FailureBanner } from '../../patterns/failure-banner';
+import { useListRefresh } from '../../patterns/list-refresh';
 import { useLoadFailure } from '../../patterns/load-failure';
-import { useServerReachable } from '../../patterns/online-status';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
@@ -22,29 +22,6 @@ export interface PickingOrderListProps {
   orders: UseQueryResult<PickingOrder[]>;
   onChoose: (pickingOrderId: number) => void;
 }
-
-const LIST_REFRESH_MS = 10_000;
-
-const useFreshOrders = ({ data, refetch }: UseQueryResult<PickingOrder[]>): void => {
-  const listed = (data ?? []).length > 0;
-  const active = useServerReachable() && listed;
-  const [wasListed] = useState(listed);
-
-  useEffect(() => {
-    if (wasListed) void refetch({ cancelRefetch: false });
-  }, [wasListed, refetch]);
-
-  useEffect(() => {
-    if (!active) return;
-
-    const timer = window.setInterval(() => {
-      if (document.visibilityState !== 'hidden') void refetch({ cancelRefetch: false });
-    }, LIST_REFRESH_MS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [active, refetch]);
-};
 
 const ProgressBar = ({ done, total }: { done: number; total: number }) => (
   <span className="pick-table__progress" role="img" aria-label={t.orders.pickedOf(done, total)}>
@@ -86,7 +63,7 @@ const headOf = (group: OrderGroup): { title: string; span: string | null } =>
 
 export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) => {
   const failureText = useLoadFailure();
-  useFreshOrders(orders);
+  const quiet = useListRefresh(orders, true);
   const [noStockOpen, setNoStockOpen] = useState(false);
   const [term, setTerm] = useState<string | null>(null);
   const needle = term?.trim().toLowerCase() ?? '';
@@ -96,7 +73,7 @@ export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) =>
   const noStock = list.filter((order) => order.stockAvailable === false);
   usePrefetchPickingOrder(groupOrdersByDue(workable)[0]?.orders[0]?.pickingOrderId ?? null);
 
-  const loading = orders.isPending || (orders.isFetching && all.length === 0);
+  const loading = orders.isPending || (orders.isFetching && !quiet && all.length === 0);
 
   return (
     <section className="picking-out__section">

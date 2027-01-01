@@ -7,6 +7,7 @@ import { Button } from '../../patterns/button';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
+import { useListRefresh } from '../../patterns/list-refresh';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { destinationOf, groupOrdersByDue } from './order-groups';
 import { matchesOrder, OrderTable } from './order-list';
@@ -39,7 +40,8 @@ export const WaitingList = ({
     (order) => only === null || only.has(order.pickingOrderId),
   );
   const shown = waiting.filter((order) => matchesOrder(order, needle));
-  const loading = orders.isPending || (orders.isFetching && waiting.length === 0);
+  const quiet = useListRefresh(orders, true);
+  const loading = orders.isPending || (orders.isFetching && !quiet && waiting.length === 0);
   usePrefetchPickingOrder(groupOrdersByDue(shown)[0]?.orders[0]?.pickingOrderId ?? null);
 
   return (
