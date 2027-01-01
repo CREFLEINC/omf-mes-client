@@ -36,6 +36,18 @@ vi.mock('../../patterns/local-store', () => ({
   },
 }));
 
+vi.mock('../../patterns/device-token', async (original) => ({
+  ...(await original<typeof import('../../patterns/device-token')>()),
+  currentDeviceToken: () => `x.${btoa(JSON.stringify({ sub: 7 }))}.x`,
+}));
+
+const scansOf = (terminalId: number, lotIds: number[], pickingCartIds: number[] = []) => ({
+  terminalId,
+  workerNo: WORKER_NO,
+  lots: lotIds.map((lotId) => ({ pickingLineId: 41, lotId })),
+  pickingCartIds,
+});
+
 const bag = (n: number, overrides: Record<string, unknown> = {}) => ({
   lotId: 100 + n,
   lotNo: `${BOX}-S${String(n)}`,
@@ -97,6 +109,7 @@ interface Options {
   cart?: { statusCode: string; pickingOrderId: number };
   takenCartId?: number;
   queuedPick?: boolean;
+  issueScans?: ReturnType<typeof scansOf>[];
 }
 
 const SignedIn = ({ children }: { children: ReactNode }) => {
@@ -126,11 +139,13 @@ const mount = (options: Options = {}) => {
     lines: options.lines ?? [line([bag(1), bag(2), bag(3)])],
     status: options.status ?? 'REGISTERED',
     detailFails: false,
+    issueScans: options.issueScans,
   };
   const issues: Request[] = [];
   const cartIssues: Request[] = [];
   const unpicks: Request[] = [];
   const lists: URLSearchParams[] = [];
+  const shared: unknown[] = [];
   const pageOf = (items: unknown[]) => ({
     items,
     page: { page: 1, size: 100, total: items.length },
@@ -165,7 +180,12 @@ const mount = (options: Options = {}) => {
       return jsonResponse({
         pickingOrder: { ...orderOf(id, id === 7 ? 'WH21' : 'WH22', 0), statusCode: server.status },
         lines: server.lines,
+        issueScans: server.issueScans,
       });
+    }
+    if (pathname.endsWith('/my-issue-scans')) {
+      shared.push(await req.clone().json());
+      return new Response(null, { status: 204 });
     }
     if (pathname.endsWith(':pick')) throw new TypeError('Failed to fetch');
     if (pathname.endsWith(':unpick-lots')) {
@@ -264,7 +284,7 @@ const mount = (options: Options = {}) => {
     { fetch: createStubFetch([{ match: () => true, respond }]) },
   );
 
-  return { issues, cartIssues, unpicks, lists, server, view };
+  return { issues, cartIssues, unpicks, lists, shared, server, view };
 };
 
 const label = (n: number) => `${BOX}-S${String(n)}`;
@@ -604,6 +624,60 @@ describe('스캔한 소포장 출고', () => {
     expect(screen.getByText(label(1))).toBeInTheDocument();
     expect(await issueButton(1)).toBeEnabled();
     expect(screen.getByText(t.issueScreen.scanned(1, 2))).toBeInTheDocument();
+  });
+
+  it('다른 PDA에서 스캔한 것도 함께 세고, 내가 스캔한 것만 출고한다', async () => {
+    const { issues } = mount({ issueScans: [scansOf(8, [102])] });
+    await userEvent.click(await row(/WH21/));
+    await screen.findByText(t.issueScreen.scanned(1, 3));
+    expect(screen.getByRole('button', { name: t.bags.issueNone })).toBeDisabled();
+
+    scanLikeDevice(label(2));
+    expect(await screen.findByText(t.bags.again)).toBeInTheDocument();
+
+    scanLikeDevice(label(1));
+    await screen.findByText(t.issueScreen.scanned(2, 3));
+    const button = await issueButton(1);
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+    expect(await screen.findByText(t.bags.partialTitle(1))).toBeInTheDocument();
+    await passPartial(1);
+
+    await waitFor(() => expect(issues).toHaveLength(1));
+    expect((await linesOf(issues[0])).map((each) => each.lotId)).toEqual([101]);
+  });
+
+  it('남은 것을 다른 PDA에서 모두 스캔했으면 묻지 않고 내 것만 출고한다', async () => {
+    const { issues } = mount({ issueScans: [scansOf(8, [102, 103])] });
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    const button = await issueButton(1);
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+
+    await waitFor(() => expect(issues).toHaveLength(1));
+    expect((await linesOf(issues[0])).map((each) => each.lotId)).toEqual([101]);
+  });
+
+  it('앱을 다시 켜면 이 PDA에서 스캔한 것을 되살리고, 이미 나간 것은 뺀다', async () => {
+    const { shared } = mount({
+      lines: [line([bag(1), bag(2, { issuedQty: 25 }), bag(3)])],
+      issueScans: [scansOf(7, [101, 102])],
+    });
+    await userEvent.click(await row(/WH21/));
+
+    expect(await issueButton(1)).toBeInTheDocument();
+    expect(screen.getByText(t.issueScreen.scanned(1, 2))).toBeInTheDocument();
+    await waitFor(() => expect(shared).toHaveLength(1), { timeout: 3_000 });
+    expect(shared).toEqual([{ lots: [{ pickingLineId: 41, lotId: 101 }], pickingCartIds: [] }]);
+  });
+
+  it('스캔하는 사이 먼저 찍은 것은 되살린 스캔과 함께 남는다', async () => {
+    mount({ issueScans: [scansOf(7, [101])] });
+    await row(/WH21/);
+    scanLikeDevice(label(3));
+
+    expect(await issueButton(2)).toBeInTheDocument();
   });
 
   it('이미 끝난 요청이면 막고 알린다', async () => {

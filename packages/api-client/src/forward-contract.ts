@@ -8,6 +8,7 @@ import type { components, paths } from './generated/api';
 import type { paths as MaterialPaths } from './generated/release-materials';
 import type { MaterialReadinessPaths } from './material-readiness';
 import type { DocumentLinePaths } from './document-lines';
+import type { PickingIssueScanPaths } from './picking-issue-scans';
 import type { PickingZonePaths } from './picking-zones';
 import type { PutawayBatchPaths } from './putaway-batch';
 import type { LightReadPaths } from './light-reads';
@@ -2161,6 +2162,7 @@ export type ApiPaths = Omit<
   | keyof ListExtraPaths
   | keyof LightReadPaths
   | keyof PickingZonePaths
+  | keyof PickingIssueScanPaths
 > &
   Omit<ForwardPaths, keyof MaterialPaths> &
   Omit<PlanningPaths, keyof MaterialPaths> &
@@ -2183,6 +2185,7 @@ export type ApiPaths = Omit<
   ListExtraPaths &
   LightReadPaths &
   PickingZonePaths &
+  PickingIssueScanPaths &
   DocumentLinePaths &
   ManualInspectionPaths &
   InspectionPlanUpdatePaths;

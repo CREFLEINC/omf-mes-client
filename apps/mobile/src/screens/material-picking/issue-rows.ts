@@ -8,15 +8,18 @@ export interface IssueRow {
   cart: IssueCart | null;
   keys: string[];
   done: number;
+  mine: number;
   total: number;
 }
 
-const orderOf = ({ done, total }: IssueRow): number => (done === total ? 2 : done > 0 ? 0 : 1);
+const orderOf = ({ done, mine, total }: IssueRow): number =>
+  done === total ? 2 : mine > 0 ? 0 : 1;
 
 export const issueRowsOf = (
   carts: readonly IssueCart[],
   looseBags: readonly Bag[],
   scanned: ReadonlySet<string>,
+  scannedElsewhere: ReadonlySet<string>,
 ): IssueRow[] => {
   const items = new Map<number, { line: PickingLine; keys: string[] }>();
 
@@ -36,7 +39,8 @@ export const issueRowsOf = (
     line,
     cart,
     keys,
-    done: keys.filter((each) => scanned.has(each)).length,
+    done: keys.filter((each) => scanned.has(each) || scannedElsewhere.has(each)).length,
+    mine: keys.filter((each) => scanned.has(each)).length,
     total: keys.length,
   });
 

@@ -362,7 +362,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     other: 'Gói nhỏ này không có trong danh sách xuất. Hãy kiểm tra lại nhãn.',
     issue: (count: number) => `Xuất ${String(count)} gói nhỏ`,
     issueNone: 'Xuất kho',
-    partialTitle: (count: number) => `${String(count)} gói nhỏ sẽ không xuất lần này`,
+    partialTitle: (count: number) => `${String(count)} gói nhỏ chưa được quét`,
     partialBody: (what: string) => `Chỉ xuất ${what} đã quét.`,
     partialLeft: 'Gói nhỏ còn lại vẫn ở trạng thái đã lấy, lần sau quét rồi xuất.',
     keepScanning: 'Quét tiếp',

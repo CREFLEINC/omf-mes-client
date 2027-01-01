@@ -8,7 +8,7 @@ import { readTerminalIdFromToken } from '../../patterns/token-claims';
 
 export const ZONES_RESEND_MS = 180_000;
 
-const thisTerminalId = (): number | null => {
+export const thisTerminalId = (): number | null => {
   const token = currentDeviceToken();
 
   return token === null ? null : readTerminalIdFromToken(token);
