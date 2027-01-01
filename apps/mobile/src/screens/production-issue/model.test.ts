@@ -307,9 +307,9 @@ describe('M-01-16 스캔 거절 문구', () => {
       t.reject.lotNotPickableWhy('보류'),
     );
     expect(reject('LOT_NOT_PICKABLE')).toBe(t.reject.lotNotPickable);
-    expect(reject('LOT_PICKED_ELSEWHERE', { pickingOrderNo: 'PK-46' })).toBe(
-      t.reject.lotPickedElsewhereAt('PK-46'),
-    );
+    expect(
+      reject('LOT_PICKED_ELSEWHERE', { pickingOrderNo: 'PK-46', issueRequestNo: 'MIR-9' }),
+    ).toBe(t.reject.lotPickedElsewhereAt('MIR-9'));
     expect(reject('STATE_LOCKED')).toBe(t.reject.stateLocked);
   });
 

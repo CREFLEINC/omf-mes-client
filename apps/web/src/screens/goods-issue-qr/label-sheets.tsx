@@ -1,4 +1,4 @@
-import type { PickingCart } from '@omf-mes/api-client';
+import { requestNoOf, type PickingCart } from '@omf-mes/api-client';
 
 import { layoutBundleSheet } from '../../patterns/label/bundle-sheet';
 import { cartRasterizer, layoutCartSheet } from '../../patterns/label/cart-sheet';
@@ -72,7 +72,7 @@ export const CartLabelSheet = ({ cart }: { cart: PickingCart }) => {
         paper ?? undefined,
         sheetMeasure(cartRasterizer()),
       )}
-      label={`${cart.pickingOrderNo} ${String(cart.cartNo)}`}
+      label={`${requestNoOf(cart)} ${String(cart.cartNo)}`}
       className="giq-label-svg giq-bundle-svg"
     />
   );

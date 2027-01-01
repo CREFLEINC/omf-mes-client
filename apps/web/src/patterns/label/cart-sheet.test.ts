@@ -18,7 +18,7 @@ const NORMAL: CartSheetFields = {
   uomCode: 'EA',
   cartNo: 1,
   warehouseCode: 'S530',
-  pickingOrderNo: 'PK-20261231-0001',
+  requestNo: 'MIR-20261231-0001',
   lotCount: 2,
   qrContent: 'OMF-CART|1001|PK-20261231-0001|1',
 };

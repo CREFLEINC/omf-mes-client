@@ -27,7 +27,6 @@ export const popScanIssue = {
   ordersFailed: 'Không tải được danh sách lấy hàng cần xuất.',
   cutOff: (count: number): string =>
     `Có quá nhiều lệnh nên chỉ hiển thị ${count.toLocaleString('ko-KR')} lệnh.`,
-  pickingNo: 'Số lấy hàng',
   checked: 'Đã kiểm',
   packs: 'Xe đẩy, gói nhỏ',
   kind: 'Loại',

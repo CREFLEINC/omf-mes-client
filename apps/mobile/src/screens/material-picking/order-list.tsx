@@ -1,3 +1,4 @@
+import { requestNoOf } from '@omf-mes/api-client';
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -34,7 +35,7 @@ const ProgressBar = ({ done, total }: { done: number; total: number }) => (
 
 const pickedCountOf = (order: PickingOrder): number | undefined => order.pickedItemCount;
 
-const openLabelOf = (order: PickingOrder): string => t.orders.open(order.pickingOrderNo);
+const openLabelOf = (order: PickingOrder): string => t.orders.open(requestNoOf(order));
 
 export const matchesOrder = (order: PickingOrder, needle: string): boolean =>
   [
@@ -209,7 +210,7 @@ export const OrderTable = ({
                           <span className="pick-table__product">
                             {productsOf(order)[0]?.name ??
                               order.leadItem?.itemCode ??
-                              order.pickingOrderNo}
+                              requestNoOf(order)}
                           </span>
                           {contents === null ? null : <small>{contents}</small>}
                         </span>

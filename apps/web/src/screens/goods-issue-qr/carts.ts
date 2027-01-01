@@ -1,4 +1,4 @@
-import { demandLines, type PickingCart } from '@omf-mes/api-client';
+import { requestNoOf, demandLines, type PickingCart } from '@omf-mes/api-client';
 
 import type { CartSheetFields } from '../../patterns/label/cart-sheet';
 import { localName } from '../../patterns/master-name';
@@ -16,7 +16,7 @@ export const toCartFields = (cart: PickingCart): CartSheetFields => ({
   uomCode: cart.uomCode,
   cartNo: cart.cartNo,
   warehouseCode: cart.destination?.warehouseCode ?? null,
-  pickingOrderNo: cart.pickingOrderNo,
+  requestNo: requestNoOf(cart),
   lotCount: cart.lots.length,
   qrContent: cartQrContent(cart),
   lineNames: demandLines(cart.demandWorkOrders).map((line) =>

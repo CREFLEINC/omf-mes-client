@@ -1,4 +1,9 @@
-import type { LabelStateCode, PickingCart, PrintLabelRow } from '@omf-mes/api-client';
+import {
+  requestNoOf,
+  type LabelStateCode,
+  type PickingCart,
+  type PrintLabelRow,
+} from '@omf-mes/api-client';
 
 import { compareBundles, type GoodsIssueBundle } from '../goods-issue-qr/bundles';
 import { compareCarts } from '../goods-issue-qr/carts';
@@ -120,7 +125,7 @@ export const toPrintLabel = (row: PrintLabelRow): PrintLabel => {
       qty: cart.qty,
       uomCode: cart.uomCode,
       isQtyChanged: false,
-      documentNo: cart.pickingOrderNo,
+      documentNo: requestNoOf(cart),
       lines: demandLinesOf([cart.demandWorkOrders]),
       ...placeOf(cart.destination),
       at: cart.labelIssue?.lastIssuedAt ?? '',

@@ -44,7 +44,7 @@ const factsOf = (label: PrintLabel): Fact[] => {
   if (label.kind !== 'split') {
     return [
       ...(label.kind === 'cart' ? [[print.kind, print.cart(label.cart.cartNo)] as const] : []),
-      [label.kind === 'cart' ? print.pickingNo : t.pc.issueNo, label.documentNo],
+      [label.kind === 'cart' ? print.requestNo : t.pc.issueNo, label.documentNo],
       ...workOrderFacts(source.demandWorkOrders),
       ...destination,
     ];

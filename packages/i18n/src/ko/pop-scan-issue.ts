@@ -26,7 +26,6 @@ export const popScanIssue = {
   ordersEmpty: '출고할 자재가 없습니다. PDA에서 먼저 피킹해 주세요.',
   ordersFailed: '출고할 피킹을 불러오지 못했습니다.',
   cutOff: (count: number): string => `피킹이 많아 ${count.toLocaleString('ko-KR')}건만 표시됩니다.`,
-  pickingNo: '피킹번호',
   checked: '확인',
   packs: '대차, 소포장',
   kind: '종류',

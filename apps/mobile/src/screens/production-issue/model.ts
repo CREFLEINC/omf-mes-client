@@ -156,7 +156,7 @@ export class WholeLotRequestError extends ApiRequestError {
 }
 
 export interface WholeLotMeta {
-  pickingOrderNo?: string;
+  requestNo?: string;
   reasonCode?: string;
   /** NOT_IN_WAREHOUSE 의 실제 이유(서버 #1725) — ISSUED · OTHER_WAREHOUSE · NO_STOCK. */
   whereCode?: string;
@@ -205,11 +205,11 @@ const isShortagePlace = (value: unknown): value is ShortagePlace =>
 const metaOf = (value: unknown): WholeLotMeta => {
   if (!isRecord(value)) return {};
   const meta: WholeLotMeta = {};
-  const orderNo = stringOf(value.pickingOrderNo);
+  const requestNo = stringOf(value.issueRequestNo) ?? stringOf(value.pickingOrderNo);
   const reasonCode = stringOf(value.reasonCode);
   const completedAt = stringOf(value.completedAt);
   const completedByName = stringOf(value.completedByName);
-  if (orderNo !== undefined) meta.pickingOrderNo = orderNo;
+  if (requestNo !== undefined) meta.requestNo = requestNo;
   if (reasonCode !== undefined) meta.reasonCode = reasonCode;
   if (completedAt !== undefined) meta.completedAt = completedAt;
   if (completedByName !== undefined) meta.completedByName = completedByName;
@@ -256,7 +256,7 @@ export const notPickableReasonOf = (code: string): string =>
 
 const notInWarehouseText = (meta: WholeLotMeta): string => {
   if (meta.whereCode === 'ISSUED') {
-    const docNo = meta.pickingOrderNo ?? meta.goodsIssueNo;
+    const docNo = meta.requestNo ?? meta.goodsIssueNo;
     return docNo === undefined ? t.reject.alreadyIssuedPlain : t.reject.alreadyIssued(docNo);
   }
   if (meta.whereCode === 'OTHER_WAREHOUSE' && meta.warehouseCode !== undefined) {
@@ -284,9 +284,9 @@ export const pickRejectionText = (failure: WholeLotFailure): string => {
         ? t.reject.lotNotPickable
         : t.reject.lotNotPickableWhy(notPickableReasonOf(failure.meta.reasonCode));
     case 'LOT_PICKED_ELSEWHERE':
-      return failure.meta.pickingOrderNo === undefined
+      return failure.meta.requestNo === undefined
         ? t.reject.lotPickedElsewhere
-        : t.reject.lotPickedElsewhereAt(failure.meta.pickingOrderNo);
+        : t.reject.lotPickedElsewhereAt(failure.meta.requestNo);
     case 'STATE_LOCKED':
       return t.reject.stateLocked;
     default:

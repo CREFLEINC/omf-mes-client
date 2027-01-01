@@ -1,4 +1,4 @@
-import { demandLines } from '@omf-mes/api-client';
+import { requestNoOf, demandLines } from '@omf-mes/api-client';
 import { Dialog, Icon } from '@crefle/web-ui';
 import { masterName, messages } from '@omf-mes/i18n';
 import { useState } from 'react';
@@ -37,7 +37,7 @@ const summaryOf = (order: PickingOrder): { title: string; detail: string } => {
   const lines = lineNamesOf(order).join(', ');
   const requiredAt = whenOf(order.requiredAt);
   const until = requiredAt === null ? '' : t.request.until(requiredAt);
-  const requestNo = order.issueRequestNo ?? order.pickingOrderNo;
+  const requestNo = requestNoOf(order);
   const detailOf = (parts: readonly string[]) => parts.filter((part) => part !== '').join(', ');
 
   if (product === undefined) {
@@ -72,7 +72,7 @@ export const RequestInfo = ({ order, materials, onClosed }: RequestInfoProps) =>
     onClosed();
   };
   const facts: [string, readonly string[]][] = [
-    [t.request.no, [order.issueRequestNo ?? order.pickingOrderNo]],
+    [t.request.no, [requestNoOf(order)]],
     [t.request.products, productsOf(order).map(({ itemCode, name }) => `${itemCode} ${name}`)],
     [t.request.workOrders, workOrderNosOf(order)],
     [t.request.lines, lineNamesOf(order)],

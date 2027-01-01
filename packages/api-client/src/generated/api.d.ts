@@ -66301,6 +66301,7 @@ export interface components {
       pickingOrderId: number;
       /** @example PK-20261231-0001 */
       pickingOrderNo: string;
+      issueRequestNo?: string | null;
       /**
        * @description READY 출고 전 · ISSUED 출고함 · VOIDED 못 쓰는 라벨
        * @example READY
@@ -69842,6 +69843,7 @@ export interface components {
         /** Format: int64 */
         pickingOrderId: number;
         pickingOrderNo: string;
+        issueRequestNo?: string | null;
         /** Format: int64 */
         pickingLineId: number;
         lineNo: number;

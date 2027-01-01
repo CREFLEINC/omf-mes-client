@@ -81,7 +81,7 @@ export const goodsIssueQr = {
     unit: '묶음',
     parentLot: '꺼낸 박스',
     issue: (issueNo: string, lineNo: string) => `출고번호 ${issueNo} 라인 ${lineNo}`,
-    picking: (pickingNo: string, lineNo: string) => `피킹번호 ${pickingNo} 라인 ${lineNo}`,
+    picking: (requestNo: string, lineNo: string) => `요청번호 ${requestNo} 라인 ${lineNo}`,
     splitAt: (time: string) => `분할 ${time}`,
     productionLine: (lineCodes: string) => `생산라인 ${lineCodes}`,
     split: (order: number) => `소포장 ${String(order)}`,
@@ -149,7 +149,7 @@ export const goodsIssueQr = {
     bag: '부착할 소포장',
     source: {
       issue: (issueNo: string, lineNo: number) => `출고 ${issueNo} 라인 ${String(lineNo)}`,
-      picking: (pickingNo: string, lineNo: number) => `피킹 ${pickingNo} 라인 ${String(lineNo)}`,
+      picking: (requestNo: string, lineNo: number) => `요청 ${requestNo} 라인 ${String(lineNo)}`,
     },
     bagValue: (qty: string, source: string, destination: string) =>
       `${qty}${source === '' ? '' : ` · ${source}`}${destination === '' ? '' : ` · 도착 창고 ${destination}`}`,

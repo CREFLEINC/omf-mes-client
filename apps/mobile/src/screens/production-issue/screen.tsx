@@ -1,3 +1,4 @@
+import { requestNoOf } from '@omf-mes/api-client';
 import { AlertBanner } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
@@ -649,7 +650,7 @@ export const ProductionIssueScreen = () => {
               </span>
               <FitName
                 className="place-row__value"
-                text={heading?.workOrderNo ?? heading?.pickingOrderNo ?? ''}
+                text={heading === null ? '' : (heading.workOrderNo ?? requestNoOf(heading))}
                 min={12}
                 lines={1}
                 whole

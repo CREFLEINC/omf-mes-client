@@ -260,6 +260,7 @@ export interface PickingCart {
   cartNo: number;
   pickingOrderId: number;
   pickingOrderNo: string;
+  issueRequestNo?: string | null;
   statusCode: 'READY' | 'ISSUED' | 'VOIDED';
   closed: boolean;
   printable: boolean;

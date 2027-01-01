@@ -28,7 +28,7 @@ export interface CartSheetFields {
   uomCode: string;
   cartNo: number;
   warehouseCode: string | null;
-  pickingOrderNo: string;
+  requestNo: string;
   lotCount: number;
   qrContent: string;
   lineNames?: readonly string[];
@@ -186,18 +186,16 @@ const layoutSheet = (
 
   const orderNo = draft.check(
     fitId(
-      size.showsLotCount
-        ? `${fields.pickingOrderNo}  ${String(fields.lotCount)} LOT`
-        : fields.pickingOrderNo,
+      size.showsLotCount ? `${fields.requestNo}  ${String(fields.lotCount)} LOT` : fields.requestNo,
       size.foot,
       textWidth,
       measure,
       { shrinkTo: MIN_POINT, maxLines: 1 },
     ),
-    '피킹번호',
+    '요청번호',
   );
   let top = area.bottom - fittedHeight(orderNo);
-  draft.lines('pickingOrderNo', area.left, top, orderNo);
+  draft.lines('requestNo', area.left, top, orderNo);
 
   const destination = fitDestination(
     fields.warehouseCode,

@@ -1,3 +1,4 @@
+import { requestNoOf } from '@omf-mes/api-client';
 import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -250,7 +251,7 @@ const OrderRow = ({
         <button
           type="button"
           className="pissue-table__open"
-          aria-label={t.open(order.pickingOrderNo, order.workOrderNo ?? '')}
+          aria-label={t.open(requestNoOf(order), order.workOrderNo ?? '')}
           onClick={(event) => {
             event.stopPropagation();
             onOpen(order.pickingOrderId);
@@ -258,7 +259,7 @@ const OrderRow = ({
         >
           <FitName
             className="pissue-table__wo"
-            text={order.workOrderNo ?? order.pickingOrderNo}
+            text={order.workOrderNo ?? requestNoOf(order)}
             min={11}
             lines={1}
             whole
