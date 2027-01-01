@@ -173,6 +173,23 @@
   width: 84px;
 }
 
+.shopfloor-receipt__lot-progress {
+  display: block;
+}
+
+.shopfloor-receipt__lot-progress > span {
+  display: block;
+  height: 4px;
+  margin-top: 2px;
+  background: var(--outline-variant);
+}
+
+.shopfloor-receipt__lot-progress > span > span {
+  display: block;
+  height: 100%;
+  background: var(--semantic-success);
+}
+
 .shopfloor-receipt__col-qty {
   width: 92px;
 }
@@ -443,6 +460,27 @@
 .shopfloor-receipt__place[data-placed='true'] .shopfloor-receipt__place-name {
   font-size: 14px;
   font-weight: 700;
+}
+
+.shopfloor-receipt__check-title small {
+  margin-inline-start: var(--space-2, 8px);
+  color: var(--on-surface-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.shopfloor-receipt__undo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .shopfloor-receipt__check-title > :last-child {

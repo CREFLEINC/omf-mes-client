@@ -1,6 +1,8 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
 import { readLocal, removeLocal, writeLocal } from '../../patterns/local-store';
 import { NO_PLACES, type LinePlace, type LinePlaces } from './placing';
-import type { DraftLine } from './receipt';
+import { isBlank, type DraftLine } from './receipt';
 
 export const PROGRESS_KEY = 'shopfloor-receipt-progress';
 
@@ -28,28 +30,98 @@ const isProgress = (value: unknown): value is ReceiptProgress => {
   );
 };
 
-export const readProgress = async (): Promise<ReceiptProgress | null> => {
-  try {
-    const saved: unknown = JSON.parse((await readLocal(PROGRESS_KEY)) ?? 'null');
+const MAX_SAVED = 50;
 
-    return isProgress(saved) ? saved : null;
+const readProgress = async (): Promise<ReceiptProgress[]> => {
+  try {
+    const saved: unknown = JSON.parse((await readLocal(PROGRESS_KEY)) ?? '[]');
+
+    return [saved].flat().filter(isProgress);
   } catch {
-    return null;
+    return [];
   }
 };
 
-export const writeProgress = (progress: ReceiptProgress): Promise<void> =>
-  writeLocal(PROGRESS_KEY, JSON.stringify(progress)).catch(() => undefined);
+const isSameWork = (a: ReceiptProgress, b: ReceiptProgress): boolean =>
+  a.goodsIssueId === b.goodsIssueId && a.workerNo === b.workerNo;
 
-export const removeProgress = (): Promise<void> => removeLocal(PROGRESS_KEY).catch(() => undefined);
+export const confirmedCountOf = (progress: ReceiptProgress): number =>
+  progress.lines.filter((line) => !isBlank(line)).length;
+
+export const useSavedProgress = () => {
+  const [saved, setSaved] = useState<readonly ReceiptProgress[]>([]);
+  const latest = useRef(saved);
+  const loading = useRef<Promise<void> | null>(null);
+  const forgotten = useRef(new Set<number>());
+
+  const replace = useCallback((next: readonly ReceiptProgress[]) => {
+    latest.current = next;
+    setSaved(next);
+  }, []);
+
+  const store = useCallback(
+    (next: readonly ReceiptProgress[]) => {
+      replace(next);
+      void (loading.current ?? Promise.resolve())
+        .then(() =>
+          latest.current.length === 0
+            ? removeLocal(PROGRESS_KEY)
+            : writeLocal(PROGRESS_KEY, JSON.stringify(latest.current)),
+        )
+        .catch(() => undefined);
+    },
+    [replace],
+  );
+
+  useEffect(() => {
+    loading.current = readProgress().then((stored) => {
+      replace([
+        ...stored.filter(
+          (each) =>
+            !forgotten.current.has(each.goodsIssueId) &&
+            !latest.current.some((mine) => isSameWork(mine, each)),
+        ),
+        ...latest.current,
+      ]);
+    });
+  }, [replace]);
+
+  const find = useCallback(
+    (goodsIssueId: number, workerNo: string | undefined): ReceiptProgress | null =>
+      latest.current.find(
+        (each) => each.goodsIssueId === goodsIssueId && each.workerNo === workerNo,
+      ) ?? null,
+    [],
+  );
+
+  const keep = useCallback(
+    (progress: ReceiptProgress) => {
+      forgotten.current.delete(progress.goodsIssueId);
+      store(
+        [...latest.current.filter((each) => !isSameWork(each, progress)), progress].slice(
+          -MAX_SAVED,
+        ),
+      );
+    },
+    [store],
+  );
+
+  const forget = useCallback(
+    (goodsIssueId: number) => {
+      forgotten.current.add(goodsIssueId);
+      store(latest.current.filter((each) => each.goodsIssueId !== goodsIssueId));
+    },
+    [store],
+  );
+
+  return { saved, find, keep, forget };
+};
 
 export const resumeLines = (
   progress: ReceiptProgress | null,
-  goodsIssueId: number,
-  workerNo: string | undefined,
   lines: DraftLine[],
 ): { lines: DraftLine[]; confirmedIds: number[]; editedIds: number[]; places: LinePlaces } => {
-  if (progress?.goodsIssueId !== goodsIssueId || progress.workerNo !== workerNo) {
+  if (progress === null) {
     return { lines, confirmedIds: [], editedIds: [], places: NO_PLACES };
   }
 

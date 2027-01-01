@@ -57,6 +57,9 @@ export const shopfloorReceipt = {
     lotCount: (count: number) => `${String(count)}개`,
     open: (no: string) => `${no} 수령`,
     groupCount: (count: number) => `${String(count)}건`,
+    confirmedOf: (done: number, total: number) =>
+      `LOT ${String(total)}개 중 ${String(done)}개 확인`,
+    noRequest: '요청번호 없음',
     partial: '수령 부족',
     transferFrom: (code: string) => `${code} 재고 이동`.trim(),
   },
@@ -98,14 +101,11 @@ export const shopfloorReceipt = {
     openItem: (item: string) => `${item} 수령 수량 보기`,
     now: (qty: string) => `이번 ${qty}`,
     confirmed: (itemCode: string) => `${itemCode} 확인했습니다`,
-    other: '이 출고의 자재가 아닙니다',
+    setAside: (requestNo: string, done: number, total: number) =>
+      `${requestNo}의 LOT ${String(done)}/${String(total)}개를 저장했습니다`,
+    undo: (lotNo: string) => `${lotNo} 확인 취소`,
     short: (qty: string) => `${qty} 부족합니다`,
     again: (itemCode: string) => `${itemCode} 이미 확인했습니다`,
-  },
-  replace: {
-    body: '지금 출고는 아직 입고 확정하지 않았습니다. 새 라벨을 열면 확인한 내용이 사라집니다.',
-    keep: '계속 수령',
-    proceed: '새 라벨 열기',
   },
   place: {
     column: '위치',

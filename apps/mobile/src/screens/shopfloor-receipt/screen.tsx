@@ -34,7 +34,6 @@ import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useTerminalWarehouse } from '../../patterns/terminal-warehouse';
 import { useTerminalWarehouses, useTerminalWarehouseScope } from '../../patterns/this-terminal';
-import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useNextScan, useWaitingScans } from '../../patterns/waiting-scans';
 import { receivesTransfersWithIssues } from '../../patterns/warehouse-types';
 import {
@@ -65,6 +64,7 @@ import { ARRIVE_LABEL, notYetArrived } from '../stock-transfer/transfer';
 import {
   scannedIssueKey,
   useAlreadyReceived,
+  useFindScannedIssue,
   useScannedGoodsIssue,
   waitingIssueKeys,
   type IssueCandidate,
@@ -101,13 +101,7 @@ import {
 import { ReceiptCancelPanel } from './receipt-cancel-panel';
 import { PlaceMark, placeStatusOf, UndesignatedDialog, UnplacedDialog } from './place-parts';
 import { placeRefusalOf, type LinePlace } from './placing';
-import {
-  readProgress,
-  removeProgress,
-  resumeLines,
-  writeProgress,
-  type ReceiptProgress,
-} from './progress';
+import { confirmedCountOf, resumeLines, useSavedProgress } from './progress';
 import { usePlacing } from './use-placing';
 import { WaitingIssueList } from './waiting-list';
 import './screen.css';
@@ -163,11 +157,11 @@ export const ShopfloorReceiptScreen = () => {
   const [currentId, setCurrentId] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [openedKey, setOpenedKey] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{
-    kind: 'ok' | 'again' | 'other';
-    lineIds: number[];
-  } | null>(null);
-  const [replaceWith, setReplaceWith] = useState<string | null>(null);
+  const [notice, setNotice] = useState<
+    { kind: 'ok' | 'again'; lineIds: number[] } | { kind: 'missed'; text: string } | null
+  >(null);
+  const [setAside, setSetAside] = useState<string | null>(null);
+  const progress = useSavedProgress();
   const touched = (line: DraftLine): boolean =>
     confirmedIds.has(line.goodsIssueLineId) || editedIds.has(line.goodsIssueLineId);
   const resolved = (line: DraftLine): boolean => touched(line) && !isBlank(line);
@@ -257,14 +251,12 @@ export const ShopfloorReceiptScreen = () => {
       ? destination.data.warehouseId
       : null;
   const placeable = placeWarehouseId !== null;
-  const askReplace = (value: string) => {
-    setReplaceWith(value);
-    signal('warn');
-  };
   const placing = usePlacing({
     warehouseId: placeWarehouseId,
     lines,
-    onUnknownCode: askReplace,
+    onUnknownCode: (code) => {
+      void switchTo(code);
+    },
   });
   const resetPlacing = placing.reset;
 
@@ -283,23 +275,6 @@ export const ShopfloorReceiptScreen = () => {
     !placing.checking &&
     lines.every((line) => resolved(line));
 
-  const progress = useRef<ReceiptProgress | null>(null);
-  const progressIsMine = useRef(false);
-  const forgetProgress = () => {
-    progress.current = null;
-    progressIsMine.current = false;
-    void removeProgress();
-  };
-  useEffect(() => {
-    void readProgress().then((saved) => {
-      progress.current ??= saved;
-    });
-
-    return () => {
-      if (progressIsMine.current) void removeProgress();
-    };
-  }, []);
-
   useEffect(() => {
     if (issue === null) {
       return;
@@ -307,9 +282,7 @@ export const ShopfloorReceiptScreen = () => {
 
     const openLines = receivableLinesOf(issue.lines);
     const resumed = resumeLines(
-      progress.current,
-      issue.issue.goodsIssueId,
-      worker?.workerNo,
+      progress.find(issue.issue.goodsIssueId, worker?.workerNo),
       toDraftLines(issue.lines),
     );
     setLines(resumed.lines);
@@ -354,12 +327,17 @@ export const ShopfloorReceiptScreen = () => {
 
   const open = (value: string) => {
     void queryClient.resetQueries({ queryKey: [...scannedIssueKey, value] });
+    show(value);
+  };
+
+  const show = (value: string) => {
     setScanned(value);
     setLines([]);
     setChosenIssueId(null);
     setScanSeq((seq) => seq + 1);
     setSaveFailed(false);
     setNotice(null);
+    setSetAside(null);
     setKeypadFor(null);
     workResult.clear();
   };
@@ -391,23 +369,83 @@ export const ShopfloorReceiptScreen = () => {
     setSelectedId(null);
     setOpenedKey(null);
     setKeypadFor(null);
+    setSetAside(null);
     setNotice({ kind: again ? 'again' : 'ok', lineIds });
     signal(again || matched.some(isBlank) ? 'warn' : 'confirm');
   };
 
   const openIssueId = useRef<number | null>(null);
   openIssueId.current = issue?.issue.goodsIssueId ?? null;
-  const [checkingCart, setCheckingCart] = useState(false);
+  const [lookingUp, setLookingUp] = useState(false);
+  const findScanned = useFindScannedIssue();
+  const miss = (text: string) => {
+    setNotice({ kind: 'missed', text });
+    signal('reject');
+  };
+  const isArriving = async (lotId: number): Promise<boolean> => {
+    if (!takesTransfers) return false;
+    if (transferWithLot(waitingArrivals, lotId) !== undefined) return true;
+
+    const fresh = await arrivals.refetch({ throwOnError: true });
+    return (
+      transferWithLot(notYetArrived(fresh.data ?? [], queuedArrivals, arrivedIds), lotId) !==
+      undefined
+    );
+  };
+  const switchTo = async (value: string) => {
+    const from = openIssueId.current;
+    if (issue === null || from === null) return;
+
+    setLookingUp(true);
+    try {
+      const next = await findScanned(value);
+      const arrives = next.kind === 'noneForLot' && (await isArriving(next.lotId));
+
+      if (openIssueId.current !== from) return;
+      if (next.kind === 'notFound') {
+        miss(t.issue.notFound(value));
+        return;
+      }
+      if (next.kind === 'cartNotIssued') {
+        miss(t.issue.cartNotIssued(next.cartNo));
+        return;
+      }
+      if (
+        (next.kind === 'noneForLot' && !arrives) ||
+        (next.kind === 'issue' && next.found.issue.goodsIssueId === from)
+      ) {
+        miss(t.issue.noneTitle);
+        return;
+      }
+
+      const done = lines.filter(resolved).length;
+      show(value);
+      if (done > 0) {
+        setSetAside(
+          t.check.setAside(
+            issue.issue.issueRequestNo ?? issue.issue.goodsIssueNo,
+            done,
+            lines.length,
+          ),
+        );
+      }
+    } catch (error) {
+      if (openIssueId.current === from)
+        miss(failureText(error, t.issue.loadFailed) ?? t.issue.loadFailed);
+    } finally {
+      setLookingUp(false);
+    }
+  };
   const scanCart = async (value: string, pickingCartId: number, opened: ScannedIssue['issue']) => {
-    setCheckingCart(true);
+    setLookingUp(true);
     try {
       const cart = await readCart(client, pickingCartId).catch(() => null);
 
       if (openIssueId.current !== opened.goodsIssueId) return;
       if (cart?.goodsIssueNo === opened.goodsIssueNo) confirmLines(lines);
-      else askReplace(value);
+      else await switchTo(value);
     } finally {
-      setCheckingCart(false);
+      setLookingUp(false);
     }
   };
 
@@ -434,7 +472,7 @@ export const ShopfloorReceiptScreen = () => {
       matchedTransfer !== undefined ||
       arriving !== null ||
       sending ||
-      checkingCart ||
+      lookingUp ||
       placing.checking ||
       placing.asked !== null,
     (value) => {
@@ -456,11 +494,12 @@ export const ShopfloorReceiptScreen = () => {
         }
 
         if (placeable && code.kind === 'issueNo') {
+          setNotice((current) => (current?.kind === 'missed' ? null : current));
           void placing.scanPlace(value);
           return;
         }
 
-        askReplace(value);
+        void switchTo(value);
         return;
       }
 
@@ -529,7 +568,6 @@ export const ShopfloorReceiptScreen = () => {
 
   const dropIssue = () => {
     dropWaitingScans();
-    forgetProgress();
     setScanned(null);
     setChosenIssueId(null);
     setLines([]);
@@ -537,10 +575,8 @@ export const ShopfloorReceiptScreen = () => {
     setNotice(null);
     resetPlacing();
   };
-  // 이미 입고된 전표는 받을 수 없어 지울 작업이 없다 — 나갈 때 확인 창을 띄우지 않는다(omf-all-around#500).
-  const unsaved = !rejected && !closed && lines.some(touched);
-  useBackStep(scanned !== null && arriving === null && !unsaved, dropIssue);
-  const unsavedGuard = useUnsavedGuard(unsaved, dropIssue);
+  const unconfirmed = !rejected && !closed && lines.some(touched);
+  useBackStep(scanned !== null && arriving === null, dropIssue);
   useBackStep(cancellingReceipt, () => {
     setCancellingReceipt(false);
   });
@@ -548,10 +584,11 @@ export const ShopfloorReceiptScreen = () => {
   const openedIssueId = issue?.issue.goodsIssueId;
   const workerNo = worker?.workerNo;
   const { places } = placing;
+  const { keep: keepProgress, forget: forgetProgress } = progress;
   useEffect(() => {
-    if (!unsaved || openedIssueId === undefined || workerNo === undefined) return;
+    if (!unconfirmed || openedIssueId === undefined || workerNo === undefined) return;
 
-    progress.current = {
+    keepProgress({
       goodsIssueId: openedIssueId,
       workerNo,
       lines: lines.filter(
@@ -560,10 +597,36 @@ export const ShopfloorReceiptScreen = () => {
       confirmedIds: [...confirmedIds],
       editedIds: [...editedIds],
       places: [...places],
-    };
-    progressIsMine.current = true;
-    void writeProgress(progress.current);
-  }, [unsaved, openedIssueId, workerNo, lines, confirmedIds, editedIds, places]);
+    });
+  }, [unconfirmed, openedIssueId, workerNo, lines, confirmedIds, editedIds, places, keepProgress]);
+
+  const spent = issue !== null && (nothingLeft || cancelled) ? issue.issue.goodsIssueId : null;
+  useEffect(() => {
+    if (spent !== null) forgetProgress(spent);
+  }, [spent, forgetProgress]);
+
+  const undoLine = (goodsIssueLineId: number) => {
+    if (issue === null) return;
+
+    const isOther = (id: number) => id !== goodsIssueLineId;
+    const original = toDraftLines(issue.lines).find(
+      (line) => line.goodsIssueLineId === goodsIssueLineId,
+    );
+    setLines((current) =>
+      current.map((line) =>
+        line.goodsIssueLineId === goodsIssueLineId ? (original ?? line) : line,
+      ),
+    );
+    setConfirmedIds((current) => new Set([...current].filter(isOther)));
+    setEditedIds((current) => new Set([...current].filter(isOther)));
+    placing.dropLots([goodsIssueLineId]);
+    setNotice(null);
+    setSetAside(null);
+    setKeypadFor(null);
+    if (!lines.some((line) => isOther(line.goodsIssueLineId) && touched(line))) {
+      forgetProgress(issue.issue.goodsIssueId);
+    }
+  };
 
   const setReceived = (goodsIssueLineId: number, value: string) => {
     setLines((current) =>
@@ -607,7 +670,6 @@ export const ShopfloorReceiptScreen = () => {
     );
 
   const restart = () => {
-    forgetProgress();
     setShortOpen(false);
     setUnplacedOpen(false);
     resetPlacing();
@@ -670,6 +732,8 @@ export const ShopfloorReceiptScreen = () => {
         placing.takeRefusal(refusal);
         return;
       }
+
+      forgetProgress(issue.issue.goodsIssueId);
 
       if (rejection !== undefined || isRejected(draft.idempotencyKey)) {
         setRejected(true);
@@ -786,7 +850,7 @@ export const ShopfloorReceiptScreen = () => {
     );
   const scannedTextOf = (group: ReceiptGroup): string | null => {
     const scannedLines =
-      notice === null || notice.kind === 'other'
+      notice === null || notice.kind === 'missed'
         ? []
         : group.lines.filter((line) => notice.lineIds.includes(line.goodsIssueLineId));
     if (scannedLines.length === 0) return null;
@@ -815,7 +879,7 @@ export const ShopfloorReceiptScreen = () => {
     const prompt = placeable ? t.place.prompt : t.issue.scanPlaceholder;
     if (saveFailed)
       return { tone: 'error', title: t.saveFailed.title, details: [t.saveFailed.description] };
-    if (notice?.kind === 'other') return { tone: 'error', title: t.check.other };
+    if (notice?.kind === 'missed') return { tone: 'error', title: notice.text };
     const place = placeable
       ? placeStatusOf({
           placing,
@@ -845,6 +909,10 @@ export const ShopfloorReceiptScreen = () => {
       ? { tone: 'warning', title: t.check.again(codeOf(group)) }
       : { tone: 'success', title: t.check.confirmed(codeOf(group)) };
   };
+  const withSetAside = (status: WorkStatus): WorkStatus =>
+    setAside === null || status.tone === 'error'
+      ? status
+      : { ...status, details: [...(status.details ?? []), setAside] };
   const doneCount = groups.filter((group) => group.lines.every(resolved)).length;
   const blankItems = groups.filter((group) => group.lines.some(isBlank)).map(codeOf);
   const lockReason =
@@ -933,10 +1001,21 @@ export const ShopfloorReceiptScreen = () => {
           <td className="shopfloor-receipt__mark">
             {!done ? (
               <span aria-label={t.check.pending} />
-            ) : placeable && hasReceived(line) ? (
-              <PlaceMark place={placing.places.get(line.goodsIssueLineId)} />
             ) : (
-              <Icon name="check" size={20} label={t.check.done} />
+              <button
+                type="button"
+                className="shopfloor-receipt__undo"
+                aria-label={t.check.undo(lotNoOf(line))}
+                onClick={() => {
+                  undoLine(line.goodsIssueLineId);
+                }}
+              >
+                {placeable && hasReceived(line) ? (
+                  <PlaceMark place={placing.places.get(line.goodsIssueLineId)} />
+                ) : (
+                  <Icon name="check" size={20} label={t.check.done} />
+                )}
+              </button>
             )}
           </td>
         </tr>
@@ -1008,7 +1087,7 @@ export const ShopfloorReceiptScreen = () => {
         field={scanField}
         label={required(t.issue.scanLabel)}
         prompt={placeable && !closed ? t.place.prompt : t.issue.scanPlaceholder}
-        checking={findingScan ? t.issue.loading : null}
+        checking={findingScan || lookingUp ? t.issue.loading : null}
       />
 
       <WorkResult result={workResult} />
@@ -1019,6 +1098,12 @@ export const ShopfloorReceiptScreen = () => {
         <WaitingIssueList
           warehouseId={terminalWarehouseId}
           isQueued={(goodsIssueId) => queuedReceiptsFor(pendingOf(RECEIPT_LABEL), goodsIssueId) > 0}
+          confirmedOf={(goodsIssueId) => {
+            const mine = progress.saved.find(
+              (each) => each.goodsIssueId === goodsIssueId && each.workerNo === workerNo,
+            );
+            return mine === undefined ? 0 : confirmedCountOf(mine);
+          }}
           arrivals={takesTransfers ? arrivals : null}
           transfers={takesTransfers ? waitingArrivals : []}
           warehouseCodeOf={(warehouseId) => warehouseFacts(warehouseId)?.code}
@@ -1133,7 +1218,7 @@ export const ShopfloorReceiptScreen = () => {
           {focus === null ? null : (
             <WorkCard
               label={t.check.legend}
-              status={cardStatus(focus)}
+              status={withSetAside(cardStatus(focus))}
               item={{
                 code: codeOf(focus),
                 name: itemLabels.get(focus.itemId)?.itemName ?? '',
@@ -1152,7 +1237,10 @@ export const ShopfloorReceiptScreen = () => {
             aria-label={issue?.issue.goodsIssueNo ?? t.lines.legend}
           >
             <h2 className="shopfloor-receipt__check-title">
-              <span>{remainder ? t.check.titleRemaining : t.check.title}</span>
+              <span>
+                {remainder ? t.check.titleRemaining : t.check.title}
+                {issue?.issue.issueRequestNo ? <small>{issue.issue.issueRequestNo}</small> : null}
+              </span>
               <span>{t.check.progress(doneCount, groups.length)}</span>
             </h2>
             <div className="list-box">
@@ -1328,26 +1416,6 @@ export const ShopfloorReceiptScreen = () => {
           </>
         )}
       </ConfirmDialog>
-
-      <ConfirmDialog
-        open={replaceWith !== null}
-        title={t.check.other}
-        cancelLabel={t.replace.keep}
-        proceedLabel={t.replace.proceed}
-        onCancel={() => {
-          setReplaceWith(null);
-          setNotice({ kind: 'other', lineIds: [] });
-        }}
-        onProceed={() => {
-          const next = replaceWith;
-          setReplaceWith(null);
-          forgetProgress();
-          if (next !== null) open(next);
-        }}
-      >
-        {t.replace.body}
-      </ConfirmDialog>
-      {unsavedGuard}
 
       {linePad === null ? null : (
         <DockedNumberPad
