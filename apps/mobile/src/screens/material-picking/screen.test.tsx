@@ -1305,7 +1305,10 @@ describe('자재 출고·피킹 화면', () => {
   });
 
   it('다 나간 요청에는 모두 피킹했다는 안내를 겹쳐 보이지 않는다', async () => {
-    mount({ order: order({ statusCode: 'POSTED' }), lines: [line({ pickedQty: 120 })] });
+    mount({
+      order: order({ statusCode: 'POSTED' }),
+      lines: [line({ plannedQty: 120, pickedQty: 120 })],
+    });
     await chooseOrder(userEvent.setup());
 
     expect(await screen.findByText(t.orders.closed)).toBeInTheDocument();
