@@ -1,4 +1,5 @@
 import { messages } from '@omf-mes/i18n';
+import type { ReactNode } from 'react';
 
 import { FitName } from '../../patterns/fit-name';
 import { formatPackQty } from '../../patterns/package-qty';
@@ -9,15 +10,16 @@ const t = messages.materialPicking;
 
 export type ScanResult =
   | { tone: 'success'; key: string; lotNo: string | null }
-  | { tone: 'warning' | 'error'; title: string; lotNo: string | null };
+  | { tone: 'warning' | 'error'; title: string; lotNo: string | null; pickItemCode?: string };
 
 interface ScanCardProps {
   result: ScanResult | null;
   row: IssueRow | null;
   uomOf: (uomId: number) => string;
+  children?: ReactNode;
 }
 
-export const ScanCard = ({ result, row, uomOf }: ScanCardProps) => {
+export const ScanCard = ({ result, row, uomOf, children }: ScanCardProps) => {
   if (result === null || (result.tone === 'success' && row === null)) return null;
 
   const scanned = result.tone === 'success' ? row : null;
@@ -44,6 +46,7 @@ export const ScanCard = ({ result, row, uomOf }: ScanCardProps) => {
         )
       }
     >
+      {children == null ? null : <div className="pick-card__entry">{children}</div>}
       {scanned === null && result.lotNo === null ? null : (
         <div className="pick-card__entry">
           {scanned === null ? null : (

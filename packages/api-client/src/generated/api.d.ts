@@ -22676,7 +22676,7 @@ export interface paths {
     put?: never;
     /**
      * 덜 찬 대차 마감
-     * @description 재고가 모자라 덜 찬 대차를 더 싣지 않기로 한다(PDA 「이대로 대차 마감」). 마감하면 라벨이 인쇄 목록에 나오고, 뒤에 집는 자재는 새 대차에 실린다. 이미 마감했거나 가득 찬 대차에 다시 불러도 그대로 성공한다. 근거: 사용자 승인 2026-12-31(대차 라벨을 출고 전에 인쇄)
+     * @description 재고가 모자라 덜 찬 대차를 더 싣지 않기로 한다(PDA 「이대로 대차 마감」). 마감하면 라벨이 인쇄 목록에 나온다. 뒤에 더 집으면 마감이 풀리고 이 대차부터 이어 싣는다(근거: 사용자 승인 2027-01-01(대차 이어 채우기)). 마감할 때 같은 요청 줄의 덜 찬 대차를 한 대로 모으고 남은 덜 찬 대차를 모두 마감한다 — 7 · 6 이면 13 한 대, 17 · 6 이면 18 · 5 다. 이 대차에 실은 것이 모두 옮겨 갔으면 옮겨 간 대차를 준다. 번호가 바뀐 대차는 changedCarts 에 있다(근거: 사용자 승인 2027-01-01(마감할 때 모으기)). 이미 마감했거나 가득 찬 대차에 다시 불러도 그대로 성공한다. 근거: 사용자 승인 2026-12-31(대차 라벨을 출고 전에 인쇄)
      */
     post: {
       parameters: {
@@ -22695,7 +22695,11 @@ export interface paths {
         };
         cookie?: never;
       };
-      requestBody?: never;
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PickingCartClose'];
+        };
+      };
       responses: {
         /** @description 마감한 대차 */
         200: {
@@ -22703,7 +22707,10 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['PickingCart'];
+            'application/json': components['schemas']['PickingCart'] & {
+              /** @description 모으느라 번호가 바뀐 대차 — 뜻은 :pick-item 응답의 changedCarts 와 같다. 없으면 빈 배열 */
+              changedCarts?: components['schemas']['ChangedCart'][];
+            };
           };
         };
         /** @description 로그인이 필요하다 — 단말 토큰 · 사번 또는 세션 */
@@ -66309,11 +66316,11 @@ export interface components {
        */
       statusCode: 'READY' | 'ISSUED' | 'VOIDED';
       /**
-       * @description 못 쓰게 된 이유 — UNPICKED 라벨을 찍은 뒤 자재를 뺐다(남은 자재는 새 대차에 있다) · REQUEST_CLOSED 출고 요청이 닫혔다
+       * @description 못 쓰게 된 이유 — UNPICKED 라벨을 찍은 뒤 자재를 뺐다(남은 자재는 새 대차에 있다) · REQUEST_CLOSED 출고 요청이 닫혔다 · RELOADED 라벨을 찍은 뒤 이어 실어 새 번호로 옮겼다(근거: 사용자 승인 2027-01-01(대차 이어 채우기))
        * @enum {string|null}
        */
-      voidReasonCode: 'UNPICKED' | 'REQUEST_CLOSED' | null;
-      /** @description 덜 찬 채로 마감했다 */
+      voidReasonCode: 'UNPICKED' | 'REQUEST_CLOSED' | 'RELOADED' | null;
+      /** @description 덜 찬 채로 마감했다. 이어 실으면 false 로 돌아간다 */
       closed: boolean;
       /** @description 라벨을 찍을 수 있다 — 가득 찼거나, 그 품목을 요청 수량만큼 다 집었거나, 마감했거나, 이미 한 번 찍었다 */
       printable: boolean;
@@ -66386,6 +66393,25 @@ export interface components {
       } | null;
       /** @description 이 대차의 자재를 쓸 W/O */
       demandWorkOrders: components['schemas']['DemandWorkOrder'][];
+    };
+    /** @description 마감하며 대차를 모을 때 LOT 을 합치고 나눈 기록에 남는다 */
+    PickingCartClose: {
+      /** Format: date */
+      businessDate: string;
+      /** Format: date-time */
+      occurredAt: string;
+    };
+    /** @description 번호가 바뀐 대차 — 옛 라벨을 떼고 새 라벨을 붙인다 */
+    ChangedCart: {
+      /** @example 2 */
+      oldCartNo: number;
+      /** @example 4 */
+      newCartNo: number;
+      /**
+       * @description 새 대차에 실린 수량 합
+       * @example 18
+       */
+      qty: number;
     };
     PickingCartIssue: {
       /**
@@ -66766,6 +66792,8 @@ export interface components {
       demandWorkOrders?: components['schemas']['DemandWorkOrder'][];
     };
     PickingOrderDetailResponse: {
+      /** @description :pick-item 응답에만 있다 — 이번에 실은 것이 바뀌어 번호가 바뀐 대차. 라벨을 찍은 대차에 이어 실으면 그 라벨은 못 쓰게 되고(voidReasonCode=RELOADED) 실은 것은 새 번호의 대차로 옮겨진다 — 옛 라벨을 떼고 새 라벨을 붙인다. qty 가 0 이면 실은 것이 모두 앞 대차로 옮겨 가 붙일 라벨이 없다. 없으면 빈 배열. 근거: 사용자 승인 2027-01-01(대차 이어 채우기) */
+      changedCarts?: components['schemas']['ChangedCart'][];
       pickingOrder: components['schemas']['PickingOrder'];
       lines: components['schemas']['PickingLine'][];
       /** @description 통째 지시서(pickingOrder.wholeLot)만 싣는다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */

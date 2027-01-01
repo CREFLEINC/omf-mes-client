@@ -2,7 +2,7 @@ import { AlertBanner, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
@@ -35,7 +35,7 @@ import {
   toCartIssueDraft,
   type Bag,
 } from './bags';
-import { cartKeyOf, issueCartsOf, type IssueCart } from './cart';
+import { cartKeyOf, isPartlyLoaded, issueCartsOf, type IssueCart } from './cart';
 import { IssueCancelPanel } from './issue-cancel-panel';
 import { issueErrorsOf, reasonsOf } from './issue-errors';
 import { issueRowsOf } from './issue-rows';
@@ -255,12 +255,28 @@ export const MaterialIssueScreen = () => {
     showScan({ tone: 'error', title, lotNo });
   };
 
+  const needsMoreLoad = (cart: IssueCart): boolean => {
+    const load = cart.bags[0]?.lot.cart;
+    const item = detail.data?.items.find((each) => each.itemId === cart.line.itemId);
+
+    return load != null && isPartlyLoaded(load) && !load.closed && (item?.remainingQty ?? 0) > 0;
+  };
+
   const scanCart = async (pickingCartId: number) => {
     const cart = carts.find((each) => each.id === pickingCartId);
 
     if (cart !== undefined) {
       if (chosenCarts.includes(cart)) {
         showScan({ tone: 'warning', title: t.cart.again, lotNo: null });
+        return;
+      }
+      if (needsMoreLoad(cart)) {
+        showScan({
+          tone: 'error',
+          title: t.cart.partlyLoaded,
+          lotNo: null,
+          pickItemCode: cart.line.itemCode ?? '',
+        });
         return;
       }
       setScannedBags((prev) => new Set([...prev, cartKeyOf(cart.id)]));
@@ -834,7 +850,17 @@ export const MaterialIssueScreen = () => {
   return (
     <div className="picking-out picking-out--issue with-bottom-action-bar">
       {scanHead}
-      <ScanCard result={scanResult} row={scannedRow} uomOf={uomOf} />
+      <ScanCard result={scanResult} row={scannedRow} uomOf={uomOf}>
+        {scanResult?.tone !== 'error' || scanResult.pickItemCode === undefined ? null : (
+          <Link
+            to="/material-picking"
+            state={{ pickingOrderId: orderId, itemCodes: [scanResult.pickItemCode] }}
+            className="screen-notice__action"
+          >
+            {t.cart.toPicking}
+          </Link>
+        )}
+      </ScanCard>
       {order !== null && !isOpenOrder(order) ? (
         <AlertBanner variant="error" title={t.orders.closed} />
       ) : null}

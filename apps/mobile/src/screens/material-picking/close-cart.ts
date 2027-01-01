@@ -1,43 +1,43 @@
 import { useMutation } from '@tanstack/react-query';
-import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { createIdempotencyKey } from '../../patterns/outbox';
-import type { PickingCart } from '../../patterns/picking-cart';
-import { runRequest, toApiError } from '../../patterns/request';
+import { useHeldRequest } from '../../patterns/idempotency';
+import { runRequest } from '../../patterns/request';
+import type { PickedLotCart } from './cart';
+import { businessDateOf } from './picking';
 
 export const useCloseCart = () => {
   const { client } = useApiClient();
-  const attempt = useRef<{ pickingCartId: number; key: string } | null>(null);
+  const attempt = useHeldRequest();
 
   return useMutation({
     mutationFn: ({
-      pickingCartId,
+      cart: { pickingCartId, qty },
       workerNo,
     }: {
-      pickingCartId: number;
+      cart: PickedLotCart;
       workerNo: string;
-    }): Promise<PickingCart> => {
-      const key =
-        attempt.current?.pickingCartId === pickingCartId
-          ? attempt.current.key
-          : createIdempotencyKey();
-      attempt.current = { pickingCartId, key };
+    }) => {
+      const { idempotencyKey, body } = attempt.take(
+        `${String(pickingCartId)}:${String(qty)}`,
+        () => {
+          const now = new Date();
+
+          return { businessDate: businessDateOf(now), occurredAt: now.toISOString() };
+        },
+      );
 
       return runRequest(() =>
         client.POST('/logistics/picking-carts/{pickingCartId}:close', {
           params: {
             path: { pickingCartId },
-            header: { 'Idempotency-Key': key, 'X-Worker-No': workerNo },
+            header: { 'Idempotency-Key': idempotencyKey, 'X-Worker-No': workerNo },
           },
+          body,
         }),
       );
     },
-    onSuccess: () => {
-      attempt.current = null;
-    },
-    onError: (cause) => {
-      if (toApiError(cause).kind !== 'network') attempt.current = null;
-    },
+    onSuccess: attempt.drop,
+    onError: attempt.dropIfRefused,
   });
 };

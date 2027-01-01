@@ -7,6 +7,7 @@ import type { ItemRow } from './item-rows';
 import { matchesScannedItem, type PickTarget, type PickingLine } from './picking';
 
 export type PickedLotCart = components['schemas']['PickedLotCart'];
+export type ChangedCart = components['schemas']['ChangedCart'];
 
 export interface CartLoad {
   key: string;
@@ -39,19 +40,36 @@ const cartsOnLines = (lines: readonly PickingLine[]): PickedLotCart[] => [
   ).values(),
 ];
 
+const issuedCartIdsOf = (lines: readonly PickingLine[]): ReadonlySet<number> =>
+  new Set(
+    lines
+      .flatMap((line) => line.pickedLots ?? [])
+      .flatMap(({ cart, issuedQty }) =>
+        cart == null || issuedQty <= 0 ? [] : [cart.pickingCartId],
+      ),
+  );
+
+export const isPartlyLoaded = (cart: PickedLotCart): boolean => cart.qty < cart.cartLoadQty;
+
 export const cartLoadsOf = (rows: readonly ItemRow[], lines: readonly PickingLine[]): CartLoad[] =>
   rows.flatMap((row) => {
     const size = cartSizeOf(row.target);
     if (size === null) return [];
 
-    const carts = cartsOnLines(lines.filter((line) => matchesScannedItem(row.target, line)));
-    const open = carts.find((cart) => !cart.printable) ?? null;
+    const itemLines = lines.filter((line) => matchesScannedItem(row.target, line));
+    const carts = cartsOnLines(itemLines);
+    const issued = issuedCartIdsOf(itemLines);
+    const partly = carts
+      .filter((cart) => !issued.has(cart.pickingCartId) && isPartlyLoaded(cart))
+      .sort((left, right) => Number(left.closed) - Number(right.closed) || right.qty - left.qty);
+    const [open = null, ...others] = partly;
     const waiting = row.lines.reduce((left, line) => left - line.pickedQty, row.picked);
     const onOpenCarts = tidy((open?.qty ?? 0) + waiting);
     const filledByWaiting = Math.floor(tidy(onOpenCarts / size));
     const loaded = tidy(onOpenCarts - filledByWaiting * size);
     const capacity = Math.min(size, tidy(loaded + row.remaining));
-    const filled = carts.length - (open === null ? 0 : 1) + filledByWaiting;
+    const filled = carts.length - partly.length + filledByWaiting;
+    const left = others.reduce((sum, cart) => sum + cart.qty, loaded + row.remaining);
 
     return [
       {
@@ -65,7 +83,7 @@ export const cartLoadsOf = (rows: readonly ItemRow[], lines: readonly PickingLin
           row.remaining > 0
             ? {
                 number: filled + 1,
-                total: filled + cartCountOf(tidy(loaded + row.remaining), size),
+                total: filled + cartCountOf(tidy(left), size),
               }
             : null,
         remaining: row.remaining,
@@ -77,7 +95,7 @@ export const cartLoadsOf = (rows: readonly ItemRow[], lines: readonly PickingLin
   });
 
 export const isOutOfStock = (cart: CartLoad): boolean =>
-  cart.open !== null && cart.remaining > 0 && cart.pickable <= 0;
+  cart.open !== null && !cart.open.closed && cart.remaining > 0 && cart.pickable <= 0;
 
 export const cartsFilledBy = (cart: CartLoad, qty: number): number => {
   if (qty < cart.room) return 0;
@@ -88,6 +106,25 @@ export const cartsFilledBy = (cart: CartLoad, qty: number): number => {
 
 export const cartPartsOf = (cart: Pick<CartLoad, 'room'>, qty: number): number[] =>
   cart.room > 0 && qty > cart.room ? [cart.room, tidy(qty - cart.room)] : [qty];
+
+export const printableCartNosOf = (lines: readonly PickingLine[]): number[] =>
+  cartsOnLines(lines).flatMap((cart) => (cart.printable ? [cart.cartNo] : []));
+
+export const relabelOf = (
+  waiting: readonly number[],
+  changed: readonly ChangedCart[],
+  printable: readonly number[],
+): { waiting: number[]; due: boolean } => {
+  const cartNos = [
+    ...waiting,
+    ...changed.flatMap(({ newCartNo, qty }) => (qty > 0 ? [newCartNo] : [])),
+  ];
+
+  return {
+    waiting: cartNos.filter((cartNo) => !printable.includes(cartNo)),
+    due: cartNos.some((cartNo) => printable.includes(cartNo)),
+  };
+};
 
 export interface IssueCart {
   id: number;

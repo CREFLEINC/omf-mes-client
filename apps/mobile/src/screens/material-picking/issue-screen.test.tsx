@@ -96,6 +96,7 @@ interface Options {
   issueErrors?: unknown[];
   cart?: { statusCode: string; pickingOrderId: number };
   takenCartId?: number;
+  items?: { itemId: number; remainingQty: number }[];
   queuedPick?: boolean;
 }
 
@@ -165,6 +166,7 @@ const mount = (options: Options = {}) => {
       return jsonResponse({
         pickingOrder: { ...orderOf(id, id === 7 ? 'WH21' : 'WH22', 0), statusCode: server.status },
         lines: server.lines,
+        items: options.items,
       });
     }
     if (pathname.endsWith(':pick')) throw new TypeError('Failed to fetch');
@@ -903,6 +905,32 @@ describe('대차 출고', () => {
 
     await waitFor(async () => expect(await cartRow(2)).toHaveAttribute('data-done', 'true'));
     expect(await cartRow(1)).toHaveAttribute('data-done', 'false');
+  });
+
+  const partlyLoaded = (closed: boolean, remainingQty: number) => ({
+    lines: [line([bag(1, { cart: { ...cartOf(501, 1), qty: 25, closed } })], { cartLoadQty: 50 })],
+    items: [{ itemId: 31, remainingQty }],
+  });
+
+  it('덜 찼고 마감하지 않은 대차는 스캔해도 출고할 수 없다', async () => {
+    mount(partlyLoaded(false, 25));
+    await open();
+    scanLikeDevice(cartLabel(501));
+
+    expect(await screen.findByRole('link', { name: t.cart.toPicking })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.bags.issueNone })).toBeDisabled();
+  });
+
+  it.each([
+    ['마감한', true, 25],
+    ['요청을 다 피킹한', false, 0],
+  ])('덜 찼어도 %s 대차는 출고한다', async (_, closed, remainingQty) => {
+    const { cartIssues } = mount(partlyLoaded(closed, remainingQty));
+    await open();
+    await scanCarts(1);
+    await issueCarts(t.cart.count(1));
+
+    await waitFor(() => expect(cartIssues).toHaveLength(1));
   });
 
   it('대차에 담은 자재의 라벨을 스캔하면 대차 라벨을 스캔하라고 알린다', async () => {

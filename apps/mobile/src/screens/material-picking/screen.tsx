@@ -66,7 +66,10 @@ import {
   cartSizeOf,
   cartsFilledBy,
   isOutOfStock,
+  printableCartNosOf,
+  relabelOf,
   type CartLoad,
+  type ChangedCart,
 } from './cart';
 import { useCloseCart } from './close-cart';
 import { useMyPickedItems } from './scanned-bags';
@@ -216,6 +219,7 @@ export const MaterialPickingScreen = () => {
   const [closingKey, setClosingKey] = useState<string | null>(null);
   const [closeError, setCloseError] = useState<string | null>(null);
   const closeCart = useCloseCart();
+  const newLabels = useRef<number[]>([]);
   const [shortageKey, setShortageKey] = useState<string | null>(null);
   const [shortage, setShortage] = useState<{
     target: ShortageTarget;
@@ -251,6 +255,7 @@ export const MaterialPickingScreen = () => {
     setRejectedItem(null);
     setPickSaveFailed(null);
     setLastPlace(null);
+    newLabels.current = [];
   };
   useEffect(clearOrderWork, [orderId]);
 
@@ -456,7 +461,21 @@ export const MaterialPickingScreen = () => {
     cart === null && foundLot !== null && isBagAlreadyPicked(foundLot.lotNo, sessionBags);
   const sendQty = pickQtyText(qty, byPackage ? PACKAGE_UNIT : BASE_UNIT, packageUnit);
 
-  const applyPickResponse = useApplyPickResponse(orderId);
+  const takeRelabel = (printable: readonly number[], changed: readonly ChangedCart[] = []) => {
+    const { waiting, due } = relabelOf(newLabels.current, changed, printable);
+    newLabels.current = waiting;
+
+    return due;
+  };
+  const takeRelabelOfPicked = (): boolean =>
+    takeRelabel(
+      printableCartNosOf(
+        queryClient.getQueryData<typeof detail.data>(pickingKeys.order(orderId))?.lines ?? [],
+      ),
+    );
+  const applyPickResponse = useApplyPickResponse(orderId, ({ changedCarts }) => {
+    takeRelabel([], changedCarts);
+  });
   const queuedKeys = [
     ...pendingOf(t.record.picked).filter((entry) => isOfOrder(entry, orderId ?? -1)),
     ...pendingOf(t.record.issued).filter((entry) => isOfOrder(entry, orderId ?? -1)),
@@ -883,16 +902,23 @@ export const MaterialPickingScreen = () => {
 
     try {
       const closed = await closeCart.mutateAsync({
-        pickingCartId: closing.open.pickingCartId,
+        cart: closing.open,
         workerNo: worker.workerNo,
       });
       setClosingKey(null);
       setLineId(null);
-      workResult.show({
-        tone: 'done',
-        title: t.cart.closed(closed.cartNo, `${formatPackQty(closed.qty)} ${closed.uomCode}`),
-        body: t.cart.printLabel,
-      });
+      const { changedCarts = [], labelIssue } = closed;
+      const relabel = takeRelabel(
+        [closed.cartNo, ...changedCarts.map(({ newCartNo }) => newCartNo)],
+        changedCarts,
+      );
+      const unlabelled = labelIssue === null || labelIssue.lastPrintOutcomeCode === 'FAILED';
+      const title = t.cart.closed(closed.cartNo, `${formatPackQty(closed.qty)} ${closed.uomCode}`);
+      workResult.show(
+        relabel
+          ? { tone: 'todo', title: `${title}\n${t.cart.relabel}` }
+          : { tone: 'done', title, body: unlabelled ? t.cart.printLabel : null },
+      );
       await queryClient.invalidateQueries({ queryKey: pickingKeys.order(orderId) });
       scanField.focus({ preventScroll: true });
     } catch (cause) {
@@ -946,8 +972,13 @@ export const MaterialPickingScreen = () => {
     scanField.focus({ preventScroll: true });
   };
 
-  const cartLoadText = ({ target, loaded, capacity }: CartLoad): string =>
-    t.cart.load(formatPackQty(loaded), formatPackQty(capacity), uomTextOf(target));
+  const cartLoadText = ({ target, loaded, capacity, open }: CartLoad): string => {
+    const load = [formatPackQty(loaded), formatPackQty(capacity), uomTextOf(target)] as const;
+
+    return open !== null && (open.closed || open.labelPrinted)
+      ? t.cart.resume(open.cartNo, ...load)
+      : t.cart.load(...load);
+  };
 
   const cartText = (load: CartLoad): string => {
     const [now = 0, rest = 0] = cartPartsOf(load, Number(sendQty));
@@ -992,7 +1023,12 @@ export const MaterialPickingScreen = () => {
     if (work.kind === 'pick') {
       const shown = workResult.notice?.tone === 'waiting';
       if (!refused) {
-        if (shown) workResult.show({ tone: 'done', title: work.sent });
+        if (shown)
+          workResult.show(
+            takeRelabelOfPicked()
+              ? { tone: 'todo', title: `${work.sent}\n${t.cart.relabel}` }
+              : { tone: 'done', title: work.sent },
+          );
         return;
       }
       if (shown) workResult.clear();
@@ -1219,6 +1255,7 @@ export const MaterialPickingScreen = () => {
       const mine = (each: { idempotencyKey: string }) =>
         each.idempotencyKey === draft.idempotencyKey;
 
+      for (const response of result?.responses.values() ?? []) applyPickResponse(response);
       if (!applyPickResponse(result?.responses.get(draft.idempotencyKey)))
         await queryClient.invalidateQueries({ queryKey: pickingKeys.order(orderId) });
 
@@ -1245,12 +1282,13 @@ export const MaterialPickingScreen = () => {
         { lotNo: bagLotNo, itemId: line.itemId, qtyText: baseText },
       ]);
 
+      const relabel = !queuedPick && takeRelabelOfPicked();
       workResult.show({
-        tone: queuedPick ? 'waiting' : 'done',
+        tone: queuedPick ? 'waiting' : relabel ? 'todo' : 'done',
         title: [
           `${line.itemCode ?? ''} ${pickedQty}`,
           queuedPick ? t.pickDone.queued : t.pickDone.sent,
-          ...cartFilledText(Number(sendQty)),
+          ...(relabel ? [t.cart.relabel] : cartFilledText(Number(sendQty))),
         ].join('\n'),
       });
       if (queuedPick) {
