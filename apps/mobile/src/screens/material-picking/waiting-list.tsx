@@ -18,7 +18,6 @@ const t = messages.materialPicking;
 interface WaitingListProps {
   orders: UseQueryResult<PickingOrder[]>;
   only: ReadonlySet<number> | null;
-  scannedOf: (pickingOrderId: number) => number;
   scanPostEntry: ReactNode;
   onChoose: (pickingOrderId: number) => void;
   onCancelIssue: () => void;
@@ -28,7 +27,6 @@ interface WaitingListProps {
 export const WaitingList = ({
   orders,
   only,
-  scannedOf,
   scanPostEntry,
   onChoose,
   onCancelIssue,
@@ -92,13 +90,7 @@ export const WaitingList = ({
         <OrderTable
           orders={shown}
           loading={loading}
-          toLabel={t.issueScreen.to}
-          progressOf={(order) => {
-            const total = order.waitingLotCount;
-            if (total === 0) return null;
-            const done = Math.min(scannedOf(order.pickingOrderId), total);
-            return { done, total, label: t.issueScreen.scanned(done, total) };
-          }}
+          doneCountOf={(order) => order.issuedItemCount}
           nameOf={(order) =>
             t.issueScreen.open(destinationOf(order, t.orders.toWorkOrder), order.pickingOrderNo)
           }

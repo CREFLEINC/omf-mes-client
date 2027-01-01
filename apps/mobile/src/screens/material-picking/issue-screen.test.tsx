@@ -134,7 +134,12 @@ const mount = (options: Options = {}) => {
   });
   const openCount = () =>
     server.lines.flatMap((each) => each.pickedLots).filter((lot) => lot.qty > lot.issuedQty).length;
-  const orders = () => [orderOf(7, 'WH21', openCount()), orderOf(8, 'WH22', 2)];
+  const issuedItemCount = () =>
+    server.lines.filter((each) => each.pickedLots.every((lot) => lot.qty <= lot.issuedQty)).length;
+  const orders = () => [
+    { ...orderOf(7, 'WH21', openCount()), issuedItemCount: issuedItemCount() },
+    orderOf(8, 'WH22', 2),
+  ];
 
   const respond = async (req: Request): Promise<Response> => {
     const { pathname, searchParams } = new URL(req.url);
@@ -271,10 +276,10 @@ beforeEach(() => {
 });
 
 describe('자재 출고 목록', () => {
-  it('출고를 기다리는 요청만 묻고 도착지와 남은 개수를 보인다', async () => {
+  it('출고를 기다리는 요청만 묻고 도착지를 보인다', async () => {
     const { lists } = mount();
 
-    expect(await orderRow(/WH21/)).toHaveTextContent('0/3');
+    expect(await orderRow(/WH21/)).toBeInTheDocument();
     expect(screen.getByRole('rowheader')).toHaveTextContent('12-31');
     expect(screen.getByRole('heading')).toHaveTextContent(`${t.issueScreen.waitingLegend}2`);
     expect(Object.fromEntries(lists[0]!)).toMatchObject({
@@ -383,6 +388,28 @@ describe('출고 화면 목록', () => {
     expect(screen.getByText(t.issueScreen.noneScanned)).toBeInTheDocument();
   });
 
+  it('진척 막대는 요청 품목 수를 그대로 두고 다 출고한 품목만큼 찬다', async () => {
+    mount({ lines: two() });
+    expect(await orderRow(/WH21/)).toHaveTextContent('0/12');
+
+    scanLikeDevice(label(1));
+    await issueButton(1);
+    act(() => {
+      runBackStep();
+    });
+    expect(await orderRow(/WH21/)).toHaveTextContent('0/12');
+
+    await userEvent.click(await row(/WH21/));
+    await issueNow(1);
+    expect(await screen.findByRole('img', { name: t.orders.pickedOf(1, 12) })).toBeInTheDocument();
+  });
+
+  it('다 출고한 품목 수를 주지 않는 서버에서는 진척 막대를 보이지 않는다', async () => {
+    mount();
+    expect(within((await orderRow(/WH22/))!).queryByRole('img')).toBeNull();
+    expect(within((await orderRow(/WH21/))!).getByRole('img')).toBeInTheDocument();
+  });
+
   it('출고 대기 목록을 도착지로 찾는다', async () => {
     mount();
     await row(/WH21/);
@@ -395,7 +422,7 @@ describe('출고 화면 목록', () => {
 });
 
 describe('스캔한 소포장 출고', () => {
-  it('스캔한 것만 출고하고 목록으로 돌아가 남은 개수를 보인다', async () => {
+  it('스캔한 것만 출고하고 목록으로 돌아간다', async () => {
     const { issues } = mount();
     await row(/WH21/);
     scanLikeDevice(label(1));
@@ -404,7 +431,7 @@ describe('스캔한 소포장 출고', () => {
     await issueNow(2);
 
     expect(await screen.findByRole('status')).toHaveTextContent('WH21 소포장 2개 출고했습니다');
-    await waitFor(async () => expect(await orderRow(/WH21/)).toHaveTextContent('0/1'));
+    expect(await orderRow(/WH21/)).toHaveTextContent('0/12');
     expect(issues).toHaveLength(1);
     expect(issues[0]!.headers.get('X-Worker-No')).toBe(WORKER_NO);
     expect(await issues[0]!.clone().json()).toMatchObject({
@@ -462,8 +489,6 @@ describe('스캔한 소포장 출고', () => {
     act(() => {
       runBackStep();
     });
-    expect(await orderRow(/WH21/)).toHaveTextContent('1/3');
-    expect(screen.getByRole('img', { name: t.issueScreen.scanned(1, 3) })).toBeInTheDocument();
     await userEvent.click(await row(/WH21/));
 
     expect(await issueButton(1)).toBeInTheDocument();
@@ -543,7 +568,7 @@ describe('스캔한 소포장 출고', () => {
     expect(await screen.findByText(t.rejected.title)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: t.rejected.action })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: t.issueScreen.toList }));
-    expect(await orderRow(/WH21/)).toHaveTextContent('0/3');
+    expect(await orderRow(/WH21/)).toBeInTheDocument();
   });
 
   it('거부 사유는 서버의 줄 번호 대신 품목과 LOT으로 보인다', async () => {

@@ -97,16 +97,7 @@ export interface IssueCart {
   bags: Bag[];
 }
 
-const CART_KEY = 'cart:';
-
-export const cartKeyOf = (pickingCartId: number): string => `${CART_KEY}${String(pickingCartId)}`;
-
-export const isCartKey = (key: string): boolean => key.startsWith(CART_KEY);
-
-export const keysOfCart = (cart: IssueCart): string[] => [
-  cartKeyOf(cart.id),
-  ...cart.bags.map((bag) => bag.key),
-];
+export const cartKeyOf = (pickingCartId: number): string => `cart:${String(pickingCartId)}`;
 
 export const issueCartsOf = (bags: readonly Bag[]): IssueCart[] => {
   const carts = new Map<number, IssueCart>();

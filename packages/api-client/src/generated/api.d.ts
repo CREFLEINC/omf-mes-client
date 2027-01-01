@@ -66425,6 +66425,11 @@ export interface components {
        */
       pickedItemCount?: number;
       /**
+       * @description 다 출고한 품목 수 — 이 지시서가 맡은 양을 모두 출고한 품목. itemCount · pickedItemCount 와 같은 기준이다. 일부만 출고한 품목은 세지 않는다. 출하 피킹은 0.
+       * @example 1
+       */
+      issuedItemCount?: number;
+      /**
        * @description 집은 LOT 수 — 집은 양이 있는 줄의 LOT 수(0 이면 「피킹 0건」). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
        * @example 0
        */
