@@ -260,7 +260,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     with: (carts: string, bags: string) => `${carts}, ${bags}`,
     printLabel: 'Hãy in nhãn xe đẩy tại POP',
     relabel: 'Hãy in nhãn mới tại POP\nvà dán lên xe đẩy',
-    partlyLoaded: 'Xe đẩy chưa đầy. Hãy xếp thêm hoặc chốt xe.',
+    partlyLoaded: 'Xe chưa đầy. Xếp thêm hoặc chốt xe.',
     toPicking: 'Đến màn hình lấy hàng vật tư',
   },
   outOfSequence: 'Còn LOT có thứ tự xuất trước sớm hơn. Vẫn lấy hàng được.',
