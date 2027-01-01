@@ -2,7 +2,7 @@ import { skipToken, useQuery, useQueryClient, type QueryKey } from '@tanstack/re
 
 import { pickingKeys } from './queries';
 
-type KeysByOrder = ReadonlyMap<number, ReadonlySet<string>>;
+export type KeysByOrder = ReadonlyMap<number, ReadonlySet<string>>;
 
 const NO_ORDERS: KeysByOrder = new Map();
 const NO_KEYS: ReadonlySet<string> = new Set();

@@ -66693,6 +66693,16 @@ export interface components {
        */
       waitingLotCount: number;
       /**
+       * @description 출고하려면 스캔해야 하는 라벨 수 — 상세 lines[].pickedLots 가운데 qty 가 issuedQty 보다 큰 것에서, cart 가 null 인 줄의 수 + 서로 다른 cart.pickingCartId 수. 끝나거나 취소된 지시서는 0.
+       * @example 79
+       */
+      waitingLabelCount?: number;
+      /**
+       * @description 위 라벨 가운데 PDA 들이 지금 스캔해 둔 수 — 모든 단말의 것을 합치고 같은 라벨은 한 번만 센다. 마지막 저장 뒤 10분이 지난 것은 세지 않는다. 끝나거나 취소된 지시서는 0.
+       * @example 1
+       */
+      scannedLabelCount?: number;
+      /**
        * @description 집을 재고 있음 — 열린 통째 지시서만 거짓일 수 있다: 집은 줄이 없고, 이 지시서가 맡은 남은 양이 있는 품목 가운데 이 생산 창고에 집을 수 있는 LOT 이 하나도 없다. 그 밖 지시서는 참.
        * @example true
        */

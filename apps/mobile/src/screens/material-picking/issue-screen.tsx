@@ -66,7 +66,13 @@ import { ReturnedNotice } from './returned-notice';
 import { ScanCard, type ScanResult } from './scan-card';
 import { ScanPostEntry, ScanPostPanel } from './scan-post-panel';
 import { useScannedBags } from './scanned-bags';
-import { scanBodyOf, scansOfOthers, scansToRestore, useShareScans } from './shared-scans';
+import {
+  scanBodyOf,
+  scansOfOthers,
+  scansToRestore,
+  useKeepScansShared,
+  useShareScans,
+} from './shared-scans';
 import { ignoreScannerEnter } from '../../patterns/scanner-enter';
 import { useBagUnpick } from './use-bag-unpick';
 import { WaitingList } from './waiting-list';
@@ -212,6 +218,7 @@ export const MaterialIssueScreen = () => {
     setScannedBags((prev) => new Set([...restorable, ...prev]));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 되살릴 스캔이 달라질 때만 넣는다
   }, [restoreKey]);
+  useKeepScansShared(orderId, worker?.workerNo ?? null);
   useShareScans({
     pickingOrderId: orderId,
     workerNo: worker?.workerNo ?? null,

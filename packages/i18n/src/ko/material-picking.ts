@@ -7,6 +7,7 @@ export const materialPicking = {
     open: (destination: string, no: string) => `${destination} ${no} 출고 요청 열기`,
     scanned: (done: number, total: number) => `스캔 ${String(done)}/${String(total)}`,
     columns: { item: '품목', scanned: '스캔 수량' },
+    toColumn: '도착 / 스캔',
     search: '품목 검색',
     noneScanned: '모두 스캔한 자재가 없습니다',
     card: '방금 스캔한 라벨',

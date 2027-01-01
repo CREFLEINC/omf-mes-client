@@ -134,6 +134,13 @@ const QueuedPick = () => {
   return null;
 };
 
+interface OpenLot {
+  lotId: number;
+  qty: number;
+  issuedQty: number;
+  cart?: { pickingCartId: number } | null;
+}
+
 const mount = (options: Options = {}) => {
   const server = {
     issue: options.issue ?? ('ok' as Behaviour),
@@ -153,10 +160,28 @@ const mount = (options: Options = {}) => {
   });
   const openCount = () =>
     server.lines.flatMap((each) => each.pickedLots).filter((lot) => lot.qty > lot.issuedQty).length;
-  const issuedItemCount = () =>
-    server.lines.filter((each) => each.pickedLots.every((lot) => lot.qty <= lot.issuedQty)).length;
+  const savedScans: { lots: { lotId: number }[]; pickingCartIds: number[] }[] = [];
+  const openLots = () =>
+    server.lines
+      .flatMap((each) => each.pickedLots as OpenLot[])
+      .filter((lot) => lot.qty > lot.issuedQty);
+  const labelCounts = () => {
+    const labels = new Set(
+      openLots().map((lot) =>
+        lot.cart == null ? lot.lotId : `cart:${String(lot.cart.pickingCartId)}`,
+      ),
+    );
+    const scanned = [
+      ...(savedScans.at(-1)?.lots.map((lot) => lot.lotId) ?? []),
+      ...(savedScans.at(-1)?.pickingCartIds.map((id) => `cart:${String(id)}`) ?? []),
+    ];
+    return {
+      waitingLabelCount: labels.size,
+      scannedLabelCount: scanned.filter((each) => labels.has(each)).length,
+    };
+  };
   const orders = () => [
-    { ...orderOf(7, 'WH21', openCount()), issuedItemCount: issuedItemCount() },
+    { ...orderOf(7, 'WH21', openCount()), ...labelCounts() },
     orderOf(8, 'WH22', 2),
   ];
 
@@ -186,7 +211,9 @@ const mount = (options: Options = {}) => {
       });
     }
     if (pathname.endsWith('/my-issue-scans')) {
-      shared.push(await req.clone().json());
+      const body = (await req.clone().json()) as (typeof savedScans)[number];
+      shared.push(body);
+      savedScans.push(body);
       return new Response(null, { status: 204 });
     }
     if (pathname.endsWith(':pick')) throw new TypeError('Failed to fetch');
@@ -465,23 +492,27 @@ describe('출고 화면 목록', () => {
     expect(screen.getByText(t.issueScreen.noneScanned)).toBeInTheDocument();
   });
 
-  it('진척 막대는 요청 품목 수를 그대로 두고 다 출고한 품목만큼 찬다', async () => {
+  it('목록의 스캔 수는 안쪽과 같고, 출고한 라벨은 전체에서 빠진다', async () => {
     mount({ lines: two() });
-    expect(await orderRow(/WH21/)).toHaveTextContent('0/12');
+    expect(await orderRow(/WH21/)).toHaveTextContent('0/3');
+    expect(screen.getByRole('columnheader', { name: t.issueScreen.toColumn })).toBeInTheDocument();
 
     scanLikeDevice(label(1));
     await issueButton(1);
+    expect(screen.getByText(t.issueScreen.scanned(1, 3))).toBeInTheDocument();
     act(() => {
       runBackStep();
     });
-    expect(await orderRow(/WH21/)).toHaveTextContent('0/12');
+    await waitFor(async () => expect(await orderRow(/WH21/)).toHaveTextContent('1/3'));
 
     await userEvent.click(await row(/WH21/));
     await issueNow(1);
-    expect(await screen.findByRole('img', { name: t.orders.pickedOf(1, 12) })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('img', { name: t.issueScreen.scanned(0, 2) }),
+    ).toBeInTheDocument();
   });
 
-  it('다 출고한 품목 수를 주지 않는 서버에서는 진척 막대를 보이지 않는다', async () => {
+  it('라벨 수를 주지 않는 서버에서는 진척 막대를 보이지 않는다', async () => {
     mount();
     expect(within((await orderRow(/WH22/))!).queryByRole('img')).toBeNull();
     expect(within((await orderRow(/WH21/))!).getByRole('img')).toBeInTheDocument();
@@ -508,7 +539,7 @@ describe('스캔한 소포장 출고', () => {
     await issueNow(2);
 
     expect(await screen.findByRole('status')).toHaveTextContent('WH21 소포장 2개 출고했습니다');
-    expect(await orderRow(/WH21/)).toHaveTextContent('0/12');
+    expect(await orderRow(/WH21/)).toHaveTextContent('0/1');
     expect(issues).toHaveLength(1);
     expect(issues[0]!.headers.get('X-Worker-No')).toBe(WORKER_NO);
     expect(await issues[0]!.clone().json()).toMatchObject({

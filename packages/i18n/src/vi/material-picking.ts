@@ -10,6 +10,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     open: (destination: string, no: string) => `Mở yêu cầu xuất kho ${destination} ${no}`,
     scanned: (done: number, total: number) => `Đã quét ${String(done)}/${String(total)}`,
     columns: { item: 'Hàng', scanned: 'Đã quét' },
+    toColumn: 'Nơi đến / Đã quét',
     search: 'Tìm hàng',
     noneScanned: 'Chưa có vật tư nào quét xong',
     card: 'Nhãn vừa quét',
