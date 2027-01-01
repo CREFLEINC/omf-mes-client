@@ -12,7 +12,7 @@ import { plantShortDateTime } from '../../patterns/plant-time';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
 import type { UnfinishedTransfer, useUnfinishedTransfers } from '../stock-transfer/queries';
-import { useWaitingIssues } from './queries';
+import { useRemainingLines, useWaitingIssues } from './queries';
 import { groupWaitingByDay, waitingEntriesOf, type WaitingEntry } from './waiting';
 import '../../patterns/list-box.css';
 
@@ -47,11 +47,19 @@ export const WaitingIssueList = ({
   const list = waitingEntriesOf(
     (waiting.data?.issues ?? []).filter((issue) => !isQueued(issue.goodsIssueId)),
     waiting.data?.partialIds ?? new Set(),
-    transfers,
+    waiting.isPending ? [] : transfers,
   );
-  const transferItems = useItemLabels(
-    transfers.flatMap((each) => each.lines.slice(0, 1).map((line) => line.itemId)),
+  const remaining = useRemainingLines([...(waiting.data?.partialIds ?? [])]);
+  const leadItems = useItemLabels(
+    [...transfers.map((each) => each.lines), ...remaining.values()].flatMap((lines) =>
+      lines.slice(0, 1).map((line) => line.itemId),
+    ),
   );
+  const leadOf = (lines: readonly { itemId: number }[]) => ({
+    code: lines[0] === undefined ? undefined : leadItems.get(lines[0].itemId)?.itemCode,
+    more: Math.max(0, new Set(lines.map((line) => line.itemId)).size - 1),
+    lots: lines.length,
+  });
   const loading = waiting.isPending || arrivals?.isPending === true;
   const refreshing = !quiet && (waiting.isFetching || arrivals?.isFetching === true);
   const error = waiting.error ?? arrivals?.error ?? null;
@@ -66,7 +74,14 @@ export const WaitingIssueList = ({
     entry: WaitingEntry,
   ): { no: string; code: string; more: number; lots: number | undefined; tag: string | null } => {
     if (entry.kind === 'issue') {
-      const { goodsIssueNo, leadItem, itemCount, lotCount } = entry.issue;
+      const { goodsIssueId, goodsIssueNo, leadItem, itemCount, lotCount } = entry.issue;
+      const left = remaining.get(goodsIssueId);
+
+      if (left !== undefined && left.length > 0) {
+        const lead = leadOf(left);
+
+        return { ...lead, no: goodsIssueNo, code: lead.code ?? goodsIssueNo, tag: null };
+      }
 
       return {
         no: goodsIssueNo,
@@ -78,15 +93,12 @@ export const WaitingIssueList = ({
     }
 
     const { transfer, lines } = entry.found;
-    const lead = lines[0];
+    const lead = leadOf(lines);
 
     return {
+      ...lead,
       no: transfer.stockTransferNo,
-      code:
-        (lead === undefined ? undefined : transferItems.get(lead.itemId)?.itemCode) ??
-        transfer.stockTransferNo,
-      more: Math.max(0, new Set(lines.map((line) => line.itemId)).size - 1),
-      lots: lines.length,
+      code: lead.code ?? transfer.stockTransferNo,
       tag: t.transferFrom(warehouseCodeOf(transfer.fromWarehouseId) ?? ''),
     };
   };

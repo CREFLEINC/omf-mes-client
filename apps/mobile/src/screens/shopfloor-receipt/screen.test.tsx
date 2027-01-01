@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -18,6 +18,7 @@ import { hasUnsavedWork } from '../../patterns/unsaved-guard';
 import { signal } from '../../patterns/scan-feedback';
 import { LIST_REFRESH_MS } from '../../patterns/list-refresh';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { PROGRESS_KEY } from './progress';
 import { ShopfloorReceiptScreen } from './screen';
 
 const store = vi.hoisted(() => new Map<string, string>());
@@ -739,6 +740,44 @@ describe('생산창고 입고 화면', () => {
       });
       expect(await screen.findByText('이 창고로 받을 자재가 없습니다')).toBeTruthy();
       expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
+      expect(await screen.findByText(resultTitle('RM-1001 500 EA 전송 완료'))).toBeTruthy();
+      expect(screen.queryByText('연결되면 자동 전송됩니다.')).toBeNull();
+    });
+
+    it('전송 대기였던 입고를 서버가 거절하면 전송 완료로 알리지 않는다', async () => {
+      token.value = tokenFor(55);
+      const user = userEvent.setup();
+      let connected = false;
+      mount({
+        extra: [
+          terminalRoute(51),
+          waitingRoute([]),
+          {
+            match: (req) =>
+              req.method === 'POST' &&
+              new URL(req.url).pathname === '/logistics/shopfloor-receipts',
+            respond: () => {
+              if (!connected) throw new TypeError('Failed to fetch');
+              return jsonResponse(
+                { code: 'VALIDATION_FAILED', message: '이미 받은 전표입니다.', errors: [] },
+                { status: 400 },
+              );
+            },
+          },
+        ],
+      });
+      await user.click(await screen.findByRole('button', { name: `${ISSUE_NO} 수령` }));
+      await typeReceived(user, '500');
+      await user.click(screen.getByRole('button', { name: '입고 확정' }));
+      await screen.findByText(resultTitle('RM-1001 500 EA 전송 대기'));
+
+      connected = true;
+      globalThis.dispatchEvent(new Event('online'));
+
+      await waitFor(() => {
+        expect(screen.queryByText(resultTitle('RM-1001 500 EA 전송 대기'))).toBeNull();
+      });
+      expect(screen.queryByText(resultTitle('RM-1001 500 EA 전송 완료'))).toBeNull();
     });
 
     it('받을 자재가 없을 때 기다리면 새로 출고된 자재가 스스로 나타난다', async () => {
@@ -835,7 +874,9 @@ describe('생산창고 입고 화면', () => {
       goodsIssueId: 503,
       goodsIssueNo: 'GI-2026-000503',
       issuedAt: '2026-12-14T00:30:00Z',
-      itemCount: 1,
+      leadItem: { itemId: 101, itemCode: 'AD0303-00037', itemName: '부자재' },
+      itemCount: 9,
+      lotCount: 74,
     });
     const countsRoute = (counts: Record<string, number>): StubRoute => ({
       match: (req) => new URL(req.url).pathname === '/app/terminal-work-counts',
@@ -866,12 +907,30 @@ describe('생산창고 입고 화면', () => {
           partialRoute(partialAsked),
           waitingRoute([]),
         ],
+        linesById: {
+          503: [
+            { lotId: 1000, itemId: 101, receivedQty: 10, remainingQty: 0 },
+            { lotId: 1001, itemId: 100, receivedQty: 150, remainingQty: 50 },
+          ].map((line, index) => ({
+            ...line,
+            goodsIssueLineId: index + 1,
+            goodsIssueId: 503,
+            lineNo: index + 1,
+            issueQty: line.receivedQty + line.remainingQty,
+            uomId: 9,
+          })),
+        },
       });
 
       const partial = await screen.findByRole('button', { name: 'GI-2026-000503 수령' });
       const waiting = screen.getByRole('button', { name: `${ISSUE_NO} 수령` });
 
       expect(partial.closest('tr')).toHaveTextContent('수령 부족');
+      await waitFor(() => {
+        expect(partial.closest('tr')).toHaveTextContent('RM-1001');
+      });
+      expect(partial.closest('tr')).toHaveTextContent('1개');
+      expect(partial.closest('tr')).not.toHaveTextContent('외');
       expect(waiting.closest('tr')).not.toHaveTextContent('수령 부족');
       expect(partialAsked[0]?.get('destinationWarehouseId')).toBe('51');
       expect(partialAsked[0]?.has('awaitingShopfloorReceiptOnly')).toBe(false);
@@ -1031,6 +1090,28 @@ describe('생산창고 입고 화면', () => {
           { stockTransferLineId: 7101, receivedQty: 80, toLocationId: 3951 },
         ]);
         expect(seen[0]?.headers.get('X-Worker-No')).toBe('900028');
+      });
+
+      it('출고 목록을 불러오는 동안에는 먼저 온 재고 이동만 세어 보이지 않는다', async () => {
+        token.value = tokenFor(55);
+        const asked: URLSearchParams[] = [];
+        mount({
+          extra: [
+            terminalRoute(51),
+            productionRoute('PRODUCTION'),
+            { match: waitingRoute([]).match, respond: () => new Promise<Response>(() => {}) },
+            ...transferRoutes(asked),
+          ],
+        });
+        await waitFor(() => {
+          expect(asked.length).toBeGreaterThan(0);
+        });
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+
+        expect(screen.getByRole('heading', { name: '받을 자재' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: `${TRANSFER_NO} 수령` })).toBeNull();
       });
 
       it('목록을 받은 뒤에 보내진 자재도 스캔하면 목록을 다시 받아 바로 받는다', async () => {
@@ -1656,8 +1737,10 @@ describe('생산창고 입고 화면', () => {
 
     scan(OTHER_ISSUE_NO);
 
-    expect(await screen.findByRole('button', { name: '그대로 두기' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: '계속 수령' })).toBeTruthy();
     expect(screen.queryByText(`${OTHER_ISSUE_NO} 출고 전표를 찾지 못했습니다`)).toBeNull();
+    expect(screen.getByRole('dialog')).toHaveTextContent('이 출고의 자재가 아닙니다');
+    expect(screen.getByRole('dialog')).toHaveTextContent('아직 입고 확정하지 않았습니다');
   });
 
   it('되물은 창에서 새 값을 받으면 그때 대상이 바뀐다', async () => {
@@ -1668,11 +1751,26 @@ describe('생산창고 입고 화면', () => {
     await screen.findByRole('region', { name: ISSUE_NO });
     scan(OTHER_ISSUE_NO);
 
-    await user.click(await screen.findByRole('button', { name: '새로 읽은 값으로' }));
+    await user.click(await screen.findByRole('button', { name: '새 라벨 열기' }));
 
     expect(
       await screen.findByText(`자재 라벨 또는 출고 전표를 찾을 수 없습니다 (${OTHER_ISSUE_NO})`),
     ).toBeTruthy();
+    expect(hasUnsavedWork()).toBe(false);
+  });
+
+  it('찾지 못한 라벨의 안내에서 뒤로 가면 화면을 나가지 않고 처음으로 돌아간다', async () => {
+    mount();
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
+    scan(OTHER_ISSUE_NO);
+    await screen.findByText(`자재 라벨 또는 출고 전표를 찾을 수 없습니다 (${OTHER_ISSUE_NO})`);
+
+    act(() => {
+      expect(runBackStep()).toBe(true);
+    });
+
+    expect(screen.queryByText(/찾을 수 없습니다/)).toBeNull();
+    expect(runBackStep()).toBe(false);
   });
 });
 
@@ -2050,7 +2148,7 @@ describe('생산창고 입고 — LOT을 스캔한 뒤 위치를 스캔해 적�
 
     scan(OTHER_ISSUE_NO);
 
-    expect(await screen.findByRole('dialog')).toHaveTextContent(OTHER_ISSUE_NO);
+    expect(await screen.findByRole('dialog')).toHaveTextContent('이 출고의 자재가 아닙니다');
   });
 
   it('지정 위치가 아니면 확인을 받고, 확인한 LOT만 확인했다고 보낸다', async () => {
@@ -2201,6 +2299,78 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
 
     expect(await screen.findByText('확인 1/1')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('품목을 펼치면 아직 찍지 않은 LOT을 먼저 보인다', async () => {
+    mount(threeLots);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
+    scan('BOX-1000');
+    await screen.findByText(/확인했습니다$/);
+    await showLot('BOX-1000');
+
+    expect(
+      screen.getAllByLabelText(/BOX-\d+ 수령 수량$/).map((each) => each.getAttribute('aria-label')),
+    ).toEqual(['BOX-1001', 'BOX-1002', 'BOX-1000'].map((no) => `RM-1001 · ${no} 수령 수량`));
+  });
+
+  it('앱이 꺼졌다 켜져도 같은 출고를 다시 열면 확인한 LOT과 고친 수량이 이어진다', async () => {
+    const user = userEvent.setup();
+    const first = mount(threeLots);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
+    scan('BOX-1000');
+    const field = await showLot('BOX-1000');
+    await user.clear(field);
+    await user.type(field, '200');
+    const saved = store.get(PROGRESS_KEY);
+    expect(saved).toBeDefined();
+    first.unmount();
+    expect(store.has(PROGRESS_KEY)).toBe(false);
+
+    store.set(PROGRESS_KEY, saved ?? '');
+    mount(threeLots);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
+    scan('BOX-1001');
+    await screen.findByText(/확인했습니다$/);
+
+    expect(await showLot('BOX-1000')).toHaveValue('200');
+    expect(screen.getAllByLabelText('확인 완료')).toHaveLength(2);
+    scan('BOX-1002');
+    expect(await screen.findByText('확인 1/1')).toBeTruthy();
+    expect(screen.getByText('100 EA 부족합니다')).toBeTruthy();
+  });
+
+  it('다른 작업자가 하던 확인은 이어받지 않는다', async () => {
+    mount(threeLots);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
+    store.set(
+      PROGRESS_KEY,
+      JSON.stringify({
+        goodsIssueId: 500,
+        workerNo: '900099',
+        lines: [
+          {
+            goodsIssueLineId: 3,
+            itemId: 100,
+            lotId: 1002,
+            issuedQty: 300,
+            uomId: 9,
+            receivedQty: '300',
+            reasonCode: '',
+          },
+        ],
+        confirmedIds: [3],
+        editedIds: [],
+        places: [],
+      }),
+    );
+    cleanup();
+    mount(threeLots);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
+    scan('BOX-1000');
+    await screen.findByText(/확인했습니다$/);
+    await showLot('BOX-1000');
+
+    expect(screen.getAllByLabelText('확인 완료')).toHaveLength(1);
   });
 
   it('조회에 실패한 라벨을 다시 찍으면 새로 조회해 전표를 연다', async () => {
@@ -2416,7 +2586,7 @@ describe('생산창고 입고 — 묶음 라벨', () => {
 
     scan('OMF-GIB|77|GI-2026-000999|1');
 
-    expect(await screen.findByRole('button', { name: '그대로 두기' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: '계속 수령' })).toBeTruthy();
     expect(screen.getByText('확인 0/2')).toBeTruthy();
   });
 
@@ -2432,6 +2602,26 @@ describe('생산창고 입고 — 묶음 라벨', () => {
 
     scan(CART_LABEL);
     expect(await screen.findByText(/이미 확인했습니다$/)).toBeTruthy();
+  });
+
+  it('묶음 라벨로 연 뒤 같은 출고의 대차 라벨을 찍으면 묻지 않고 모두 확인한다', async () => {
+    await start(cart, LABEL_A, { cart: { cartNo: 1, goodsIssueNo: ISSUE_NO } });
+    await screen.findByText('확인 1/2');
+
+    scan(CART_LABEL);
+
+    expect(await screen.findByText('확인 2/2')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('다른 출고의 대차 라벨이면 바꿀지 묻는다', async () => {
+    await start(cart, LABEL_A, { cart: { cartNo: 2, goodsIssueNo: SECOND_ISSUE_NO } });
+    await screen.findByText('확인 1/2');
+
+    scan(CART_LABEL);
+
+    expect(await screen.findByRole('button', { name: '계속 수령' })).toBeTruthy();
+    expect(screen.getByText('확인 1/2')).toBeTruthy();
   });
 
   it('아직 출고하지 않은 대차의 라벨이면 그 사실을 알린다', async () => {

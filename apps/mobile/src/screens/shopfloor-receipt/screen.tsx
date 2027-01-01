@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useRef, useState } from 'react';
 
+import { useApiClient } from '../../patterns/api-context';
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
@@ -25,11 +26,11 @@ import { useOutbox } from '../../patterns/outbox';
 import { RejectedNotice } from '../../patterns/rejected-notice';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { useResetAfterSend } from '../../patterns/reset-after-send';
+import { readCart } from '../../patterns/picking-cart';
 import { signal } from '../../patterns/scan-feedback';
-import { ScanReplaceDialog } from '../../patterns/scan-replace-dialog';
 import { ScanZone } from '../../patterns/scan-zone';
 import { FitName } from '../../patterns/fit-name';
-import { useScanField, type ScanField } from '../../patterns/use-scan-field';
+import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useTerminalWarehouse } from '../../patterns/terminal-warehouse';
 import { useTerminalWarehouses, useTerminalWarehouseScope } from '../../patterns/this-terminal';
@@ -100,6 +101,13 @@ import {
 import { ReceiptCancelPanel } from './receipt-cancel-panel';
 import { PlaceMark, placeStatusOf, UndesignatedDialog, UnplacedDialog } from './place-parts';
 import { placeRefusalOf, type LinePlace } from './placing';
+import {
+  readProgress,
+  removeProgress,
+  resumeLines,
+  writeProgress,
+  type ReceiptProgress,
+} from './progress';
 import { usePlacing } from './use-placing';
 import { WaitingIssueList } from './waiting-list';
 import './screen.css';
@@ -142,6 +150,7 @@ export const ShopfloorReceiptScreen = () => {
   const { dismissRejected, enqueue, flush, isRejected, loaded, pendingOf } = useOutbox();
   const { worker } = useWorkerSession();
   const queryClient = useQueryClient();
+  const { client } = useApiClient();
 
   const [scanned, setScanned] = useState<string | null>(null);
   const [lines, setLines] = useState<DraftLine[]>([]);
@@ -274,13 +283,36 @@ export const ShopfloorReceiptScreen = () => {
     !placing.checking &&
     lines.every((line) => resolved(line));
 
+  const progress = useRef<ReceiptProgress | null>(null);
+  const progressIsMine = useRef(false);
+  const forgetProgress = () => {
+    progress.current = null;
+    progressIsMine.current = false;
+    void removeProgress();
+  };
+  useEffect(() => {
+    void readProgress().then((saved) => {
+      progress.current ??= saved;
+    });
+
+    return () => {
+      if (progressIsMine.current) void removeProgress();
+    };
+  }, []);
+
   useEffect(() => {
     if (issue === null) {
       return;
     }
 
     const openLines = receivableLinesOf(issue.lines);
-    setLines(toDraftLines(issue.lines));
+    const resumed = resumeLines(
+      progress.current,
+      issue.issue.goodsIssueId,
+      worker?.workerNo,
+      toDraftLines(issue.lines),
+    );
+    setLines(resumed.lines);
 
     const code = scanned === null ? null : parseScannedCode(scanned);
     const bundle = scannedLotId === null && code?.kind === 'issueBundle';
@@ -297,13 +329,16 @@ export const ShopfloorReceiptScreen = () => {
           ? []
           : [opener];
     const openedIds = opened.map((line) => line.goodsIssueLineId);
-    setConfirmedIds(new Set(openedIds));
-    setEditedIds(new Set());
+    setConfirmedIds(new Set([...resumed.confirmedIds, ...openedIds]));
+    setEditedIds(new Set(resumed.editedIds));
     setCurrentId(openedIds[0] ?? null);
     setSelectedId(null);
     setOpenedKey(null);
     setNotice(openedIds.length === 0 ? null : { kind: 'ok', lineIds: openedIds });
-    resetPlacing(openedIds);
+    resetPlacing(
+      openedIds.filter((id) => !resumed.places.has(id)),
+      resumed.places,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 전표가 바뀔 때만 다시 만든다
   }, [issue]);
 
@@ -320,6 +355,7 @@ export const ShopfloorReceiptScreen = () => {
   const open = (value: string) => {
     void queryClient.resetQueries({ queryKey: [...scannedIssueKey, value] });
     setScanned(value);
+    setLines([]);
     setChosenIssueId(null);
     setScanSeq((seq) => seq + 1);
     setSaveFailed(false);
@@ -359,6 +395,22 @@ export const ShopfloorReceiptScreen = () => {
     signal(again || matched.some(isBlank) ? 'warn' : 'confirm');
   };
 
+  const openIssueId = useRef<number | null>(null);
+  openIssueId.current = issue?.issue.goodsIssueId ?? null;
+  const [checkingCart, setCheckingCart] = useState(false);
+  const scanCart = async (value: string, pickingCartId: number, opened: ScannedIssue['issue']) => {
+    setCheckingCart(true);
+    try {
+      const cart = await readCart(client, pickingCartId).catch(() => null);
+
+      if (openIssueId.current !== opened.goodsIssueId) return;
+      if (cart?.goodsIssueNo === opened.goodsIssueNo) confirmLines(lines);
+      else askReplace(value);
+    } finally {
+      setCheckingCart(false);
+    }
+  };
+
   const findingScan = scanned !== null && (found.isPending || seekingTransfer);
   const openingLines =
     issue !== null &&
@@ -382,6 +434,7 @@ export const ShopfloorReceiptScreen = () => {
       matchedTransfer !== undefined ||
       arriving !== null ||
       sending ||
+      checkingCart ||
       placing.checking ||
       placing.asked !== null,
     (value) => {
@@ -395,7 +448,14 @@ export const ShopfloorReceiptScreen = () => {
 
         if (value === issue.issue.goodsIssueNo) return;
 
-        if (placeable && parseScannedCode(value).kind === 'issueNo') {
+        const code = parseScannedCode(value);
+
+        if (code.kind === 'cart') {
+          void scanCart(value, code.pickingCartId, issue.issue);
+          return;
+        }
+
+        if (placeable && code.kind === 'issueNo') {
           void placing.scanPlace(value);
           return;
         }
@@ -428,21 +488,6 @@ export const ShopfloorReceiptScreen = () => {
       scans.add(raw.trim());
     },
   });
-
-  const replaceField: ScanField = {
-    ...scanField,
-    pending: replaceWith,
-    applied: scanned,
-    acceptPending: () => {
-      const next = replaceWith;
-      setReplaceWith(null);
-      if (next !== null) open(next);
-    },
-    dismissPending: () => {
-      setReplaceWith(null);
-      setNotice({ kind: 'other', lineIds: [] });
-    },
-  };
 
   const scanMissed =
     scanned !== null &&
@@ -484,6 +529,7 @@ export const ShopfloorReceiptScreen = () => {
 
   const dropIssue = () => {
     dropWaitingScans();
+    forgetProgress();
     setScanned(null);
     setChosenIssueId(null);
     setLines([]);
@@ -493,11 +539,31 @@ export const ShopfloorReceiptScreen = () => {
   };
   // 이미 입고된 전표는 받을 수 없어 지울 작업이 없다 — 나갈 때 확인 창을 띄우지 않는다(omf-all-around#500).
   const unsaved = !rejected && !closed && lines.some(touched);
-  useBackStep((issue !== null || lookup?.kind === 'pick') && !unsaved, dropIssue);
+  useBackStep(scanned !== null && arriving === null && !unsaved, dropIssue);
   const unsavedGuard = useUnsavedGuard(unsaved, dropIssue);
   useBackStep(cancellingReceipt, () => {
     setCancellingReceipt(false);
   });
+
+  const openedIssueId = issue?.issue.goodsIssueId;
+  const workerNo = worker?.workerNo;
+  const { places } = placing;
+  useEffect(() => {
+    if (!unsaved || openedIssueId === undefined || workerNo === undefined) return;
+
+    progress.current = {
+      goodsIssueId: openedIssueId,
+      workerNo,
+      lines: lines.filter(
+        (line) => confirmedIds.has(line.goodsIssueLineId) || editedIds.has(line.goodsIssueLineId),
+      ),
+      confirmedIds: [...confirmedIds],
+      editedIds: [...editedIds],
+      places: [...places],
+    };
+    progressIsMine.current = true;
+    void writeProgress(progress.current);
+  }, [unsaved, openedIssueId, workerNo, lines, confirmedIds, editedIds, places]);
 
   const setReceived = (goodsIssueLineId: number, value: string) => {
     setLines((current) =>
@@ -541,6 +607,7 @@ export const ShopfloorReceiptScreen = () => {
     );
 
   const restart = () => {
+    forgetProgress();
     setShortOpen(false);
     setUnplacedOpen(false);
     resetPlacing();
@@ -780,6 +847,18 @@ export const ShopfloorReceiptScreen = () => {
   };
   const doneCount = groups.filter((group) => group.lines.every(resolved)).length;
   const blankItems = groups.filter((group) => group.lines.some(isBlank)).map(codeOf);
+  const lockReason =
+    blankItems.length > 0
+      ? t.lines.blank(blankItems.join(', '))
+      : lines.some((line) => needsReason(line, hasReasonOptions))
+        ? t.lines.reasonRequired
+        : remainder && receivesNothing(lines)
+          ? t.lines.nothingReceived
+          : undefined;
+  const unscannedFirst = (group: ReceiptGroup): DraftLine[] => [
+    ...group.lines.filter((line) => !confirmedIds.has(line.goodsIssueLineId)),
+    ...group.lines.filter((line) => confirmedIds.has(line.goodsIssueLineId)),
+  ];
   const checking = issue !== null && !closed && lines.length > 0;
   const editLine = (goodsIssueLineId: number) => {
     setSelectedId(goodsIssueLineId);
@@ -1149,7 +1228,7 @@ export const ShopfloorReceiptScreen = () => {
                             )}
                           </td>
                         </tr>
-                        {opened ? group.lines.map(renderLotRows) : null}
+                        {opened ? unscannedFirst(group).map(renderLotRows) : null}
                       </Fragment>
                     );
                   })}
@@ -1158,15 +1237,6 @@ export const ShopfloorReceiptScreen = () => {
             </div>
           </section>
 
-          {blankItems.length > 0 ? (
-            <p className="shopfloor-receipt__note">{t.lines.blank(blankItems.join(', '))}</p>
-          ) : null}
-          {lines.some((line) => needsReason(line, hasReasonOptions)) ? (
-            <p className="shopfloor-receipt__note">{t.lines.reasonRequired}</p>
-          ) : null}
-          {remainder && receivesNothing(lines) ? (
-            <p className="shopfloor-receipt__note">{t.lines.nothingReceived}</p>
-          ) : null}
           {lines.some((line) => qtyProblemOf(line) === 'overIssued') ? (
             <AlertBanner
               variant="warning"
@@ -1180,6 +1250,7 @@ export const ShopfloorReceiptScreen = () => {
             primary={{
               label: t.submit,
               disabled: !ready,
+              ...(lockReason === undefined ? {} : { lockReason }),
               onClick: () => {
                 setKeypadFor(null);
                 if (placedLines.length > 0 && unplacedLines.length > 0) {
@@ -1258,7 +1329,24 @@ export const ShopfloorReceiptScreen = () => {
         )}
       </ConfirmDialog>
 
-      <ScanReplaceDialog field={replaceField} />
+      <ConfirmDialog
+        open={replaceWith !== null}
+        title={t.check.other}
+        cancelLabel={t.replace.keep}
+        proceedLabel={t.replace.proceed}
+        onCancel={() => {
+          setReplaceWith(null);
+          setNotice({ kind: 'other', lineIds: [] });
+        }}
+        onProceed={() => {
+          const next = replaceWith;
+          setReplaceWith(null);
+          forgetProgress();
+          if (next !== null) open(next);
+        }}
+      >
+        {t.replace.body}
+      </ConfirmDialog>
       {unsavedGuard}
 
       {linePad === null ? null : (

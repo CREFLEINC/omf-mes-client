@@ -75,9 +75,9 @@ export const usePlacing = ({
   const linesOf = (lineIds: readonly number[]): DraftLine[] =>
     lines.filter((line) => lineIds.includes(line.goodsIssueLineId));
 
-  const reset = useCallback((lineIds: readonly number[] = []) => {
+  const reset = useCallback((lineIds: readonly number[] = [], kept: LinePlaces = NO_PLACES) => {
     seq.current += 1;
-    setPlaces(NO_PLACES);
+    setPlaces(kept);
     setWaitingIds(lineIds);
     setBand(null);
     setAsked(null);

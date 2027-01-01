@@ -1,6 +1,7 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { createStubFetch, renderWithProviders } from '../test/api-harness';
 import { useWorkResult, WorkResult, type WorkResultNotice } from './work-result';
 
 let show: (notice: WorkResultNotice) => void = () => {};
@@ -22,7 +23,7 @@ afterEach(() => {
 
 describe('잠시 뜨는 완료 띠', () => {
   it('할 일이 없는 완료 알림은 3초 뒤에 사라진다', () => {
-    render(<Host />);
+    renderWithProviders(<Host />, { fetch: createStubFetch([]) });
     act(() => {
       show({ tone: 'done', title: '피킹했습니다' });
     });
@@ -38,7 +39,7 @@ describe('잠시 뜨는 완료 띠', () => {
     { tone: 'waiting', title: '전송 대기에 저장했습니다' },
     { tone: 'done', title: '대차를 마감했습니다', body: '라벨을 인쇄해 주세요' },
   ])('더 할 일이 있는 알림은 그대로 둔다: $title', (notice) => {
-    render(<Host />);
+    renderWithProviders(<Host />, { fetch: createStubFetch([]) });
     act(() => {
       show(notice);
     });

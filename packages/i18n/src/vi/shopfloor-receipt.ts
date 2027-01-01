@@ -104,6 +104,11 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     short: (qty: string) => `Thiếu ${qty}`,
     again: (itemCode: string) => `${itemCode} đã được xác nhận`,
   },
+  replace: {
+    body: 'Phiếu đang nhận chưa được xác nhận nhập kho. Nếu mở nhãn mới, nội dung đã xác nhận sẽ bị mất.',
+    keep: 'Tiếp tục nhận',
+    proceed: 'Mở nhãn mới',
+  },
   place: {
     column: 'Vị trí',
     staging: 'Chờ cất hàng',

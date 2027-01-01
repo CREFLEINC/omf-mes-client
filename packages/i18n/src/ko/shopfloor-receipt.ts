@@ -102,6 +102,11 @@ export const shopfloorReceipt = {
     short: (qty: string) => `${qty} 부족합니다`,
     again: (itemCode: string) => `${itemCode} 이미 확인했습니다`,
   },
+  replace: {
+    body: '지금 출고는 아직 입고 확정하지 않았습니다. 새 라벨을 열면 확인한 내용이 사라집니다.',
+    keep: '계속 수령',
+    proceed: '새 라벨 열기',
+  },
   place: {
     column: '위치',
     staging: '적치 대기',
