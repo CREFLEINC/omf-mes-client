@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { Button } from '../../patterns/button';
 import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
+import { useListRefresh } from '../../patterns/list-refresh';
 import { LoadingRows } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useItemLabels } from '../../patterns/masters';
@@ -39,6 +40,10 @@ export const WaitingIssueList = ({
 }) => {
   const failureText = useLoadFailure();
   const waiting = useWaitingIssues(warehouseId);
+  const quiet = useListRefresh({
+    isPending: waiting.isPending,
+    refetch: (options) => Promise.all([waiting.refetch(options), arrivals?.refetch(options)]),
+  });
   const list = waitingEntriesOf(
     (waiting.data?.issues ?? []).filter((issue) => !isQueued(issue.goodsIssueId)),
     waiting.data?.partialIds ?? new Set(),
@@ -48,7 +53,7 @@ export const WaitingIssueList = ({
     transfers.flatMap((each) => each.lines.slice(0, 1).map((line) => line.itemId)),
   );
   const loading = waiting.isPending || arrivals?.isPending === true;
-  const refreshing = waiting.isFetching || arrivals?.isFetching === true;
+  const refreshing = !quiet && (waiting.isFetching || arrivals?.isFetching === true);
   const error = waiting.error ?? arrivals?.error ?? null;
   const groups = groupWaitingByDay(list);
   const firstNoOf = new Map<string | null, number>();

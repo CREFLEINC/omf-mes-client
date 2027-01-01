@@ -3,16 +3,18 @@ import userEvent from '@testing-library/user-event';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { scanLikeDevice } from '../../test/scanner-keys';
 import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { LIST_REFRESH_MS } from '../../patterns/list-refresh';
 import { useOutbox } from '../../patterns/outbox';
 import { MaterialIssueScreen } from './issue-screen';
 import { ISSUED_KEY } from './issued-record';
 import { toPickDraft } from './picking';
+import { PICKING_REFRESH_MS } from './queries';
 
 const t = messages.materialPicking;
 const BOX = '0001234500000012002607310001230007';
@@ -295,7 +297,40 @@ beforeEach(() => {
   disk.failKey = '';
 });
 
+const refreshTicks = () => {
+  const runs: { run: () => void; ms: number | undefined }[] = [];
+  const start = window.setInterval.bind(window);
+  vi.spyOn(window, 'setInterval').mockImplementation(((run: () => void, ms?: number) => {
+    runs.push({ run, ms });
+    return start(run, ms);
+  }) as typeof window.setInterval);
+
+  return {
+    run: (ms: number) => {
+      runs.filter((each) => each.ms === ms).forEach((each) => each.run());
+    },
+  };
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('자재 출고 목록', () => {
+  it('열어 둔 목록을 정한 간격마다 다시 읽는다', async () => {
+    const ticks = refreshTicks();
+    const { lists } = mount();
+    await row(/WH21/);
+    const before = lists.length;
+
+    act(() => {
+      ticks.run(LIST_REFRESH_MS);
+    });
+
+    await waitFor(() => expect(lists.length).toBeGreaterThan(before));
+    expect(await row(/WH21/)).toBeInTheDocument();
+  });
+
   it('출고를 기다리는 요청만 묻고 도착지를 보인다', async () => {
     const { lists } = mount();
 
@@ -548,6 +583,27 @@ describe('스캔한 소포장 출고', () => {
     await issueNow(1);
     await waitFor(() => expect(issues).toHaveLength(1));
     expect((await linesOf(issues[0])).map((each) => each.lotId)).toEqual([102]);
+  });
+
+  it('작업 중에 다른 기기가 내보낸 소포장은 스스로 목록과 스캔에서 빼고 알린다', async () => {
+    const ticks = refreshTicks();
+    const { server } = mount();
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    await issueButton(1);
+    scanLikeDevice(label(2));
+    await issueButton(2);
+
+    server.lines = [line([bag(1, { issuedQty: 25 }), bag(2), bag(3)])];
+    await act(async () => {
+      ticks.run(PICKING_REFRESH_MS);
+      await Promise.resolve();
+    });
+
+    expect(await screen.findByText(t.bags.takenElsewhere)).toBeInTheDocument();
+    expect(screen.getByText(label(1))).toBeInTheDocument();
+    expect(await issueButton(1)).toBeEnabled();
+    expect(screen.getByText(t.issueScreen.scanned(1, 2))).toBeInTheDocument();
   });
 
   it('이미 끝난 요청이면 막고 알린다', async () => {

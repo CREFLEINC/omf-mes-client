@@ -16,6 +16,7 @@ import { itemRoutes } from '../../test/master-routes';
 import { runBackStep } from '../../patterns/back-step';
 import { hasUnsavedWork } from '../../patterns/unsaved-guard';
 import { signal } from '../../patterns/scan-feedback';
+import { LIST_REFRESH_MS } from '../../patterns/list-refresh';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { ShopfloorReceiptScreen } from './screen';
 
@@ -738,6 +739,29 @@ describe('생산창고 입고 화면', () => {
       });
       expect(await screen.findByText('이 창고로 받을 자재가 없습니다')).toBeTruthy();
       expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
+    });
+
+    it('받을 자재가 없을 때 기다리면 새로 출고된 자재가 스스로 나타난다', async () => {
+      token.value = tokenFor(55);
+      const runs: (() => void)[] = [];
+      const start = window.setInterval.bind(window);
+      vi.spyOn(window, 'setInterval').mockImplementation(((run: () => void, ms?: number) => {
+        if (ms === LIST_REFRESH_MS) runs.push(run);
+        return start(run, ms);
+      }) as typeof window.setInterval);
+      const server = { items: [] as unknown[] };
+      const changing: StubRoute = {
+        ...waitingRoute([]),
+        respond: () => jsonResponse({ items: server.items, page }),
+      };
+      mount({ extra: [terminalRoute(51), changing] });
+      expect(await screen.findByText('이 창고로 받을 자재가 없습니다')).toBeInTheDocument();
+
+      server.items = [waitingIssue({})];
+      act(() => {
+        runs.at(-1)?.();
+      });
+      expect(await screen.findByRole('button', { name: `${ISSUE_NO} 수령` })).toBeInTheDocument();
     });
 
     it('이 단말 창고로 오는 출고만 묻고, 도착 위치 없이 작업지시로 바로 나간 출고는 보이지 않는다', async () => {
