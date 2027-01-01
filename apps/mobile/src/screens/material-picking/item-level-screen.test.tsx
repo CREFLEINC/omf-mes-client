@@ -43,6 +43,7 @@ interface Lot {
   lotNo: string;
   itemId: number;
   places: Record<number, number>;
+  shortages?: Record<number, number>;
 }
 
 interface Item {
@@ -51,6 +52,7 @@ interface Item {
   requestedQty: number;
   cartLoadQty?: number;
   noStockQty?: number;
+  shortageQty?: number;
   locationIds?: number[];
   bagQty?: number;
 }
@@ -103,6 +105,7 @@ const mount = (options: {
   orders?: ReturnType<typeof order>[];
   pick?: 'ok' | 'offline' | 'conflict' | 'filled';
   closeRejected?: boolean;
+  shortageReplies?: (() => Response | undefined)[];
   pickDelayMs?: number;
   detailDelayMs?: number;
   registerConflict?: boolean;
@@ -118,6 +121,22 @@ const mount = (options: {
   const carts: { id: number; itemId: number; no: number; qty: number; closed: boolean }[] = [];
   const loads: { pickingLineId: number; cartId: number; qty: number }[] = [];
   const closes: { workerNo: string | null }[] = [];
+  const shortageCalls: {
+    path: string;
+    key: string | null;
+    workerNo: string | null;
+    body: Record<string, unknown>;
+  }[] = [];
+  const noteShortageCall = async (request: Request) => {
+    const body = (await request.json()) as Record<string, number>;
+    shortageCalls.push({
+      path: new URL(request.url).pathname,
+      key: request.headers.get('Idempotency-Key'),
+      workerNo: request.headers.get('X-Worker-No'),
+      body,
+    });
+    return body;
+  };
   const loadCarts = (pickingLineId: number, item: Item, qty: number) => {
     const size = item.cartLoadQty;
     if (size === undefined) return;
@@ -243,6 +262,7 @@ const mount = (options: {
         packageQty: item.bagQty ?? null,
         packageUomCode: item.bagQty === undefined ? null : 'BAG',
         noStockQty: item.noStockQty ?? 0,
+        shortageQty: item.shortageQty ?? 0,
         locations: (item.locationIds ?? []).map((locationId) => ({
           locationId,
           locationCode: `L${String(locationId)}`,
@@ -422,10 +442,59 @@ const mount = (options: {
       },
     },
     {
+      match: at('/inventory/stock-shortages'),
+      respond: async (request) => {
+        const body = await noteShortageCall(request);
+        const reply = options.shortageReplies?.shift()?.();
+        if (reply !== undefined) return reply;
+        const locationId = body.locationId!;
+        const item = items.find((each) => each.itemId === body.itemId)!;
+        const held = lots
+          .filter((lot) => lot.itemId === body.itemId && (lot.places[locationId] ?? 0) > 0)
+          .map((lot) => {
+            const qty = lot.places[locationId]!;
+            lot.places[locationId] = 0;
+            lot.shortages = { ...lot.shortages, [locationId]: qty };
+            return { lotId: lot.lotId, lotNo: lot.lotNo, qty };
+          });
+        const qty = held.reduce((sum, lot) => sum + lot.qty, 0);
+        item.noStockQty = (item.noStockQty ?? 0) + qty;
+        item.shortageQty = (item.shortageQty ?? 0) + qty;
+        item.locationIds = item.locationIds?.filter((each) => each !== locationId) ?? [];
+        return jsonResponse({ stockShortageId: 1, lots: held }, { status: 201 });
+      },
+    },
+    {
+      match: at('/inventory/stock-shortages:cancel'),
+      respond: async (request) => {
+        const { lotId, locationId } = await noteShortageCall(request);
+        const lot = lots.find((each) => each.lotId === lotId)!;
+        const releasedQty = lot.shortages?.[locationId!] ?? 0;
+        lot.places[locationId!] = releasedQty;
+        lot.shortages = {};
+        return jsonResponse({ lotId, locationId, releasedQty });
+      },
+    },
+    {
       match: at('/inventory/balances'),
       respond: (request) => {
-        const lotId = Number(new URL(request.url).searchParams.get('lotId'));
-        const places = Object.entries(lots.find((each) => each.lotId === lotId)?.places ?? {});
+        const query = new URL(request.url).searchParams;
+        if (query.has('itemId'))
+          return jsonResponse({
+            items: [],
+            page: PAGE,
+            summary: {
+              availableQty: lots
+                .filter((lot) => String(lot.itemId) === query.get('itemId'))
+                .reduce((sum, lot) => sum + (lot.places[Number(query.get('locationId'))] ?? 0), 0),
+            },
+          });
+        const lotId = Number(query.get('lotId'));
+        const lot = lots.find((each) => each.lotId === lotId);
+        const places = Object.entries({
+          ...Object.fromEntries(Object.keys(lot?.shortages ?? {}).map((id) => [id, 0])),
+          ...lot?.places,
+        });
         return jsonResponse({
           items: places.map(([locationId, qty]) => ({
             lotId,
@@ -433,6 +502,7 @@ const mount = (options: {
             locationCode: `L${locationId}`,
             onHandQty: qty,
             availableQty: qty,
+            shortageQty: lot?.shortages?.[Number(locationId)] ?? 0,
           })),
           page: { ...PAGE, total: places.length },
         });
@@ -509,7 +579,7 @@ const mount = (options: {
     });
   };
 
-  return { savedZones, picks, issues, registers, closes, asked, pickByOther };
+  return { savedZones, picks, issues, registers, closes, shortageCalls, asked, pickByOther };
 };
 
 const openOrder = async () => {
@@ -1685,5 +1755,203 @@ describe('대차 한 대씩 피킹', () => {
     await userEvent.click(within(again).getByRole('button', { name: t.unit.submitRegister }));
     expect(await screen.findByText(t.unit.done)).toBeInTheDocument();
     expect(registers.map((each) => each.ifMatch)).toEqual(['"3"', '"4"']);
+  });
+});
+
+describe('실재고 부족', () => {
+  const s = messages.stockShortage;
+  const onePlace = (overrides: Partial<Item> = {}): Item => ({
+    ...PIN,
+    requestedQty: 900,
+    noStockQty: 0,
+    ...overrides,
+  });
+  const openRecord = async () => {
+    await openOrder();
+    await rowOf('PIN');
+    await userEvent.click(await screen.findByRole('button', { name: s.card('PIN') }));
+    await userEvent.click(screen.getByRole('button', { name: s.name }));
+    return screen.findByRole('dialog', { name: s.title });
+  };
+  const chooseReason = async (dialog: HTMLElement) => {
+    const reason = within(dialog).getByRole('button', { name: s.reasons.NOT_FOUND });
+    await waitFor(() => expect(reason).toBeEnabled());
+    await userEvent.click(reason);
+  };
+
+  it('카드를 눌러 기록하면 위치와 품목, 전산 재고를 사번과 함께 보낸다', async () => {
+    const { shortageCalls } = mount({
+      items: [onePlace({ locationIds: [21, 22] })],
+      lots: [{ ...PIN_LOT, places: { 21: 600, 22: 300 } }],
+    });
+    await chooseReason(await openRecord());
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: s.title })).not.toBeInTheDocument(),
+    );
+    expect(shortageCalls).toEqual([
+      {
+        path: '/inventory/stock-shortages',
+        key: expect.any(String) as string,
+        workerNo: '100027',
+        body: {
+          locationId: 21,
+          itemId: 31,
+          reasonCode: 'NOT_FOUND',
+          expectedQty: 600,
+          pickingOrderId: 7,
+        },
+      },
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: s.card('PIN') }));
+    await userEvent.click(screen.getByRole('button', { name: s.name }));
+    await chooseReason(await screen.findByRole('dialog', { name: s.title }));
+    await waitFor(() =>
+      expect(shortageCalls[1]?.body).toMatchObject({ locationId: 22, expectedQty: 300 }),
+    );
+  });
+
+  it('기록하고 나면 덜 찬 대차를 마감할 수 있다', async () => {
+    const DOOR: Item = {
+      itemId: 41,
+      itemCode: 'DOOR',
+      requestedQty: 36,
+      cartLoadQty: 18,
+      noStockQty: 18,
+      locationIds: [22],
+    };
+    const { shortageCalls, closes } = mount({
+      items: [DOOR],
+      lots: [
+        { lotId: 6, lotNo: 'LOT-DOOR', itemId: 41, places: { 21: 10 } },
+        { lotId: 7, lotNo: 'LOT-DOOR-2', itemId: 41, places: { 22: 8 } },
+      ],
+    });
+    await openOrder();
+    await rowOf('DOOR');
+    scanLikeDevice('LOT-DOOR');
+    await screen.findByDisplayValue('10');
+    await userEvent.click(await recordButton());
+    await waitFor(async () => expect(await rowOf('DOOR')).toHaveTextContent('10/36'));
+    await userEvent.click(await screen.findByRole('button', { name: s.card('DOOR') }));
+    await userEvent.click(screen.getByRole('button', { name: s.name }));
+    await chooseReason(await screen.findByRole('dialog', { name: s.title }));
+
+    const dialog = await screen.findByRole('dialog', { name: t.cart.closeTitle });
+    const close = within(dialog).getByRole('button', { name: t.cart.close });
+    await waitFor(() => expect(close).toBeEnabled());
+    await userEvent.click(close);
+    await waitFor(() => expect(closes).toHaveLength(1));
+    expect(shortageCalls).toHaveLength(1);
+  });
+
+  it('결과를 모르면 같은 키와 같은 본문으로 다시 보낸다', async () => {
+    const { shortageCalls } = mount({
+      items: [onePlace()],
+      lots: [{ ...PIN_LOT, places: { 21: 900 } }],
+      shortageReplies: [
+        () => {
+          throw new TypeError('Failed to fetch');
+        },
+        () => jsonResponse({}, { status: 503 }),
+      ],
+    });
+    const dialog = await openRecord();
+    await chooseReason(dialog);
+    await within(dialog).findByText(s.unknown);
+    await chooseReason(dialog);
+    await waitFor(() => expect(shortageCalls).toHaveLength(2));
+    await chooseReason(dialog);
+
+    await waitFor(() => expect(shortageCalls).toHaveLength(3));
+    expect(shortageCalls[1]).toEqual(shortageCalls[0]);
+    expect(shortageCalls[2]).toEqual(shortageCalls[0]);
+  });
+
+  it('수량이 바뀌어 거절되면 새 수량으로 다시 보낸다', async () => {
+    const lot: Lot = { ...PIN_LOT, places: { 21: 900 } };
+    const { shortageCalls } = mount({
+      items: [onePlace()],
+      lots: [lot],
+      shortageReplies: [
+        () => {
+          lot.places[21] = 700;
+          return jsonResponse(
+            {
+              conflictCause: 'user',
+              code: 'SHORTAGE_QTY_CHANGED',
+              message: '그사이 수량이 바뀌었습니다',
+              meta: { availableQty: 700 },
+            },
+            { status: 409 },
+          );
+        },
+      ],
+    });
+    const dialog = await openRecord();
+    await chooseReason(dialog);
+    expect(await within(dialog).findByText('그사이 수량이 바뀌었습니다')).toBeInTheDocument();
+    await chooseReason(dialog);
+
+    await waitFor(() => expect(shortageCalls).toHaveLength(2));
+    expect(shortageCalls.map((each) => each.body.expectedQty)).toEqual([900, 700]);
+    expect(shortageCalls[1]?.key).not.toBe(shortageCalls[0]?.key);
+  });
+
+  it('기록 창이 떠 있는 동안 스캔은 피킹으로 이어지지 않는다', async () => {
+    const { asked } = mount({ items: [onePlace()], lots: [{ ...PIN_LOT, places: { 21: 900 } }] });
+    const dialog = await openRecord();
+    screen.getByLabelText(new RegExp(t.scan.label)).focus();
+    scanLikeDevice('LOT-PIN');
+    await userEvent.click(within(dialog).getByRole('button', { name: s.cancel }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(asked).not.toContain('/trace/lots');
+  });
+
+  it('부족으로 기록한 LOT을 스캔하면 기록을 취소하고 그 위치에서 피킹한다', async () => {
+    const { shortageCalls, picks } = mount({
+      items: [onePlace({ noStockQty: 900, shortageQty: 900, locationIds: [] })],
+      lots: [{ ...PIN_LOT, places: {}, shortages: { 21: 900 } }],
+    });
+    await openOrder();
+    await rowOf('PIN');
+    scanLikeDevice('LOT-PIN');
+    const dialog = await screen.findByRole('dialog', { name: s.found.title });
+    scanLikeDevice('LOT-PIN');
+    expect(picks).toHaveLength(0);
+    await userEvent.click(within(dialog).getByRole('button', { name: s.found.proceed }));
+
+    expect(await screen.findByDisplayValue('900')).toBeInTheDocument();
+    await userEvent.click(await recordButton());
+    await waitFor(() =>
+      expect(picks).toMatchObject([{ lotNo: 'LOT-PIN', qty: 900, locationId: 21 }]),
+    );
+    expect(shortageCalls).toMatchObject([
+      {
+        path: '/inventory/stock-shortages:cancel',
+        workerNo: '100027',
+        body: { lotId: 4, locationId: 21 },
+      },
+    ]);
+  });
+
+  it('피킹할 위치와 부족 위치가 함께 있으면 고르기 전에는 피킹하지 않는다', async () => {
+    const { shortageCalls, picks } = mount({
+      items: [onePlace({ locationIds: [21] })],
+      lots: [{ ...PIN_LOT, places: { 21: 300 }, shortages: { 22: 200 } }],
+    });
+    await openOrder();
+    await rowOf('PIN');
+    scanLikeDevice('LOT-PIN');
+    const places = await screen.findByRole('dialog', { name: t.place.title });
+    expect(screen.queryByDisplayValue('300')).not.toBeInTheDocument();
+    await userEvent.click(within(places).getByRole('button', { name: /B2\.3/ }));
+    const found = await screen.findByRole('dialog', { name: s.found.title });
+    await userEvent.click(within(found).getByRole('button', { name: s.found.proceed }));
+
+    expect(await screen.findByDisplayValue('200')).toBeInTheDocument();
+    await userEvent.click(await recordButton());
+    await waitFor(() => expect(picks).toMatchObject([{ qty: 200, locationId: 22 }]));
+    expect(shortageCalls).toMatchObject([{ body: { lotId: 4, locationId: 22 } }]);
   });
 });

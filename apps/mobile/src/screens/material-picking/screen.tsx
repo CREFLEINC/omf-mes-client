@@ -40,8 +40,16 @@ import {
   type Progress,
 } from '../../patterns/package-qty';
 import { useOutbox } from '../../patterns/outbox';
+import { isShortagePlace, PlaceDialog } from '../../patterns/place-dialog';
 import { referenceLabel } from '../../patterns/reference';
 import { ScanZone } from '../../patterns/scan-zone';
+import { ignoreScannerEnter } from '../../patterns/scanner-enter';
+import {
+  FoundShortageDialog,
+  RecordShortageDialog,
+  ShortageControls,
+  type ShortageTarget,
+} from '../../patterns/stock-shortage';
 import { toApiError } from '../../patterns/request';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
@@ -84,7 +92,6 @@ import {
   queuedTotalsOf,
   toItemPickDraft,
 } from './item-level';
-import { PlaceDialog } from './place-dialog';
 import { UnpickDialog } from './unpick-dialog';
 import {
   bagPlacesOf,
@@ -136,7 +143,6 @@ import {
 } from './queries';
 import { usePickUnit, useRegisterPickUnit, type PickUnitRegister } from './pick-unit';
 import { ReturnedNotice } from './returned-notice';
-import { ignoreScannerEnter } from './scanner-enter';
 import { StockNote } from './stock-note';
 import { useBagUnpick } from './use-bag-unpick';
 import { UnitDialog } from './unit-dialog';
@@ -210,6 +216,12 @@ export const MaterialPickingScreen = () => {
   const [closingKey, setClosingKey] = useState<string | null>(null);
   const [closeError, setCloseError] = useState<string | null>(null);
   const closeCart = useCloseCart();
+  const [shortageKey, setShortageKey] = useState<string | null>(null);
+  const [shortage, setShortage] = useState<{
+    target: ShortageTarget;
+    locationCode: string | null;
+    row: ItemRow;
+  } | null>(null);
   useEffect(() => {
     let dropped = false;
 
@@ -233,6 +245,8 @@ export const MaterialPickingScreen = () => {
     setChosenPlace(null);
     setUnitOpen(false);
     setClosingKey(null);
+    setShortageKey(null);
+    setShortage(null);
     setScanned(null);
     setRejectedItem(null);
     setPickSaveFailed(null);
@@ -373,14 +387,17 @@ export const MaterialPickingScreen = () => {
   );
   const placesLeft =
     foundLot === null ? [] : placesLeftOf(lotPlaces.data ?? [], itemPicks, foundLot.lotNo);
-  const pickPlace =
+  const askedPlace =
     placesLeft.length === 1
       ? (placesLeft[0] ?? null)
       : (placesLeft.find(
           (place) => chosenPlace?.seq === scanSeq && place.locationId === chosenPlace.locationId,
         ) ?? null);
   const placesReady = itemLevel && lotMatched && lotPlaces.isSuccess && !lotPlaces.isFetching;
-  const choosingPlace = placesReady && placesLeft.length > 1 && pickPlace === null;
+  const choosingPlace = placesReady && placesLeft.length > 1 && askedPlace === null;
+  const shortagePlace = askedPlace !== null && isShortagePlace(askedPlace) ? askedPlace : null;
+  const pickPlace = shortagePlace === null ? askedPlace : null;
+  const foundShortage = placesReady ? shortagePlace : null;
   const lotWithoutStock = placesReady && placesLeft.length === 0;
   const guideNames = placeNamesOf(targets);
   const askedNames = useLocationNames(
@@ -474,10 +491,18 @@ export const MaterialPickingScreen = () => {
   const receiveScan = (value: string) => {
     const code = value.trim();
     workResult.clear();
-    if (unpickItemKey !== null || choosingPlace || unitOpen || closing !== undefined) {
+    if (
+      unpickItemKey !== null ||
+      choosingPlace ||
+      foundShortage !== null ||
+      shortage !== null ||
+      unitOpen ||
+      closing !== undefined
+    ) {
       playErrorTone();
       return;
     }
+    setShortageKey(null);
     setWaitingScans((prev) => (prev.includes(code) ? prev : [...prev, code]));
   };
   const scanField = useScanField({ onScan: receiveScan });
@@ -555,7 +580,10 @@ export const MaterialPickingScreen = () => {
     }
   }, [scanMissed, scanSeq]);
 
-  const lotAccepted = lotMatched && !scannedLot.isFetching && (!itemLevel || placesLeft.length > 0);
+  const lotAccepted =
+    lotMatched &&
+    !scannedLot.isFetching &&
+    (!itemLevel || (placesLeft.length > 0 && shortagePlace === null));
   const signaledSeq = useRef(0);
 
   useEffect(() => {
@@ -602,14 +630,16 @@ export const MaterialPickingScreen = () => {
   const awaitingFill =
     lotMatched &&
     (lotStock.isFetching || (qty === '' && filledSeq !== scanSeq && stockNow !== null));
+  const askingPlace = choosingPlace || foundShortage !== null;
   const scanUnsettled =
-    taking || scannedLot.isFetching || scanTargetId !== null || awaitingFill || choosingPlace;
-  const holdsView = busy || (scanUnsettled && !choosingPlace) || waitingScans.length > 0;
+    taking || scannedLot.isFetching || scanTargetId !== null || awaitingFill || askingPlace;
+  const holdsView = busy || (scanUnsettled && !askingPlace) || waitingScans.length > 0;
   useQuietPickingRefresh(
     orderId,
     detail.data === undefined ||
       holdsView ||
-      choosingPlace ||
+      askingPlace ||
+      shortage !== null ||
       (lotMatched && !lotWithoutStock) ||
       unpickItemKey !== null ||
       unitOpen ||
@@ -758,6 +788,7 @@ export const MaterialPickingScreen = () => {
     } else if (holdUnsavedBag()) return;
     setPickSaveFailed(null);
     setRejectedItem(null);
+    setShortageKey(null);
     workResult.clear();
     lineFromScan.current = false;
     setCloseError(null);
@@ -868,6 +899,46 @@ export const MaterialPickingScreen = () => {
       setCloseError(reasonsOf(toApiError(cause)).join(' ') || t.cart.closeFailed);
       playErrorTone();
     }
+  };
+
+  const refreshStock = () => {
+    void queryClient.invalidateQueries({ queryKey: pickingKeys.stocks() });
+    return detail.refetch();
+  };
+
+  const closeShortage = () => {
+    setShortage(null);
+    scanField.focus({ preventScroll: true });
+  };
+
+  const continueAfterShortage = (
+    { target, locationCode, row }: NonNullable<typeof shortage>,
+    recorded: string,
+  ) => {
+    closeShortage();
+    setShortageKey(null);
+    setScanned(null);
+    setQty('');
+    setLastPlace(locationCode);
+    setCloseError(null);
+    setClosingKey(row.key);
+    workResult.show({ tone: 'done', title: messages.stockShortage.recorded(recorded) });
+    const places =
+      queryClient
+        .getQueryData<typeof detail.data>(pickingKeys.order(orderId))
+        ?.items.find((item) => item.itemId === target.itemId)?.locations ?? [];
+    setLineId(
+      places.some((place) => place.locationId !== target.locationId)
+        ? row.target.pickingLineId
+        : null,
+    );
+  };
+
+  const pickFoundLot = (locationId: number) => {
+    setChosenPlace({ seq: scanSeq, locationId });
+    setSessionBags((prev) => prev.filter((bag) => bag.lotNo !== foundLot?.lotNo));
+    void refreshStock();
+    scanField.focus({ preventScroll: true });
   };
 
   const closeUnpick = () => {
@@ -1023,6 +1094,12 @@ export const MaterialPickingScreen = () => {
       inFlight.current = false;
       setBusy(false);
     }
+  };
+
+  const leaveScannedLot = () => {
+    setLineId(null);
+    setScanned(null);
+    scanField.focus({ preventScroll: true });
   };
 
   const clearScannedLot = () => {
@@ -1396,6 +1473,36 @@ export const MaterialPickingScreen = () => {
     if (itemLevel) return (pickPlace ?? line.places?.[0])?.locationId ?? null;
     return line.locationId;
   };
+  const shortagePlaceId =
+    itemLevel && order !== null && isOpenOrder(order) && worker !== null ? cardPlaceId() : null;
+  const cardKey =
+    cardRow === null || shortagePlaceId === null
+      ? null
+      : `${cardRow.key}@${String(shortagePlaceId)}`;
+  const shortageShown = cardKey !== null && shortageKey === cardKey;
+  const toggleShortage = () => {
+    if (holdsViewNow.current) return;
+    setShortageKey(shortageShown ? null : cardKey);
+    scanField.focus({ preventScroll: true });
+  };
+  const openShortage = () => {
+    if (holdsViewNow.current || order === null || cardRow === null || shortagePlaceId === null)
+      return;
+    const { itemId, itemCode, itemName, places } = cardRow.target;
+    setShortage({
+      target: {
+        warehouseId: order.warehouseId,
+        locationId: shortagePlaceId,
+        place: cardPlaceName() ?? '',
+        itemId,
+        itemCode: itemCode ?? '',
+        itemName: itemName ?? '',
+      },
+      locationCode:
+        places?.find((place) => place.locationId === shortagePlaceId)?.locationCode ?? null,
+      row: cardRow,
+    });
+  };
   const stockNote = () => {
     const locationId = cardPlaceId();
     if (order === null || cardLine === null || locationId === null || stockNow === null) {
@@ -1604,7 +1711,7 @@ export const MaterialPickingScreen = () => {
       {wrongItem !== undefined ? (
         <ScannedItem code={wrongItem.itemCode} name={wrongItem.itemName} />
       ) : cardLine === null || nextProgress === null ? null : !entering ? (
-        <div className="pick-card__next">
+        <div className="pick-card__next" data-shortage={shortageShown}>
           <p>
             <strong>{cardPlaceName()}</strong>
             <span>
@@ -1619,6 +1726,15 @@ export const MaterialPickingScreen = () => {
           </p>
           {cardLine.itemName ? <p>{cardLine.itemName}</p> : null}
           {factsRow}
+          {cardKey === null ? null : (
+            <ShortageControls
+              item={cardLine.itemCode ?? lineItemLabel(cardLine)}
+              shown={shortageShown}
+              disabled={queuedPickCount > 0 || pendingUnpick}
+              onToggle={toggleShortage}
+              onOpen={openShortage}
+            />
+          )}
         </div>
       ) : (
         <div className={scannedCard ? 'pick-card__entry' : undefined}>
@@ -1711,7 +1827,7 @@ export const MaterialPickingScreen = () => {
         }}
       />
     );
-  if (!holdsView || settledView.current?.orderId !== orderId) {
+  if ((!holdsView && foundShortage === null) || settledView.current?.orderId !== orderId) {
     settledView.current = {
       orderId,
       result: <WorkResult result={workResult} brief />,
@@ -1863,12 +1979,41 @@ export const MaterialPickingScreen = () => {
           setChosenPlace({ seq: scanSeq, locationId });
           scanField.focus({ preventScroll: true });
         }}
-        onCancel={() => {
-          setLineId(null);
-          setScanned(null);
-          scanField.focus({ preventScroll: true });
-        }}
+        onCancel={leaveScannedLot}
       />
+      {foundShortage === null || foundLot === null || line === null ? null : (
+        <FoundShortageDialog
+          key={`${String(scanSeq)}@${String(foundShortage.locationId)}`}
+          lotId={foundLot.lotId}
+          locationId={foundShortage.locationId}
+          itemCode={line.itemCode ?? ''}
+          itemName={line.itemName ?? ''}
+          place={locationNames.get(foundShortage.locationId) ?? foundShortage.locationCode}
+          qtyText={
+            cardRow === null
+              ? t.pack.qty(formatPackQty(foundShortage.shortageQty), baseUom)
+              : lotQtyTextOf(cardRow, foundShortage.shortageQty)
+          }
+          workerNo={worker?.workerNo ?? null}
+          onClose={leaveScannedLot}
+          onReleased={() => {
+            pickFoundLot(foundShortage.locationId);
+          }}
+        />
+      )}
+      {shortage === null || worker === null ? null : (
+        <RecordShortageDialog
+          target={shortage.target}
+          pickingOrderId={orderId}
+          workerNo={worker.workerNo}
+          qtyTextOf={(each) => lotQtyTextOf(shortage.row, each)}
+          onCancel={closeShortage}
+          onRefresh={refreshStock}
+          onRecorded={(each) => {
+            continueAfterShortage(shortage, lotQtyTextOf(shortage.row, each));
+          }}
+        />
+      )}
       {closing?.open == null ? null : (
         <ConfirmDialog
           open

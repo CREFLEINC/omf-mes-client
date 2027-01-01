@@ -1,14 +1,24 @@
 import { Dialog, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { Button } from '../../patterns/button';
-import { formatPackQty } from '../../patterns/package-qty';
-import type { LotPlace } from './item-level';
+import { Button } from './button';
+import { formatPackQty } from './package-qty';
 import { ignoreScannerEnter } from './scanner-enter';
-import '../../patterns/confirm-dialog.css';
-import '../../patterns/list-box.css';
+import './confirm-dialog.css';
+import './list-box.css';
+import './place-dialog.css';
 
 const t = messages.materialPicking;
+
+export interface LotPlace {
+  locationId: number;
+  locationCode: string;
+  qty: number;
+  shortageQty: number;
+}
+
+export const isShortagePlace = (place: LotPlace): boolean =>
+  place.qty <= 0 && place.shortageQty > 0;
 
 interface PlaceDialogProps {
   open: boolean;
@@ -60,7 +70,11 @@ export const PlaceDialog = ({
             }}
           >
             <strong>{nameOf(place)}</strong>
-            <span>{t.place.stock(t.pack.qty(formatPackQty(place.qty), uom))}</span>
+            <span>
+              {isShortagePlace(place)
+                ? messages.stockShortage.atPlace(t.pack.qty(formatPackQty(place.shortageQty), uom))
+                : t.place.stock(t.pack.qty(formatPackQty(place.qty), uom))}
+            </span>
             <Icon name="chevron_right" size={20} />
           </button>
         </li>

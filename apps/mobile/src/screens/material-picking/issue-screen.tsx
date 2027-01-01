@@ -66,7 +66,7 @@ import { ReturnedNotice } from './returned-notice';
 import { ScanCard, type ScanResult } from './scan-card';
 import { ScanPostEntry, ScanPostPanel } from './scan-post-panel';
 import { useScannedBags } from './scanned-bags';
-import { ignoreScannerEnter } from './scanner-enter';
+import { ignoreScannerEnter } from '../../patterns/scanner-enter';
 import { useBagUnpick } from './use-bag-unpick';
 import { WaitingList } from './waiting-list';
 import './screen.css';

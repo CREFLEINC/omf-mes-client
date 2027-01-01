@@ -108,8 +108,9 @@ describe('품목 단위 지시서', () => {
 
   it('전송 대기 피킹만큼 그 위치의 LOT 재고를 빼고, 남지 않은 위치는 뺀다', () => {
     const places = [
-      { locationId: 21, locationCode: 'A1.1', locationAlias: null, qty: 30 },
-      { locationId: 22, locationCode: 'B2.3', locationAlias: null, qty: 0.3 },
+      { locationId: 21, locationCode: 'A1.1', locationAlias: null, qty: 30, shortageQty: 0 },
+      { locationId: 22, locationCode: 'B2.3', locationAlias: null, qty: 0.3, shortageQty: 0 },
+      { locationId: 23, locationCode: 'C1.1', locationAlias: null, qty: 0, shortageQty: 5 },
     ];
     const picks = queuedItemPicksOf(
       [draft(31, 'LOT-A', 21, '30'), draft(31, 'LOT-A', 22, '0.1'), draft(31, 'LOT-B', 22, '0.1')],
@@ -117,7 +118,8 @@ describe('품목 단위 지시서', () => {
     );
 
     expect(placesLeftOf(places, picks, 'LOT-A')).toEqual([
-      { locationId: 22, locationCode: 'B2.3', locationAlias: null, qty: 0.2 },
+      { locationId: 22, locationCode: 'B2.3', locationAlias: null, qty: 0.2, shortageQty: 0 },
+      { locationId: 23, locationCode: 'C1.1', locationAlias: null, qty: 0, shortageQty: 5 },
     ]);
   });
 

@@ -347,7 +347,11 @@ export const ItemTable = ({
                     >
                       <td className="pick-table__place">
                         {outOfStock ? (
-                          <FitName text={t.lines.noStock} min={11} lines={1} />
+                          <FitName
+                            text={row.shortage > 0 ? messages.stockShortage.name : t.lines.noStock}
+                            min={11}
+                            lines={1}
+                          />
                         ) : shownPlaces.length === 0 ? null : (
                           <span className="pick-table__at-name">
                             {shownPlaces.map((locationId) => (

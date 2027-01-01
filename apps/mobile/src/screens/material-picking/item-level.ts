@@ -3,6 +3,7 @@ import type { components } from '@omf-mes/api-client';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
 import { tidy, type PackageUnit } from '../../patterns/package-qty';
+import type { LotPlace } from '../../patterns/place-dialog';
 import type { ItemRow } from './item-rows';
 import {
   businessDateOf,
@@ -17,12 +18,6 @@ import {
 } from './picking';
 
 export type PickingItemPick = components['schemas']['PickingItemPick'];
-
-export interface LotPlace {
-  locationId: number;
-  locationCode: string;
-  qty: number;
-}
 
 export interface QueuedItemPick {
   itemId: number;
@@ -66,6 +61,7 @@ export const itemTargetsOf = (
       uomId: null,
       uomCode: item.uomCode,
       noStockQty: item.noStockQty ?? 0,
+      shortageQty: item.shortageQty ?? 0,
       places:
         item.pickedQty >= item.requestedQty ? pickedPlacesOf(item.itemId, lines) : item.locations,
     }));
@@ -134,7 +130,7 @@ export const placesLeftOf = (
           .reduce((left, pick) => left - pick.qty, place.qty),
       ),
     }))
-    .filter((place) => place.qty > 0);
+    .filter((place) => place.qty > 0 || place.shortageQty > 0);
 
 export const pickableRestOf = (rows: readonly ItemRow[]): { row: ItemRow; qty: number }[] =>
   rows

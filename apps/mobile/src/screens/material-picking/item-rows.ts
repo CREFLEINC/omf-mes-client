@@ -18,6 +18,7 @@ export interface ItemRow {
   picked: number;
   remaining: number;
   noStock: number;
+  shortage: number;
   locationIds: number[];
 }
 
@@ -86,6 +87,7 @@ export const itemRowsOf = (
       picked,
       remaining,
       noStock: Math.min(noStock, remaining),
+      shortage: unfinished.reduce((sum, line) => sum + (line.shortageQty ?? 0), 0),
       locationIds: [...new Set(places.flatMap(placeIdsOf))],
     };
   });

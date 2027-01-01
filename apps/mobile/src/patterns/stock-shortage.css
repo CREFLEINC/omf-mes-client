@@ -1,0 +1,42 @@
+.shortage-tap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.shortage-open.shortage-open {
+  position: relative;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 var(--space-3, 12px);
+  white-space: nowrap;
+}
+
+.confirm-dialog .shortage-dialog__item {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+
+.confirm-dialog .shortage-dialog__place {
+  margin: 0 0 var(--space-3, 12px);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.confirm-dialog .shortage-dialog__ask {
+  margin: 0;
+}
+
+.confirm-dialog .shortage-dialog__error {
+  margin-block-start: var(--space-3, 12px);
+}
+
+[data-checking='true'] .shortage-open {
+  visibility: hidden;
+}
