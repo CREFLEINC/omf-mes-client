@@ -720,6 +720,29 @@ describe('스캔한 소포장 출고', () => {
     expect(issues).toHaveLength(0);
   });
 
+  it('다 나간 요청에는 끝났다는 안내 하나만 보인다', async () => {
+    mount({ status: 'POSTED', lines: [line([bag(1, { issuedQty: 25 })])] });
+    await userEvent.click(await row(/WH21/));
+
+    expect(await screen.findByText(t.orders.closed)).toBeInTheDocument();
+    expect(screen.queryByText(t.bags.noneOpen)).toBeNull();
+  });
+
+  it('출고를 누른 순간 이미 끝난 요청이면 안내를 한 번만 보인다', async () => {
+    const { issues, server } = mount({ lines: [line([bag(1)])] });
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    const button = await issueButton(1);
+    await waitFor(() => expect(button).toBeEnabled());
+    server.status = 'POSTED';
+    await userEvent.click(button);
+
+    expect(await screen.findByText(t.orders.closed)).toBeInTheDocument();
+    await waitFor(() => expect(button).toBeDisabled());
+    expect(screen.getAllByText(t.orders.closed)).toHaveLength(1);
+    expect(issues).toHaveLength(0);
+  });
+
   it('연결이 끊기면 전송 대기에 담고, 다시 열어도 같은 소포장을 또 내지 않는다', async () => {
     const { issues, server } = mount({ issue: 'offline' });
     await row(/WH21/);

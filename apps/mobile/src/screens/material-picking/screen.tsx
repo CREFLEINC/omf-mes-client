@@ -282,6 +282,7 @@ export const MaterialPickingScreen = () => {
   };
 
   const order = detail.data?.order ?? null;
+  const isClosed = order !== null && !isOpenOrder(order);
   const lines = detail.data?.lines ?? [];
   const itemLevel = isItemLevel(order);
   const targets: PickTarget[] = itemLevel ? itemTargetsOf(detail.data?.items ?? [], lines) : lines;
@@ -1916,19 +1917,18 @@ export const MaterialPickingScreen = () => {
 
       {shown.card}
 
-      {order !== null && !isOpenOrder(order) ? (
-        <AlertBanner variant="error" title={t.orders.closed} />
-      ) : null}
+      {isClosed ? <AlertBanner variant="error" title={t.orders.closed} /> : null}
 
       {queuedIssues === 0 || busy ? null : <AlertBanner variant="warning" title={t.issueQueued} />}
       {pendingUnpick && !busy ? (
         <AlertBanner variant="warning" title={t.bags.lockedUnpick} />
       ) : null}
       <ReturnedNotice rejected={rejected} pickingOrderId={orderId} lines={lines} />
-      {targets.length === 0 || unpickedLines > 0 ? null : (
+      {isClosed || targets.length === 0 || unpickedLines > 0 ? null : (
         <AlertBanner variant="info" title={openBags.length > 0 ? t.allPicked : t.allIssued} />
       )}
-      {itemLevel &&
+      {!isClosed &&
+      itemLevel &&
       unpickedLines > 0 &&
       pickableRest.length === 0 &&
       hasIssuedAllPicked(lines, alreadyIssued, queued) ? (

@@ -133,6 +133,7 @@ export const MaterialIssueScreen = () => {
   latest.current = { pendingOf, rejected, orderId };
 
   const order = detail.data?.order ?? null;
+  const isClosed = order !== null && !isOpenOrder(order);
   const lines = detail.data?.lines ?? [];
   const pendingIssues = pendingOf(t.record.issued);
   const queuedIssues = queuedIssueCountOf(pendingIssues, orderId ?? -1);
@@ -481,7 +482,7 @@ export const MaterialIssueScreen = () => {
       }
       const now = refreshed.data;
       if (!isOpenOrder(now.order)) {
-        setReview({ title: t.orders.closed, lines: [] });
+        playErrorTone();
         return;
       }
       const nowOpen = openBagsOf(
@@ -886,9 +887,7 @@ export const MaterialIssueScreen = () => {
           </Link>
         )}
       </ScanCard>
-      {order !== null && !isOpenOrder(order) ? (
-        <AlertBanner variant="error" title={t.orders.closed} />
-      ) : null}
+      {isClosed ? <AlertBanner variant="error" title={t.orders.closed} /> : null}
       {pendingUnpick && !busy ? (
         <AlertBanner variant="warning" title={t.bags.lockedUnpick} />
       ) : null}
@@ -910,7 +909,9 @@ export const MaterialIssueScreen = () => {
         <FailureBanner variant="error" title={failureText(detail.error, t.lines.loadFailed)} />
       ) : null}
       {order !== null && openBags.length === 0 ? (
-        <EmptyList compact text={t.bags.noneOpen} />
+        isClosed ? null : (
+          <EmptyList compact text={t.bags.noneOpen} />
+        )
       ) : fixing ? (
         <BagCheck
           groups={bagGroupsOf(openBags)}
