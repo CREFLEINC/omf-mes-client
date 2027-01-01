@@ -8,6 +8,8 @@ import {
   placesLeftOf,
   queuedItemPicksOf,
   queuedTotalsOf,
+  scannedUnitOf,
+  steadyUnitOf,
   toItemPickDraft,
 } from './item-level';
 import { isOfOrder, queuedPicksOf, type PickingItem, type PickingOrder } from './picking';
@@ -139,6 +141,31 @@ describe('품목 단위 지시서', () => {
     expect(pickableRestOf(rows).map(({ row, qty }) => [row.target.itemId, qty])).toEqual([
       [1, 900],
     ]);
+  });
+});
+
+describe('steadyUnitOf', () => {
+  const bag = (qtyPerPackage: number) => ({ unitName: 'BAG', qtyPerPackage });
+
+  it('피킹한 LOT과 상관없이 품목 기준정보의 단위를 쓴다', () => {
+    const items = [item(1, { packageQty: 168, packageUomCode: 'BAG' }), item(2)];
+
+    expect(steadyUnitOf(items, 1, bag(18))).toEqual(bag(168));
+    expect(
+      steadyUnitOf([item(1, { packageQty: null, packageUomCode: null })], 1, bag(18)),
+    ).toBeNull();
+    expect(steadyUnitOf([item(1, { packageQty: 1, packageUomCode: 'BAG' })], 1, bag(1))).toBeNull();
+  });
+
+  it('품목 단위를 주지 않는 응답이면 LOT의 단위를 쓰되 한 개들이는 뺀다', () => {
+    expect(steadyUnitOf([], 1, bag(18))).toEqual(bag(18));
+    expect(steadyUnitOf([], 1, bag(1))).toBeNull();
+  });
+
+  it('스캔한 LOT의 크기가 같을 때만 그 단위로 입력한다', () => {
+    expect(scannedUnitOf(bag(400), bag(400))).toEqual(bag(400));
+    expect(scannedUnitOf(bag(168), bag(18))).toBeNull();
+    expect(scannedUnitOf(null, bag(18))).toBeNull();
   });
 });
 

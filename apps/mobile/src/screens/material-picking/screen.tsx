@@ -87,6 +87,8 @@ import { ItemTable, MAX_PLACE_LINES } from './item-table';
 import {
   isItemLevel,
   itemPackagesOf,
+  scannedUnitOf,
+  steadyUnitOf,
   placeNamesOf,
   itemTargetsOf,
   pickableRestOf,
@@ -372,7 +374,12 @@ export const MaterialPickingScreen = () => {
     : null;
   const lotUnit = lotPackage?.qtyPerPackage === 1 ? null : lotPackage;
   const packageUnit =
-    line === null || cart !== null ? null : countedUnitOf(lotUnit, [line.plannedQty]);
+    line === null || cart !== null
+      ? null
+      : countedUnitOf(
+          scannedUnitOf(steadyUnitOf(detail.data?.items ?? [], line.itemId, lotUnit), lotUnit),
+          [line.plannedQty],
+        );
   const byPackage = packageUnit !== null && entryUnit === PACKAGE_UNIT;
   const uoms = useUomCodes(foundLot !== null || targets.length > 0);
   const linePackages = useLinePackages(lines);
@@ -1320,14 +1327,16 @@ export const MaterialPickingScreen = () => {
   const itemPackOf = (row: ItemRow): PackageUnit | null =>
     cartSizeOf(row.target) !== null
       ? null
-      : (itemUnitOf(
-          itemLevel
-            ? { ...row, lines: lines.filter((each) => each.itemId === row.target.itemId) }
-            : row,
-          linePackages,
-        ) ??
-        itemPackages.get(row.target.itemId) ??
-        null);
+      : steadyUnitOf(
+          detail.data?.items ?? [],
+          row.target.itemId,
+          itemUnitOf(
+            itemLevel
+              ? { ...row, lines: lines.filter((each) => each.itemId === row.target.itemId) }
+              : row,
+            linePackages,
+          ),
+        );
 
   if (orderId === null) {
     settledView.current = null;
@@ -1385,7 +1394,8 @@ export const MaterialPickingScreen = () => {
 
     return unit === null ? t.pack.qty(formatPackQty(qty), uom) : packageText(qty, unit, uom);
   };
-  const cardUnit = packageUnit ?? (cardRow === null ? null : itemPackOf(cardRow));
+  const lotUnitOfCard = entering && cart === null ? lotUnit : null;
+  const cardUnit = packageUnit ?? lotUnitOfCard ?? (cardRow === null ? null : itemPackOf(cardRow));
 
   const padOpen = keypadOpen && line !== null && matched;
 

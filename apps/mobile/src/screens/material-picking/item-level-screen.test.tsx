@@ -44,6 +44,7 @@ interface Lot {
   itemId: number;
   places: Record<number, number>;
   shortages?: Record<number, number>;
+  bag?: number;
 }
 
 interface Item {
@@ -177,6 +178,16 @@ const mount = (options: {
       labelPrinted: false,
     };
   };
+  const packageOf = ({ bag, places }: Lot) =>
+    bag === undefined
+      ? null
+      : {
+          uomId: 10,
+          uomCode: 'BAG',
+          uomName: '봉지',
+          count: Object.values(places).reduce((sum, qty) => sum + qty, 0) / bag,
+          qtyPerPackage: bag,
+        };
   let itemVersion = 3;
   let conflictLeft = options.registerConflict === true ? 1 : 0;
   const pickUnitOf = (lot: Lot) => {
@@ -451,9 +462,27 @@ const mount = (options: {
                     uomId: 9,
                     statusCode: lot.statusCode ?? 'NORMAL',
                     lifecycleStatusCode: 'ACTIVE',
+                    package: packageOf(lot),
                   },
                 ],
           page: PAGE,
+        });
+      },
+    },
+    {
+      match: (request) => /^\/trace\/lots\/\d+$/.test(new URL(request.url).pathname),
+      respond: (request) => {
+        const lot = lots.find((each) => request.url.endsWith(`/${String(each.lotId)}`))!;
+        return jsonResponse({
+          lot: {
+            lotId: lot.lotId,
+            lotNo: lot.lotNo,
+            itemId: lot.itemId,
+            uomId: 9,
+            statusCode: 'NORMAL',
+            lifecycleStatusCode: 'ACTIVE',
+            package: packageOf(lot),
+          },
         });
       },
     },
@@ -1769,6 +1798,57 @@ describe('대차 한 대씩 피킹', () => {
     expect(screen.getByRole('button', { name: t.unit.fix })).toBeInTheDocument();
     expect(screen.getByDisplayValue('1200')).toBeInTheDocument();
     expect(registers[0]?.body).toEqual({ lotId: PIN_LOT.lotId, unitCode: 'CART', qty: 24 });
+  });
+
+  const pickWhole = async (lotNo: string, qty: string) => {
+    scanLikeDevice(lotNo);
+    await screen.findByDisplayValue(qty);
+    await userEvent.click(await recordButton());
+  };
+
+  it('1 BAG이 1 EA인 자재는 피킹한 뒤에도 EA로 보인다', async () => {
+    const { picks } = mount({
+      items: [{ ...PIN, requestedQty: 33, bagQty: 1 }],
+      lots: [{ ...PIN_LOT, places: { 21: 24 }, bag: 1 }],
+    });
+    await openOrder();
+    expect(await rowOf('PIN')).toHaveTextContent('0/33 EA');
+
+    await pickWhole('LOT-PIN', '24');
+    await waitFor(() => expect(picks).toHaveLength(1));
+    await waitFor(async () => expect(await rowOf('PIN')).toHaveTextContent('24/33 EA'));
+    expect(screen.queryByText(/BAG/)).not.toBeInTheDocument();
+  });
+
+  it('LOT의 BAG 크기가 품목과 다르면 스캔하는 동안에도 피킹한 뒤에도 EA로 보인다', async () => {
+    const { picks } = mount({
+      items: [{ ...PIN, requestedQty: 18, bagQty: 168 }],
+      lots: [{ ...PIN_LOT, places: { 21: 18 }, bag: 18 }],
+    });
+    await openOrder();
+    expect(await rowOf('PIN')).toHaveTextContent('0/18 EA');
+
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('18');
+    expect(await rowOf('PIN')).toHaveTextContent('18/18 EA');
+    expect(screen.getByText('1 BAG 18 EA')).toBeInTheDocument();
+    await userEvent.click(await recordButton());
+
+    await waitFor(() => expect(picks).toMatchObject([{ lotNo: 'LOT-PIN', qty: 18 }]));
+    await waitFor(async () => expect(await rowOf('PIN')).toHaveTextContent('18/18 EA'));
+  });
+
+  it('LOT의 BAG 크기가 품목과 같으면 끝까지 BAG으로 보인다', async () => {
+    const { picks } = mount({
+      items: [{ ...PIN, requestedQty: 800, bagQty: 400 }],
+      lots: [{ ...PIN_LOT, places: { 21: 400 }, bag: 400 }],
+    });
+    await openOrder();
+    expect(await rowOf('PIN')).toHaveTextContent('0/2 BAG');
+
+    await pickWhole('LOT-PIN', '1');
+    await waitFor(() => expect(picks).toMatchObject([{ qty: 400 }]));
+    await waitFor(async () => expect(await rowOf('PIN')).toHaveTextContent('1/2 BAG'));
   });
 
   it('포장 단위 고치기는 낱개 입력으로 바꿨을 때만 보인다', async () => {

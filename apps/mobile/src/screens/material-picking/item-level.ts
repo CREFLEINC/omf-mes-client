@@ -84,6 +84,29 @@ export const itemPackagesOf = (items: readonly PickingItem[]): ReadonlyMap<numbe
     ),
   );
 
+const withoutSingles = (unit: PackageUnit | null): PackageUnit | null =>
+  unit?.qtyPerPackage === 1 ? null : unit;
+
+export const steadyUnitOf = (
+  items: readonly PickingItem[],
+  itemId: number,
+  unitOfLots: PackageUnit | null,
+): PackageUnit | null => {
+  const item = items.find((each) => each.itemId === itemId);
+
+  return item?.packageQty === undefined
+    ? withoutSingles(unitOfLots)
+    : (itemPackagesOf([item]).get(itemId) ?? null);
+};
+
+export const scannedUnitOf = (
+  steady: PackageUnit | null,
+  unitOfLot: PackageUnit | null,
+): PackageUnit | null =>
+  steady !== null && unitOfLot !== null && steady.qtyPerPackage === unitOfLot.qtyPerPackage
+    ? steady
+    : null;
+
 export const queuedItemPicksOf = (
   entries: readonly QueuedEntry[],
   pickingOrderId: number,
