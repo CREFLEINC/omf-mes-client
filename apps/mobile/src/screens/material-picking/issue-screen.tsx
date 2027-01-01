@@ -11,7 +11,6 @@ import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { playErrorTone } from '../../patterns/error-tone';
 import { FailureBanner } from '../../patterns/failure-banner';
-import { ListLoading } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
 import { useOutbox, type OutboxDraft } from '../../patterns/outbox';
@@ -36,9 +35,11 @@ import {
   toCartIssueDraft,
   type Bag,
 } from './bags';
-import { cartKeyOf, issueCartsOf, type IssueCart } from './cart';
+import { cartKeyOf, issueCartsOf, keysOfCart, type IssueCart } from './cart';
 import { IssueCancelPanel } from './issue-cancel-panel';
 import { issueErrorsOf, reasonsOf } from './issue-errors';
+import { issueRowsOf } from './issue-rows';
+import { IssueTable } from './issue-table';
 import { IssueOutcomeView, type IssueOutcome } from './issue-outcome';
 import { appendIssued, goodsIssueNoOf, splitLinesOf } from './issued-record';
 import { destinationOf, NOT_SET } from './order-groups';
@@ -61,8 +62,9 @@ import {
   usePickingOrders,
 } from './queries';
 import { ReturnedNotice } from './returned-notice';
+import { ScanCard, type ScanResult } from './scan-card';
 import { ScanPostEntry, ScanPostPanel } from './scan-post-panel';
-import { useScannedBags } from './scanned-bags';
+import { useScannedBags, useScannedLotCounts } from './scanned-bags';
 import { ignoreScannerEnter } from './scanner-enter';
 import { useBagUnpick } from './use-bag-unpick';
 import { WaitingList } from './waiting-list';
@@ -101,6 +103,8 @@ export const MaterialIssueScreen = () => {
   const [looking, setLooking] = useState(false);
   const [panel, setPanel] = useState<'cancel' | 'scanPost' | null>(null);
   const [scannedBags, setScannedBags] = useScannedBags(orderId, worker?.workerNo ?? null);
+  const scannedOf = useScannedLotCounts(worker?.workerNo ?? null);
+  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [review, setReview] = useState<{ title: string; lines: string[] } | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -138,6 +142,11 @@ export const MaterialIssueScreen = () => {
   const chosenCarts = carts.filter((cart) => scannedBags.has(cartKeyOf(cart.id)));
   const scannedLoose = looseBags.filter((bag) => scannedBags.has(bag.key));
   const leftCount = looseBags.length - scannedLoose.length;
+  const rows = issueRowsOf(carts, looseBags, scannedBags);
+  const scannedRow =
+    scanResult?.tone === 'success'
+      ? (rows.find((row) => row.keys.includes(scanResult.key)) ?? null)
+      : null;
   const sendingOf = (cartCount: number, bagCount: number): string => {
     const cartsText = t.cart.count(cartCount);
     const bagsText = t.bags.count(bagCount);
@@ -180,6 +189,7 @@ export const MaterialIssueScreen = () => {
   const openOrder = (pickingOrderId: number | null) => {
     setOrderId(pickingOrderId);
     setCandidates(null);
+    setScanResult(null);
     setNotice(null);
     setReview(null);
     setSaveFailed(false);
@@ -193,18 +203,28 @@ export const MaterialIssueScreen = () => {
     playErrorTone();
   };
 
+  const showScan = (result: ScanResult) => {
+    setNotice(null);
+    setScanResult(result);
+    if (result.tone === 'success') signal('confirm');
+    else if (result.tone === 'warning') signal('warn');
+    else playErrorTone();
+  };
+
+  const failScan = (title: string, lotNo: string | null = null) => {
+    showScan({ tone: 'error', title, lotNo });
+  };
+
   const scanCart = async (pickingCartId: number) => {
     const cart = carts.find((each) => each.id === pickingCartId);
 
     if (cart !== undefined) {
       if (chosenCarts.includes(cart)) {
-        setNotice({ variant: 'warning', title: t.cart.again });
-        signal('warn');
+        showScan({ tone: 'warning', title: t.cart.again, lotNo: null });
         return;
       }
-      setScannedBags((prev) => new Set([...prev, cartKeyOf(cart.id)]));
-      setNotice({ variant: 'success', title: t.issueScreen.checked(t.cart.name(cart.number)) });
-      signal('confirm');
+      setScannedBags((prev) => new Set([...prev, ...keysOfCart(cart)]));
+      showScan({ tone: 'success', key: cartKeyOf(cart.id), lotNo: null });
       return;
     }
 
@@ -215,16 +235,17 @@ export const MaterialIssueScreen = () => {
       const { statusCode, pickingOrderId } = await findCart(pickingCartId);
       if (latest.current.orderId !== orderId) return;
       if (statusCode !== 'READY') {
-        fail(statusCode === 'ISSUED' ? t.cart.issued : t.cart.voided);
+        failScan(statusCode === 'ISSUED' ? t.cart.issued : t.cart.voided);
       } else if (pickingOrderId !== orderId) {
-        fail(t.cart.otherOrder);
+        failScan(t.cart.otherOrder);
       } else {
         void detail.refetch();
-        fail(t.cart.scanAgain);
+        failScan(t.cart.scanAgain);
       }
     } catch {
-      if (latest.current.orderId === orderId) fail(t.cart.lookupFailed);
+      if (latest.current.orderId === orderId) failScan(t.cart.lookupFailed);
     } finally {
+      setNotice(null);
       setLooking(false);
     }
   };
@@ -241,7 +262,7 @@ export const MaterialIssueScreen = () => {
       ) &&
       !looseBags.some(({ lot }) => lot.lotNo === code)
     ) {
-      fail(t.cart.useLabel);
+      failScan(t.cart.useLabel, code);
       return;
     }
 
@@ -251,19 +272,14 @@ export const MaterialIssueScreen = () => {
       const keys = found.bags.map((bag) => bag.key);
       setScannedBags((prev) => new Set([...prev, ...keys]));
       setChosenBags((prev) => new Set([...prev].filter((key) => !keys.includes(key))));
-      setNotice({
-        variant: 'success',
-        title: t.issueScreen.checked(found.bags[0]?.line.itemCode ?? ''),
-      });
-      signal('confirm');
+      showScan({ tone: 'success', key: keys[0] ?? '', lotNo: code });
       return;
     }
     if (found.kind === 'again') {
-      setNotice({ variant: 'warning', title: t.bags.again });
-      signal('warn');
+      showScan({ tone: 'warning', title: t.bags.again, lotNo: code });
       return;
     }
-    fail(t.bags[found.kind]);
+    failScan(t.bags[found.kind], code);
   };
 
   const lookUp = async (code: string) => {
@@ -319,23 +335,26 @@ export const MaterialIssueScreen = () => {
     scanBag(code);
   });
 
-  const scanField = useScanField({
-    onScan: (value) => {
-      const code = value.trim();
-      if (code === '') return;
-      workResult.clear();
-      if (dialog !== null || busy) {
-        playErrorTone();
-        return;
-      }
-      if (candidates !== null) {
-        setCandidates(null);
-        setWaitingScans([code]);
-        return;
-      }
-      setWaitingScans((prev) => (prev.includes(code) ? prev : [...prev, code]));
-    },
-  });
+  const receiveScan = (value: string) => {
+    const code = value.trim();
+    if (code === '') return;
+    workResult.clear();
+    if (dialog !== null || busy) {
+      playErrorTone();
+      return;
+    }
+    if (candidates !== null) {
+      setCandidates(null);
+      setWaitingScans([code]);
+      return;
+    }
+    setWaitingScans((prev) => (prev.includes(code) ? prev : [...prev, code]));
+  };
+  const scanField = useScanField({ onScan: receiveScan });
+  const scanFromSearch = (code: string) => {
+    receiveScan(code);
+    scanField.focus({ preventScroll: true });
+  };
 
   const stopFixing = () => {
     setFixing(false);
@@ -370,6 +389,7 @@ export const MaterialIssueScreen = () => {
     setSaveFailed(false);
     setReview(null);
     setNotice(null);
+    setScanResult(null);
 
     try {
       const refreshed = await detail.refetch();
@@ -400,7 +420,7 @@ export const MaterialIssueScreen = () => {
       );
       if (gone.length > 0 || resized || goneCarts.length > 0) {
         const keptCarts = chosenCarts.filter((cart) => !goneCarts.includes(cart));
-        setScannedBags(() => new Set([...kept, ...keptCarts.map((cart) => cartKeyOf(cart.id))]));
+        setScannedBags(() => new Set([...kept, ...keptCarts.flatMap(keysOfCart)]));
         setReview({
           title: t.bags.changed,
           lines: [
@@ -468,7 +488,7 @@ export const MaterialIssueScreen = () => {
         );
       const savedKeys = new Set(
         saved.flatMap((job) => [
-          ...job.carts.map((cart) => cartKeyOf(cart.id)),
+          ...job.carts.flatMap(keysOfCart),
           ...job.bags.map((bag) => bag.key),
         ]),
       );
@@ -678,6 +698,8 @@ export const MaterialIssueScreen = () => {
         <WaitingList
           orders={orders}
           only={candidates}
+          scannedOf={scannedOf}
+          onScan={scanFromSearch}
           scanPostEntry={
             <ScanPostEntry
               onOpen={() => {
@@ -700,6 +722,7 @@ export const MaterialIssueScreen = () => {
     );
   }
 
+  const uomOf = (uomId: number) => uomLabelOf(uoms.data, uomId);
   const listedOrder = orders.data?.find((each) => each.pickingOrderId === orderId);
   const otherActions = [
     {
@@ -716,14 +739,16 @@ export const MaterialIssueScreen = () => {
       disabled: busy || openBags.length === 0 || pendingUnpick || queuedPicks || queuedIssues > 0,
       onPick: () => {
         setNotice(null);
+        setScanResult(null);
         setFixing(true);
       },
     },
   ];
 
   return (
-    <div className="picking-out with-bottom-action-bar">
+    <div className="picking-out picking-out--issue with-bottom-action-bar">
       {scanHead}
+      <ScanCard result={scanResult} row={scannedRow} uomOf={uomOf} />
       {order !== null && !isOpenOrder(order) ? (
         <AlertBanner variant="error" title={t.orders.closed} />
       ) : null}
@@ -744,29 +769,15 @@ export const MaterialIssueScreen = () => {
         </AlertBanner>
       )}
       <ReturnedNotice rejected={rejected} pickingOrderId={orderId} lines={lines} />
-      {detail.isPending ? (
-        <section className="bag-check" aria-label={t.bags.legend}>
-          <p className="bag-check__head">
-            <strong>
-              {listedOrder === undefined ? '' : destinationOf(listedOrder, t.orders.toWorkOrder)}
-            </strong>
-          </p>
-          <ListLoading label={t.issueScreen.loading} rows={12} />
-        </section>
-      ) : null}
       {detail.isError ? (
         <FailureBanner variant="error" title={failureText(detail.error, t.lines.loadFailed)} />
       ) : null}
-      {order === null ? null : openBags.length === 0 ? (
+      {order !== null && openBags.length === 0 ? (
         <EmptyList compact text={t.bags.noneOpen} />
-      ) : (
+      ) : fixing ? (
         <BagCheck
-          title={destinationOf(order, t.orders.toWorkOrder)}
-          groups={bagGroupsOf(fixing ? openBags : looseBags)}
-          carts={fixing ? [] : carts}
-          uomOf={(uomId) => uomLabelOf(uoms.data, uomId)}
+          groups={bagGroupsOf(openBags)}
           scanned={scannedBags}
-          fixing={fixing}
           chosen={chosenBags}
           onChoose={(key) => {
             setChosenBags((prev) => {
@@ -777,7 +788,19 @@ export const MaterialIssueScreen = () => {
             });
           }}
         />
-      )}
+      ) : detail.isPending || order !== null ? (
+        <IssueTable
+          order={order ?? listedOrder ?? null}
+          rows={rows}
+          loading={detail.isPending}
+          currentKey={scannedRow?.key ?? null}
+          uomOf={uomOf}
+          onInfoClosed={() => {
+            scanField.focus({ preventScroll: true });
+          }}
+          onScan={scanFromSearch}
+        />
+      ) : null}
       <section className="picking-out__section">
         {issueTypes.isError ? <AlertBanner variant="error" title={t.issueTypeLoadFailed} /> : null}
         {issueTypes.isSuccess && issueTypes.data.length === 0 ? (
@@ -816,7 +839,6 @@ export const MaterialIssueScreen = () => {
         />
       ) : (
         <BottomActionBar
-          prompt={scannedLoose.length === 0 ? undefined : t.bags.issueHint}
           primary={{
             label:
               chosenCarts.length > 0

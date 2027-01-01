@@ -242,6 +242,8 @@ const mount = (options: Options = {}) => {
 
 const label = (n: number) => `${BOX}-S${String(n)}`;
 const row = (name: RegExp) => screen.findByRole('button', { name });
+const orderRow = async (name: RegExp) => (await row(name)).closest('tr');
+const card = () => screen.findByRole('region', { name: t.issueScreen.card });
 const issueButton = (count: number) => screen.findByRole('button', { name: t.bags.issue(count) });
 const passPartial = async (count: number) => {
   const only = screen.queryByRole('button', { name: t.bags.issueOnly(t.bags.count(count)) });
@@ -272,9 +274,9 @@ describe('자재 출고 목록', () => {
   it('출고를 기다리는 요청만 묻고 도착지와 남은 개수를 보인다', async () => {
     const { lists } = mount();
 
-    expect(await row(/WH21/)).toHaveTextContent('12-31 요청 12품목');
-    expect(await row(/WH21/)).toHaveTextContent('3개');
-    expect(screen.getByRole('heading')).toHaveTextContent(t.issueScreen.waiting(2));
+    expect(await orderRow(/WH21/)).toHaveTextContent('0/3');
+    expect(screen.getByRole('rowheader')).toHaveTextContent('12-31');
+    expect(screen.getByRole('heading')).toHaveTextContent(`${t.issueScreen.waitingLegend}2`);
     expect(Object.fromEntries(lists[0]!)).toMatchObject({
       statusCode: 'REGISTERED',
       wholeLot: 'false',
@@ -288,9 +290,11 @@ describe('자재 출고 목록', () => {
 
     scanLikeDevice(label(2));
 
-    expect(await screen.findByText(t.issueScreen.checked('ABC-123'))).toBeInTheDocument();
+    expect(await card()).toHaveTextContent('ABC-123');
+    expect(await card()).toHaveTextContent(label(2));
+    expect(await card()).toHaveTextContent('1/3');
     expect(await issueButton(1)).toBeEnabled();
-    expect(screen.getAllByText('1 / 3')).toHaveLength(2);
+    expect(screen.getByText(t.issueScreen.scanned(1, 3))).toBeInTheDocument();
     expect(lists.some((each) => each.get('waitingLotNo') === label(2))).toBe(true);
   });
 
@@ -338,6 +342,58 @@ describe('자재 출고 목록', () => {
   });
 });
 
+describe('출고 화면 목록', () => {
+  const two = () => [
+    line([bag(1)]),
+    line([bag(8), bag(9)], {
+      pickingLineId: 42,
+      itemId: 32,
+      itemCode: 'XYZ-9',
+      itemName: '나사',
+    }),
+  ];
+  const codes = () =>
+    screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((each) =>
+        each.querySelector('.pick-table__code')?.textContent?.replaceAll('\u2011', '-'),
+      );
+
+  it('스캔하던 자재를 맨 위에, 다 스캔한 자재를 맨 아래에 둔다', async () => {
+    mount({ lines: two() });
+    await userEvent.click(await row(/WH21/));
+    await screen.findByText(t.issueScreen.scanned(0, 3));
+    expect(codes()).toEqual(['ABC-123', 'XYZ-9']);
+
+    scanLikeDevice(label(1));
+    await issueButton(1);
+    expect(codes()).toEqual(['XYZ-9', 'ABC-123']);
+  });
+
+  it('필터로 품목을 찾고, 다 스캔한 것만 본다', async () => {
+    mount({ lines: two() });
+    await userEvent.click(await row(/WH21/));
+    await screen.findByText(t.issueScreen.scanned(0, 3));
+    await userEvent.click(screen.getByRole('button', { name: messages.common.itemFilter.toggle }));
+    await userEvent.type(screen.getByRole('searchbox', { name: t.issueScreen.search }), '나사');
+    expect(codes()).toEqual(['XYZ-9']);
+
+    await userEvent.click(screen.getByRole('button', { name: t.lines.doneOnly }));
+    expect(screen.getByText(t.issueScreen.noneScanned)).toBeInTheDocument();
+  });
+
+  it('출고 대기 목록을 도착지로 찾는다', async () => {
+    mount();
+    await row(/WH21/);
+    await userEvent.click(screen.getByRole('button', { name: messages.common.itemFilter.toggle }));
+    await userEvent.type(screen.getByRole('searchbox', { name: t.orders.search }), 'wh22');
+
+    expect(await row(/WH22/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /WH21/ })).toBeNull();
+  });
+});
+
 describe('스캔한 소포장 출고', () => {
   it('스캔한 것만 출고하고 목록으로 돌아가 남은 개수를 보인다', async () => {
     const { issues } = mount();
@@ -348,7 +404,7 @@ describe('스캔한 소포장 출고', () => {
     await issueNow(2);
 
     expect(await screen.findByRole('status')).toHaveTextContent('WH21 소포장 2개 출고했습니다');
-    await waitFor(async () => expect(await row(/WH21/)).toHaveTextContent('1개'));
+    await waitFor(async () => expect(await orderRow(/WH21/)).toHaveTextContent('0/1'));
     expect(issues).toHaveLength(1);
     expect(issues[0]!.headers.get('X-Worker-No')).toBe(WORKER_NO);
     expect(await issues[0]!.clone().json()).toMatchObject({
@@ -365,7 +421,7 @@ describe('스캔한 소포장 출고', () => {
   it('원래 LOT 라벨, 목록에 없는 것, 두 번 스캔, 이미 나간 소포장을 가려 알린다', async () => {
     mount({ lines: [line([bag(1), bag(2, { issuedQty: 25 })])] });
     await userEvent.click(await row(/WH21/));
-    await screen.findByText('0 / 1', { selector: 'span' });
+    await screen.findByText(t.issueScreen.scanned(0, 1));
 
     scanLikeDevice(BOX);
     expect(await screen.findByText(t.bags.box)).toBeInTheDocument();
@@ -406,6 +462,8 @@ describe('스캔한 소포장 출고', () => {
     act(() => {
       runBackStep();
     });
+    expect(await orderRow(/WH21/)).toHaveTextContent('1/3');
+    expect(screen.getByRole('img', { name: t.issueScreen.scanned(1, 3) })).toBeInTheDocument();
     await userEvent.click(await row(/WH21/));
 
     expect(await issueButton(1)).toBeInTheDocument();
@@ -466,7 +524,7 @@ describe('스캔한 소포장 출고', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('전송 대기');
     await userEvent.click(await row(/WH21/));
     expect(await screen.findByText(t.issueQueued)).toBeInTheDocument();
-    expect(await screen.findByText('0 / 2', { selector: 'span' })).toBeInTheDocument();
+    expect(await screen.findByText(t.issueScreen.scanned(0, 2))).toBeInTheDocument();
 
     server.issue = 'ok';
     act(() => {
@@ -485,7 +543,7 @@ describe('스캔한 소포장 출고', () => {
     expect(await screen.findByText(t.rejected.title)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: t.rejected.action })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: t.issueScreen.toList }));
-    expect(await row(/WH21/)).toHaveTextContent('3개');
+    expect(await orderRow(/WH21/)).toHaveTextContent('0/3');
   });
 
   it('거부 사유는 서버의 줄 번호 대신 품목과 LOT으로 보인다', async () => {
@@ -684,7 +742,7 @@ describe('대차 출고', () => {
   ];
   const cartLabel = (id: number, number = 1) => `OMF-CART|${String(id)}|PK-7|${String(number)}`;
   const cartRow = async (number: number) =>
-    (await screen.findByText(t.cart.name(number))).closest('li');
+    (await screen.findByText(t.cart.name(number), { selector: 'td span' })).closest('tr');
   const scanCarts = async (...numbers: number[]) => {
     for (const number of numbers) {
       scanLikeDevice(cartLabel(500 + number, number));
@@ -705,7 +763,7 @@ describe('대차 출고', () => {
     const { issues, cartIssues } = mount({ lines: twoCarts() });
     await open();
 
-    expect(screen.getByText('0 / 3')).toBeInTheDocument();
+    expect(screen.getByText(t.issueScreen.scanned(0, 3))).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: t.bags.issueNone })).toBeDisabled();
     await scanCarts(1);
     await issueCarts(t.cart.count(1));
@@ -716,7 +774,7 @@ describe('대차 출고', () => {
     expect(cartIssues[0]!.headers.get('Idempotency-Key')).not.toBeNull();
     expect(issues).toHaveLength(0);
     await waitFor(() => expect(screen.queryByText(t.cart.name(1))).not.toBeInTheDocument());
-    expect(await cartRow(2)).not.toHaveAttribute('data-done');
+    expect(await cartRow(2)).toHaveAttribute('data-done', 'false');
   });
 
   it('대차 두 대와 소포장을 함께 내면 대차는 한 요청, 소포장은 따로 나간다', async () => {
@@ -738,7 +796,7 @@ describe('대차 출고', () => {
     scanLikeDevice(cartLabel(502, 2));
 
     await waitFor(async () => expect(await cartRow(2)).toHaveAttribute('data-done', 'true'));
-    expect(await cartRow(1)).not.toHaveAttribute('data-done');
+    expect(await cartRow(1)).toHaveAttribute('data-done', 'false');
   });
 
   it('대차에 담은 자재의 라벨을 스캔하면 대차 라벨을 스캔하라고 알린다', async () => {
@@ -747,7 +805,7 @@ describe('대차 출고', () => {
     scanLikeDevice(label(4));
 
     expect(await screen.findByText(t.cart.useLabel)).toBeInTheDocument();
-    expect(await cartRow(2)).not.toHaveAttribute('data-done');
+    expect(await cartRow(2)).toHaveAttribute('data-done', 'false');
   });
 
   it.each([
@@ -776,7 +834,7 @@ describe('대차 출고', () => {
 
     expect(await screen.findByText(t.bags.changed)).toBeInTheDocument();
     expect(cartIssues).toHaveLength(0);
-    expect(await cartRow(3)).not.toHaveAttribute('data-done');
+    expect(await cartRow(3)).toHaveAttribute('data-done', 'false');
   });
 
   it('대차 출고가 거부되면 사유를 보인다', async () => {

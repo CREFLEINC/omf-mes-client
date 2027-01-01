@@ -60,12 +60,11 @@ const summaryOf = (order: PickingOrder): { title: string; detail: string } => {
 
 interface RequestInfoProps {
   order: PickingOrder;
-  done: number;
-  total: number;
+  materials: string;
   onClosed: () => void;
 }
 
-export const RequestInfo = ({ order, done, total, onClosed }: RequestInfoProps) => {
+export const RequestInfo = ({ order, materials, onClosed }: RequestInfoProps) => {
   const [open, setOpen] = useState(false);
   const { title, detail } = summaryOf(order);
   const close = () => {
@@ -80,7 +79,7 @@ export const RequestInfo = ({ order, done, total, onClosed }: RequestInfoProps) 
     [t.request.warehouse, order.toWarehouse ? [order.toWarehouse.warehouseCode] : []],
     [t.request.requiredAt, [whenOf(order.requiredAt)].filter((when) => when !== null)],
     [t.request.requestedAt, [whenOf(order.requestedAt)].filter((when) => when !== null)],
-    [t.request.materials, [t.request.progress(total, done)]],
+    [t.request.materials, [materials]],
   ];
 
   return (

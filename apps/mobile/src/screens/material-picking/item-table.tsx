@@ -21,19 +21,21 @@ export const MAX_PLACE_LINES = 2;
 
 const HOLD_MS = 500;
 const HOLD_MOVE_PX = 10;
-const GROUP_SIZE = 20;
+export const GROUP_SIZE = 20;
 const ROW_HEIGHT = 46;
 const NEAR_MARGIN = '600px 0px';
 
-const RowGroup = ({
+export const RowGroup = ({
   size,
   pinned,
   first,
+  columns,
   children,
 }: {
   size: number;
   pinned: boolean;
   first: boolean;
+  columns: number;
   children: () => ReactNode;
 }) => {
   const [near, setNear] = useState(first || typeof IntersectionObserver === 'undefined');
@@ -66,7 +68,7 @@ const RowGroup = ({
         children()
       ) : (
         <tr aria-hidden="true">
-          <td colSpan={3} style={{ height: height.current }} />
+          <td colSpan={columns} style={{ height: height.current }} />
         </tr>
       )}
     </tbody>
@@ -230,7 +232,11 @@ export const ItemTable = ({
   return (
     <>
       {order === null ? null : (
-        <RequestInfo order={order} done={done} total={rows.length} onClosed={onInfoClosed} />
+        <RequestInfo
+          order={order}
+          materials={t.request.progress(rows.length, done)}
+          onClosed={onInfoClosed}
+        />
       )}
       <p className="pick-table__title">
         <strong>{loading ? null : t.lines.progress(done, rows.length)}</strong>
@@ -311,6 +317,7 @@ export const ItemTable = ({
               key={index}
               size={group.length}
               first={index === 0}
+              columns={3}
               pinned={group.some((row) => row.key === focusKey)}
             >
               {() =>

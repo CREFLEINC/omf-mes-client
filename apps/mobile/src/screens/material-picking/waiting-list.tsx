@@ -1,89 +1,110 @@
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
-import { ListLoading } from '../../patterns/list-loading';
+import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { useLoadFailure } from '../../patterns/load-failure';
-import { destinationOf, dueDayOf, groupOrdersByDue } from './order-groups';
+import { destinationOf, groupOrdersByDue } from './order-groups';
+import { matchesOrder, OrderTable } from './order-list';
 import type { PickingOrder } from './picking';
 import { usePrefetchPickingOrder } from './queries';
-import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
 
 interface WaitingListProps {
   orders: UseQueryResult<PickingOrder[]>;
   only: ReadonlySet<number> | null;
+  scannedOf: (pickingOrderId: number) => number;
   scanPostEntry: ReactNode;
   onChoose: (pickingOrderId: number) => void;
   onCancelIssue: () => void;
+  onScan: (code: string) => void;
 }
 
 export const WaitingList = ({
   orders,
   only,
+  scannedOf,
   scanPostEntry,
   onChoose,
   onCancelIssue,
+  onScan,
 }: WaitingListProps) => {
   const failureText = useLoadFailure();
-  const rows = groupOrdersByDue(
-    (orders.data ?? []).filter((order) => only === null || only.has(order.pickingOrderId)),
-  ).flatMap((group) => group.orders);
-  const loading = orders.isPending || (orders.isFetching && rows.length === 0);
-  usePrefetchPickingOrder(rows[0]?.pickingOrderId ?? null);
+  const [term, setTerm] = useState<string | null>(null);
+  const needle = term?.trim().toLowerCase() ?? '';
+  const waiting = (orders.data ?? []).filter(
+    (order) => only === null || only.has(order.pickingOrderId),
+  );
+  const shown = waiting.filter((order) => matchesOrder(order, needle));
+  const loading = orders.isPending || (orders.isFetching && waiting.length === 0);
+  usePrefetchPickingOrder(groupOrdersByDue(shown)[0]?.orders[0]?.pickingOrderId ?? null);
 
   return (
     <section className="picking-out__section">
       <div className="picking-out__title-row">
         <h2 className="picking-out__title">
-          {loading ? t.issueScreen.waitingLegend : t.issueScreen.waiting(rows.length)}
+          {t.issueScreen.waitingLegend}
+          {waiting.length === 0 ? null : <span className="picking-out__count">{shown.length}</span>}
         </h2>
-        <Button
-          variant="outlined"
-          size="sm"
-          trailingIcon={<Icon name="chevron_right" size={18} />}
-          onClick={onCancelIssue}
-        >
-          {t.issueCancel.open}
-        </Button>
+        <span className="picking-out__title-actions">
+          <Button
+            variant="outlined"
+            size="sm"
+            trailingIcon={<Icon name="chevron_right" size={18} />}
+            onClick={onCancelIssue}
+          >
+            {t.issueCancel.open}
+          </Button>
+          {waiting.length === 0 && !loading ? null : (
+            <ItemFilterButton iconOnly term={term} onTerm={setTerm} />
+          )}
+        </span>
       </div>
+      {term === null ? null : (
+        <ItemSearch
+          term={term}
+          onTerm={setTerm}
+          onScan={onScan}
+          autoFocus={false}
+          placeholder={t.orders.search}
+          label={t.orders.search}
+        />
+      )}
       {scanPostEntry}
-      {loading ? <ListLoading label={t.issueScreen.loading} /> : null}
       {orders.isError ? (
         <FailureBanner
           variant="error"
           title={failureText(orders.error, t.issueScreen.loadFailed)}
         />
       ) : null}
-      {orders.isSuccess && rows.length === 0 && !loading ? (
+      {orders.isSuccess && waiting.length === 0 && !loading ? (
         <EmptyList text={t.issueScreen.none} />
       ) : null}
-      <ul className="list-box list-box--rows waiting-list">
-        {rows.map((order) => (
-          <li key={order.pickingOrderId}>
-            <button
-              type="button"
-              onClick={() => {
-                onChoose(order.pickingOrderId);
-              }}
-            >
-              <span>
-                <strong>{destinationOf(order, t.orders.toWorkOrder)}</strong>
-                <small>
-                  {t.issueScreen.request(dueDayOf(order)?.slice(5) ?? null, order.itemCount)}
-                </small>
-              </span>
-              <strong>{t.issueScreen.count(order.waitingLotCount)}</strong>
-              <Icon name="chevron_right" size={20} />
-            </button>
-          </li>
-        ))}
-      </ul>
+      {waiting.length > 0 && shown.length === 0 ? (
+        <EmptyList compact text={messages.common.itemFilter.noMatch} />
+      ) : null}
+      {shown.length === 0 && !loading ? null : (
+        <OrderTable
+          orders={shown}
+          loading={loading}
+          toLabel={t.issueScreen.to}
+          progressOf={(order) => {
+            const total = order.waitingLotCount;
+            if (total === 0) return null;
+            const done = Math.min(scannedOf(order.pickingOrderId), total);
+            return { done, total, label: t.issueScreen.scanned(done, total) };
+          }}
+          nameOf={(order) =>
+            t.issueScreen.open(destinationOf(order, t.orders.toWorkOrder), order.pickingOrderNo)
+          }
+          onChoose={onChoose}
+        />
+      )}
     </section>
   );
 };
