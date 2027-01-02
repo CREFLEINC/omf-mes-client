@@ -18,6 +18,12 @@
   color: var(--on-semantic-warning-container);
 }
 
+.work-result[data-tone='failed'] {
+  border-color: var(--semantic-error);
+  background: var(--semantic-error-container);
+  color: var(--on-semantic-error-container);
+}
+
 .work-result[data-passing='true'] {
   position: fixed;
   z-index: 6;
@@ -49,6 +55,7 @@
 }
 
 .work-result__text > span {
+  white-space: pre-line;
   font-size: 12px;
   line-height: 16px;
 }

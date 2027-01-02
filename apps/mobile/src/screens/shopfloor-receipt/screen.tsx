@@ -52,6 +52,7 @@ import {
   type Progress,
 } from '../../patterns/package-qty';
 import { ProgressText, QtyTotal, WorkCard, type WorkStatus } from '../../patterns/work-card';
+import { reasonOf } from '../outbox-rejections/record';
 import { useWarehouseFacts } from '../putaway/queries';
 import { TransferArrival } from '../stock-transfer/arrival';
 import {
@@ -65,6 +66,7 @@ import {
   scannedIssueKey,
   useAlreadyReceived,
   useFindScannedIssue,
+  useListedIssueIds,
   useScannedGoodsIssue,
   waitingIssueKeys,
   type IssueCandidate,
@@ -101,6 +103,14 @@ import {
   lineTextOf,
   requestDateOf,
 } from './receipt';
+import {
+  failureLinesOf,
+  isFullyChecked,
+  leftReceiptsOf,
+  type CheckedReceipt,
+  type ReceiptFailure,
+} from './batch';
+import { BatchDialog, cartNameOf } from './batch-dialog';
 import { ReceiptCancelPanel } from './receipt-cancel-panel';
 import { LineName } from './line-name';
 import { PlaceMark, placeStatusOf, UndesignatedDialog, UnplacedDialog } from './place-parts';
@@ -145,7 +155,8 @@ export const ShopfloorReceiptScreen = () => {
   const failureText = useLoadFailure();
   const receivedError = useQueryErrorOf('shopfloor-receipt-existing');
 
-  const { dismissRejected, enqueue, flush, isRejected, loaded, pendingOf } = useOutbox();
+  const { dismissRejected, enqueue, flush, isRejected, loaded, pendingOf, rejectionOf } =
+    useOutbox();
   const { worker } = useWorkerSession();
   const queryClient = useQueryClient();
   const { client } = useApiClient();
@@ -189,6 +200,9 @@ export const ShopfloorReceiptScreen = () => {
     nextScans?: readonly string[];
   } | null>(null);
   const [sending, setSending] = useState(false);
+  const [batch, setBatch] = useState<readonly CheckedReceipt[] | null>(null);
+  const [failures, setFailures] = useState<readonly ReceiptFailure[]>([]);
+  const listedIds = useListedIssueIds(terminalWarehouseId ?? null);
   const [cancellingReceipt, setCancellingReceipt] = useState(false);
   const [scanSeq, setScanSeq] = useState(0);
   const found = useScannedGoodsIssue(scanned, chosenIssueId);
@@ -476,6 +490,7 @@ export const ShopfloorReceiptScreen = () => {
       matchedTransfer !== undefined ||
       arriving !== null ||
       sending ||
+      batch !== null ||
       lookingUp ||
       placing.checking ||
       placing.asked !== null,
@@ -589,7 +604,13 @@ export const ShopfloorReceiptScreen = () => {
   const { places } = placing;
   const { keep: keepProgress, forget: forgetProgress } = progress;
   useEffect(() => {
-    if (!unconfirmed || openedIssueId === undefined || workerNo === undefined) return;
+    if (openedIssueId === undefined) return;
+    setFailures((current) => current.filter((each) => each.goodsIssueId !== openedIssueId));
+  }, [openedIssueId]);
+
+  useEffect(() => {
+    if (!unconfirmed || issue === null || openedIssueId === undefined || workerNo === undefined)
+      return;
 
     keepProgress({
       goodsIssueId: openedIssueId,
@@ -600,8 +621,40 @@ export const ShopfloorReceiptScreen = () => {
       confirmedIds: [...confirmedIds],
       editedIds: [...editedIds],
       places: [...places],
+      ...(receivable(issue)
+        ? {
+            target: {
+              goodsIssueNo: issue.issue.goodsIssueNo,
+              cartNo: issue.issue.pickingCart?.cartNo ?? null,
+              workOrderId: issue.workOrderId,
+              destinationLocationId: issue.destinationLocationId,
+              lineCount: lines.length,
+              placeable,
+            },
+          }
+        : {}),
     });
-  }, [unconfirmed, openedIssueId, workerNo, lines, confirmedIds, editedIds, places, keepProgress]);
+  }, [
+    unconfirmed,
+    issue,
+    openedIssueId,
+    workerNo,
+    lines,
+    confirmedIds,
+    editedIds,
+    places,
+    placeable,
+    keepProgress,
+  ]);
+
+  const openReceipts = progress.saved.filter(
+    (each) =>
+      each.workerNo === workerNo &&
+      (each.goodsIssueId === openedIssueId ? !closed : listedIds.has(each.goodsIssueId)) &&
+      !failures.some((failure) => failure.goodsIssueId === each.goodsIssueId) &&
+      queuedReceiptsFor(pendingOf(RECEIPT_LABEL), each.goodsIssueId) === 0,
+  );
+  const checkedReceipts = loaded ? openReceipts.filter(isFullyChecked) : [];
 
   const spent = issue !== null && (nothingLeft || cancelled) ? issue.issue.goodsIssueId : null;
   useEffect(() => {
@@ -776,6 +829,93 @@ export const ShopfloorReceiptScreen = () => {
     }
   };
 
+  const submitBatch = async (receipts: readonly CheckedReceipt[]) => {
+    if (worker === null || inFlight.current) return;
+
+    inFlight.current = true;
+    setSending(true);
+
+    try {
+      const sent: { receipt: CheckedReceipt; key: string }[] = [];
+      const failed: ReceiptFailure[] = [];
+      const fail = (receipt: CheckedReceipt, reason: string) => {
+        failed.push({ goodsIssueId: receipt.goodsIssueId, name: cartNameOf(receipt), reason });
+      };
+
+      for (const receipt of receipts) {
+        const draft = toReceiptDraft(
+          { goodsIssueId: receipt.goodsIssueId, goodsIssueNo: receipt.target.goodsIssueNo },
+          receipt.target.workOrderId,
+          receipt.target.destinationLocationId,
+          receipt.lines,
+          new Date(),
+          worker.workerNo,
+          new Map(receipt.places),
+        );
+
+        try {
+          await enqueue(draft);
+          sent.push({ receipt, key: draft.idempotencyKey });
+        } catch {
+          fail(receipt, t.saveFailed.title);
+        }
+      }
+
+      const result = sent.length === 0 ? null : await flush().catch(() => null);
+      const settledIds: string[] = [];
+      let waiting = false;
+
+      for (const { receipt, key } of sent) {
+        const rejection = result?.rejected.find((each) => each.entry.idempotencyKey === key);
+        const error = rejection?.error ?? rejectionOf(key);
+
+        if (error !== null) {
+          fail(receipt, reasonOf(error));
+          if (
+            rejection !== undefined &&
+            placeRefusalOf(error, receipt.lines, new Map(receipt.places)) !== null
+          ) {
+            settledIds.push(rejection.entry.id);
+          }
+          continue;
+        }
+
+        forgetProgress(receipt.goodsIssueId);
+        if (result === null || result.remaining.some((each) => each.idempotencyKey === key)) {
+          waiting = true;
+        }
+      }
+
+      if (settledIds.length > 0) await dismissRejected(...settledIds).catch(() => undefined);
+
+      const received = receipts.length - failed.length;
+
+      if (!waiting) queryClient.removeQueries({ queryKey: waitingIssueKeys.all });
+      setBatch(null);
+      restart();
+      setFailures(failed);
+      workResult.show(
+        failed.length > 0
+          ? {
+              tone: 'failed',
+              title: t.batch.failed(failed.length),
+              body: [
+                ...failureLinesOf(failed),
+                ...(received === 0
+                  ? []
+                  : [waiting ? t.batch.restWaiting(received) : t.batch.restDone(received)]),
+              ].join('\n'),
+            }
+          : waiting
+            ? waitingNotice(t.batch.what(received))
+            : { tone: 'done', title: t.batch.done(received) },
+      );
+    } finally {
+      inFlight.current = false;
+      setSending(false);
+    }
+  };
+
   if (arriving !== null) {
     return (
       <TransferArrival
@@ -928,11 +1068,22 @@ export const ShopfloorReceiptScreen = () => {
         : remainder && receivesNothing(lines)
           ? t.lines.nothingReceived
           : undefined;
+  const confirmsTogether =
+    checkedReceipts.length > 1 && shortLines.length === 0 && lockReason === undefined;
+  const openBatch = () => {
+    setKeypadFor(null);
+    setBatch(checkedReceipts);
+  };
   const unscannedFirst = (group: ReceiptGroup): DraftLine[] => [
     ...group.lines.filter((line) => !confirmedIds.has(line.goodsIssueLineId)),
     ...group.lines.filter((line) => confirmedIds.has(line.goodsIssueLineId)),
   ];
   const checking = issue !== null && !closed && lines.length > 0;
+  const showsList =
+    (scanned === null || findingScan) &&
+    terminalWarehouseId !== null &&
+    terminalWarehouseId !== undefined;
+  const confirmsFromList = showsList && checkedReceipts.length > 0;
   const editLine = (goodsIssueLineId: number) => {
     setSelectedId(goodsIssueLineId);
     setKeypadFor(goodsIssueLineId);
@@ -1076,7 +1227,7 @@ export const ShopfloorReceiptScreen = () => {
     <div
       className={[
         'shopfloor-receipt',
-        checking ? 'with-bottom-action-bar' : '',
+        checking || confirmsFromList ? 'with-bottom-action-bar' : '',
         linePad === null ? '' : 'docked-pad-open',
       ]
         .filter((name) => name !== '')
@@ -1097,9 +1248,7 @@ export const ShopfloorReceiptScreen = () => {
 
       <WorkResult result={workResult} />
 
-      {(scanned === null || findingScan) &&
-      terminalWarehouseId !== null &&
-      terminalWarehouseId !== undefined ? (
+      {showsList ? (
         <WaitingIssueList
           warehouseId={terminalWarehouseId}
           isQueued={(goodsIssueId) => queuedReceiptsFor(pendingOf(RECEIPT_LABEL), goodsIssueId) > 0}
@@ -1109,6 +1258,7 @@ export const ShopfloorReceiptScreen = () => {
             );
             return mine === undefined ? 0 : confirmedCountOf(mine);
           }}
+          failures={failures}
           arrivals={takesTransfers ? arrivals : null}
           transfers={takesTransfers ? waitingArrivals : []}
           warehouseCodeOf={(warehouseId) => warehouseFacts(warehouseId)?.code}
@@ -1129,6 +1279,28 @@ export const ShopfloorReceiptScreen = () => {
           }}
         />
       ) : null}
+      {confirmsFromList ? (
+        <BottomActionBar
+          primary={{
+            label: t.batch.submit(checkedReceipts.length),
+            disabled: sending || findingScan,
+            onClick: openBatch,
+          }}
+        />
+      ) : null}
+      {batch === null ? null : (
+        <BatchDialog
+          receipts={batch}
+          left={leftReceiptsOf(openReceipts)}
+          sending={sending}
+          onBack={() => {
+            setBatch(null);
+          }}
+          onProceed={() => {
+            void submitBatch(batch);
+          }}
+        />
+      )}
 
       {found.isError ? (
         <FailureBanner variant="error" title={failureText(found.error, t.issue.loadFailed)} />
@@ -1344,19 +1516,27 @@ export const ShopfloorReceiptScreen = () => {
           ) : null}
 
           <BottomActionBar
-            primary={{
-              label: t.submit,
-              disabled: !ready,
-              ...(lockReason === undefined ? {} : { lockReason }),
-              onClick: () => {
-                setKeypadFor(null);
-                if (placedLines.length > 0 && unplacedLines.length > 0) {
-                  setUnplacedOpen(true);
-                  return;
-                }
-                submitUnlessShort();
-              },
-            }}
+            primary={
+              confirmsTogether
+                ? {
+                    label: t.batch.submit(checkedReceipts.length),
+                    disabled: sending || lookingUp || placing.checking,
+                    onClick: openBatch,
+                  }
+                : {
+                    label: t.submit,
+                    disabled: !ready,
+                    ...(lockReason === undefined ? {} : { lockReason }),
+                    onClick: () => {
+                      setKeypadFor(null);
+                      if (placedLines.length > 0 && unplacedLines.length > 0) {
+                        setUnplacedOpen(true);
+                        return;
+                      }
+                      submitUnlessShort();
+                    },
+                  }
+            }
           />
         </>
       )}

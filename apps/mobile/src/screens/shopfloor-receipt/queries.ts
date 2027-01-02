@@ -2,6 +2,7 @@ import type { paths } from '@omf-mes/api-client';
 import {
   keepPreviousData,
   queryOptions,
+  skipToken,
   useQueries,
   useQuery,
   useQueryClient,
@@ -429,6 +430,15 @@ export const useWaitingItemIds = (
       );
     },
   });
+};
+
+export const useListedIssueIds = (scope: number | 'plant' | null): ReadonlySet<number> => {
+  const listed = useQuery<WaitingIssues>({
+    queryKey: waitingIssueKeys.list(scope ?? 0),
+    queryFn: skipToken,
+  });
+
+  return new Set((listed.data?.issues ?? []).map((issue) => issue.goodsIssueId));
 };
 
 export type ReceivedCheck = 'received' | 'clear' | 'unknown' | 'checking';

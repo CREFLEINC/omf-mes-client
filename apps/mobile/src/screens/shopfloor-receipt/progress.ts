@@ -6,6 +6,15 @@ import { isBlank, type DraftLine } from './receipt';
 
 export const PROGRESS_KEY = 'shopfloor-receipt-progress';
 
+export interface ReceiptTarget {
+  goodsIssueNo: string;
+  cartNo: number | null;
+  workOrderId: number | null;
+  destinationLocationId: number | null;
+  lineCount: number;
+  placeable: boolean;
+}
+
 export interface ReceiptProgress {
   goodsIssueId: number;
   workerNo: string;
@@ -13,6 +22,7 @@ export interface ReceiptProgress {
   confirmedIds: number[];
   editedIds: number[];
   places: [number, LinePlace][];
+  target?: ReceiptTarget;
 }
 
 const isProgress = (value: unknown): value is ReceiptProgress => {
