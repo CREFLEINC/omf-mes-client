@@ -76,9 +76,9 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
       { term: 'In nhãn:', text: 'In nhãn và dán lên gói nhỏ.' },
       {
         term: 'Nhập kho:',
-        text: 'Nhãn gói nhỏ dùng khi nhập kho sản xuất và khi đưa vật tư vào sản xuất.',
+        text: 'Nhãn gói nhỏ dùng khi nhập kho vật tư và khi đưa vật tư vào sản xuất.',
       },
-      { term: 'Lưu ý:', text: 'Mã QR xuất kho cũ vẫn dùng được khi nhập kho sản xuất.' },
+      { term: 'Lưu ý:', text: 'Mã QR xuất kho cũ vẫn dùng được khi nhập kho vật tư.' },
     ],
   },
 

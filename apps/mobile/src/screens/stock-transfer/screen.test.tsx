@@ -526,7 +526,7 @@ describe('재고 이동 화면', () => {
     expect(list?.searchParams.get('toWarehouseId')).toBe('1003');
   });
 
-  it('생산 창고 기기는 받을 이동이 있어도 보내기만 하고, 받을 곳을 생산창고 입고로 안내한다', async () => {
+  it('생산 창고 기기는 받을 이동이 있어도 보내기만 하고, 받을 곳을 자재 입고로 안내한다', async () => {
     mount({ unfinished: true, myWarehouse: 1003, myWarehouseType: 'PRODUCTION' });
 
     expect(await screen.findByLabelText(SCAN)).toBeTruthy();

@@ -1,7 +1,12 @@
 import type { components } from '@omf-mes/api-client';
 
+import type { GoodsIssue } from '../material-picking/issue-cancel';
+
 export type ShopfloorReceipt = components['schemas']['ShopfloorReceipt'];
 export type ShopfloorReceiptLine = components['schemas']['ShopfloorReceiptLine'];
+
+export const isCancelled = (receipt: ShopfloorReceipt): boolean =>
+  receipt.statusCode === 'CANCELLED';
 
 export interface ReceivedItem {
   key: string;
@@ -39,20 +44,37 @@ export const receivedItemsOf = (lines: readonly ShopfloorReceiptLine[]): Receive
   return [...items.values()].map(({ lots: _lots, ...item }) => item);
 };
 
-export interface ReceiptLead {
-  itemCode: string | null;
-  moreItems: number;
-  lotCount: number;
-}
-
-export const receiptLeadOf = (receipt: ShopfloorReceipt): ReceiptLead => {
+const shownItemsOf = (receipt: ShopfloorReceipt): ReceivedItem[] => {
   const items = receivedItemsOf(receipt.lines ?? []);
   const received = items.filter((item) => item.qty > 0);
-  const shown = received.length > 0 ? received : items;
 
-  return {
-    itemCode: shown[0]?.itemCode ?? null,
-    moreItems: Math.max(0, shown.length - 1),
-    lotCount: shown.reduce((sum, item) => sum + item.lotCount, 0),
-  };
+  return received.length > 0 ? received : items;
+};
+
+export interface ReceivedItemRow {
+  key: string;
+  receipt: ShopfloorReceipt;
+  issue: GoodsIssue | undefined;
+  item: ReceivedItem;
+}
+
+export const receivedItemRowsOf = (
+  receipts: readonly ShopfloorReceipt[],
+  issues: ReadonlyMap<number, GoodsIssue>,
+  term: string,
+): ReceivedItemRow[] => {
+  const needle = term.trim().toLowerCase();
+
+  return receipts.flatMap((receipt) =>
+    shownItemsOf(receipt)
+      .filter((item) =>
+        [item.itemCode, item.itemName].some((text) => (text ?? '').toLowerCase().includes(needle)),
+      )
+      .map((item) => ({
+        key: `${String(receipt.shopfloorReceiptId)}:${item.key}`,
+        receipt,
+        issue: issues.get(receipt.goodsIssueId),
+        item,
+      })),
+  );
 };

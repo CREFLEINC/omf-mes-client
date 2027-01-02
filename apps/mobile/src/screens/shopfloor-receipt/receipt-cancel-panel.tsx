@@ -1,37 +1,70 @@
-import { AlertBanner, Icon, TextField } from '@crefle/web-ui';
-import { messages } from '@omf-mes/i18n';
-import type { UseQueryResult } from '@tanstack/react-query';
-import { Fragment, useRef, useState } from 'react';
+import { demandLines } from '@omf-mes/api-client';
+import { AlertBanner, IconButton, TextField } from '@crefle/web-ui';
+import { masterName, messages } from '@omf-mes/i18n';
+import { useRef, useState } from 'react';
 
+import { ActionMenu } from '../../patterns/action-menu';
 import { useAdvanceTo } from '../../patterns/advance-to';
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
+import type { DayPeriod } from '../../patterns/day-period';
+import { dayBefore } from '../../patterns/day-stepper';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useIdempotencyKey } from '../../patterns/idempotency';
+import { ItemSearch } from '../../patterns/item-filter';
 import { LoadingRows } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { PUTAWAY_STAGING, useLocation } from '../../patterns/locations';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { formatPackQty } from '../../patterns/package-qty';
-import { plantShortDateTime } from '../../patterns/plant-time';
+import { PeriodBar } from '../../patterns/period-bar';
+import {
+  plantClock,
+  plantShortDateTime,
+  plantToday,
+  toPlantParts,
+} from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { signal } from '../../patterns/scan-feedback';
 import { useWorkerSession } from '../../patterns/worker-session';
-import { cancelFailureOf, REASON_MAX, type CancelFailure } from '../material-picking/issue-cancel';
-import { receiptLeadOf, receivedItemsOf, type ShopfloorReceipt } from './receipt-cancel';
-import { useCancellableReceipts, useCancelReceipt } from './receipt-cancel-queries';
+import {
+  cancelFailureOf,
+  lineChoicesOf,
+  REASON_MAX,
+  rowsOfLine,
+  workOrderNosOf,
+  type CancelFailure,
+  type GoodsIssue,
+  type LineFilter,
+} from '../material-picking/issue-cancel';
+import { LineFilterField } from '../material-picking/line-filter-field';
+import {
+  isCancelled,
+  receivedItemRowsOf,
+  receivedItemsOf,
+  type ReceivedItemRow,
+  type ShopfloorReceipt,
+} from './receipt-cancel';
+import {
+  useCancelReceipt,
+  useIssuesOfReceipts,
+  useReceiptsOfPeriod,
+  type ReceiptPeriod,
+} from './receipt-cancel-queries';
 import '../material-picking/screen.css';
 import './screen.css';
 import '../../patterns/list-box.css';
 
 const t = messages.shopfloorReceipt.receiptCancel;
-const { lotCount, moreItems } = messages.shopfloorReceipt.waiting;
+const { lotCount } = messages.shopfloorReceipt.waiting;
+const { filters } = messages.materialPicking.issueCancel;
+const cartName = messages.materialPicking.cart.name;
 
 const REASONS = ['qty', 'issue', 'absent', 'other'] as const;
 type Reason = (typeof REASONS)[number];
@@ -47,7 +80,7 @@ export const ReceiptCancelPanel = ({
   takesTransfers,
   onReceiveAgain,
 }: ReceiptCancelPanelProps) => (
-  <div className="shopfloor-receipt with-bottom-action-bar">
+  <div className="picking-out with-bottom-action-bar">
     {warehouseId === 'plant' ? (
       <AlertBanner variant="warning" title={t.noWarehouse}>
         {t.noWarehouseWhy}
@@ -62,147 +95,220 @@ export const ReceiptCancelPanel = ({
   </div>
 );
 
+interface ReceiptFilter {
+  period: DayPeriod;
+  line: LineFilter | null;
+  term: string;
+}
+
 const WarehouseReceipts = ({
   warehouseId,
   takesTransfers,
   onReceiveAgain,
 }: ReceiptCancelPanelProps & { warehouseId: number }) => {
-  const receipts = useCancellableReceipts(warehouseId);
+  const failureText = useLoadFailure();
   const [chosen, setChosen] = useState<ShopfloorReceipt | null>(null);
+  const [filter, setFilter] = useState<ReceiptFilter>({
+    period: { from: 0, to: 0 },
+    line: null,
+    term: '',
+  });
+  const today = plantToday();
+  const { period, line, term } = filter;
+  const dates = {
+    warehouseId,
+    from: dayBefore(today, period.from),
+    to: dayBefore(today, period.to),
+  };
+  const found = useReceiptsOfPeriod(dates);
+  const receipts = found.data?.receipts ?? [];
+  const issues = useIssuesOfReceipts(dates, receipts);
 
-  if (chosen === null) {
-    return <ReceiptList receipts={receipts} takesTransfers={takesTransfers} onChoose={setChosen} />;
+  if (chosen !== null) {
+    const latest = receipts.find((each) => each.shopfloorReceiptId === chosen.shopfloorReceiptId);
+
+    return (
+      <ReceiptDetail
+        period={dates}
+        receipt={latest ?? chosen}
+        issue={issues.data?.get(chosen.goodsIssueId)}
+        onClose={() => {
+          setChosen(null);
+        }}
+        onReceiveAgain={onReceiveAgain}
+      />
+    );
   }
 
-  const latest = receipts.data?.find(
-    (each) => each.shopfloorReceiptId === chosen.shopfloorReceiptId,
-  );
+  const itemRows = receivedItemRowsOf(receipts, issues.data ?? new Map(), term);
+  const rows = line === null ? itemRows : rowsOfLine(itemRows, line.key);
+  const loading = found.isPending || (line !== null && issues.isLoading);
+  const search = (next: string) => {
+    setFilter({ ...filter, term: next });
+  };
 
   return (
-    <ReceiptCancelDetail
-      warehouseId={warehouseId}
-      receipt={latest ?? chosen}
-      gone={receipts.isSuccess && latest === undefined}
-      onClose={() => {
-        setChosen(null);
-      }}
-      onReceiveAgain={onReceiveAgain}
-    />
-  );
-};
-
-const ReceiptList = ({
-  receipts,
-  takesTransfers,
-  onChoose,
-}: {
-  receipts: UseQueryResult<ShopfloorReceipt[]>;
-  takesTransfers: boolean;
-  onChoose: (receipt: ShopfloorReceipt) => void;
-}) => {
-  const failureText = useLoadFailure();
-  const list = receipts.data ?? [];
-  const limits = (
-    <div className="shopfloor-receipt__limits">
-      <p>{t.elsewhere}</p>
-      {takesTransfers ? <p>{t.transfers}</p> : null}
-    </div>
-  );
-
-  return (
-    <section className="shopfloor-receipt__waiting" aria-label={t.legend}>
-      <h2 className="shopfloor-receipt__waiting-title">
-        {t.legend}
-        {list.length === 0 ? null : <span>{list.length}</span>}
-      </h2>
-      {receipts.isError ? (
-        <FailureBanner variant="error" title={failureText(receipts.error, t.loadFailed)} />
+    <section className="picking-out__section">
+      <div className="issue-filter">
+        <span>{filters.period}</span>
+        <div>
+          <PeriodBar
+            today={today}
+            period={period}
+            withIcon
+            onChange={(next) => {
+              setFilter({ ...filter, period: next });
+            }}
+          />
+        </div>
+        <span>{filters.line}</span>
+        <div>
+          <LineFilterField
+            line={line}
+            choices={lineChoicesOf(itemRows)}
+            total={itemRows.length}
+            onChange={(next) => {
+              setFilter({ ...filter, line: next });
+            }}
+          />
+        </div>
+        <span>{filters.item}</span>
+        <ItemSearch term={term} onTerm={search} onScan={search} autoFocus={false} />
+      </div>
+      {found.isError ? (
+        <FailureBanner variant="error" title={failureText(found.error, t.loadFailed)} />
+      ) : issues.isError ? (
+        <FailureBanner variant="error" title={failureText(issues.error, t.linesFailed)} />
       ) : null}
-      {receipts.isSuccess && list.length === 0 ? <EmptyList text={t.none} /> : null}
-      {list.length === 0 && !receipts.isPending ? null : (
+      {found.isSuccess && !loading && !issues.isError && rows.length === 0 ? (
+        <EmptyList
+          text={
+            receipts.length === 0
+              ? period.from === period.to
+                ? t.dayNone
+                : t.periodNone
+              : itemRows.length === 0
+                ? messages.common.itemFilter.noMatch
+                : t.noMatch
+          }
+        />
+      ) : null}
+      {rows.length === 0 && !loading ? null : (
         <>
-          <div className="list-box">
-            <table className="shopfloor-receipt__table" style={rowNumberStyle(list.length)}>
-              <colgroup>
-                <col className="shopfloor-receipt__col-no" />
-                <col />
-                <col className="shopfloor-receipt__col-lots" />
-                <col className="shopfloor-receipt__col-at" />
-                <col className="shopfloor-receipt__col-go" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col" className="shopfloor-receipt__no">
-                    {t.columns.no}
-                  </th>
-                  <th scope="col">{t.columns.item}</th>
-                  <th scope="col" className="shopfloor-receipt__num">
-                    {t.columns.lots}
-                  </th>
-                  <th scope="col">{t.columns.receivedAt}</th>
-                  <th scope="col" aria-hidden="true" />
-                </tr>
-              </thead>
-              {receipts.isPending ? <LoadingRows label={t.loading} columns={5} /> : null}
-              <tbody>
-                {list.map((receipt, index) => {
-                  const lead = receiptLeadOf(receipt);
-
-                  return (
-                    <tr
-                      key={receipt.shopfloorReceiptId}
-                      className="shopfloor-receipt__row-open"
-                      onClick={() => {
-                        onChoose(receipt);
-                      }}
-                    >
-                      <td className="shopfloor-receipt__no">{index + 1}</td>
-                      <td className="shopfloor-receipt__item">
-                        <button
-                          type="button"
-                          className="shopfloor-receipt__open"
-                          aria-label={t.choose(receipt.goodsIssueNo)}
-                        >
-                          <span className="shopfloor-receipt__code">
-                            {lead.itemCode ?? receipt.goodsIssueNo}
-                          </span>
-                          {lead.moreItems > 0 ? (
-                            <span className="shopfloor-receipt__name">
-                              {moreItems(lead.moreItems)}
-                            </span>
-                          ) : null}
-                        </button>
-                      </td>
-                      <td className="shopfloor-receipt__num">{lotCount(lead.lotCount)}</td>
-                      <td className="shopfloor-receipt__at">
-                        {plantShortDateTime(receipt.receivedAt)}
-                      </td>
-                      <td className="shopfloor-receipt__go">
-                        <Icon name="chevron_right" size={20} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          {limits}
+          <h2 className="picking-out__title">{loading ? t.open : t.dayCount(rows.length)}</h2>
+          <ReceivedItemTable rows={loading ? [] : rows} loading={loading} onChoose={setChosen} />
         </>
       )}
+      {found.data?.isComplete === false ? (
+        <p className="list-cut-off">{t.cutOff(receipts.length)}</p>
+      ) : null}
+      {takesTransfers ? <p className="picking-out__note">{t.transfers}</p> : null}
     </section>
   );
 };
 
-const ReceiptCancelDetail = ({
-  warehouseId,
+const lineNamesOf = (issue: GoodsIssue | undefined): string[] =>
+  demandLines(issue?.demandWorkOrders).map((line) => masterName(line, line.lineName));
+
+const ReceivedItemTable = ({
+  rows,
+  loading,
+  onChoose,
+}: {
+  rows: readonly ReceivedItemRow[];
+  loading: boolean;
+  onChoose: (receipt: ShopfloorReceipt) => void;
+}) => {
+  const uoms = useUomCodes(true);
+
+  return (
+    <div className="list-box">
+      <table className="pick-table" style={rowNumberStyle(rows.length)}>
+        <colgroup>
+          <col className="pick-table__col-no" />
+          <col className="pick-table__col-clock" />
+          <col />
+          <col className="pick-table__col-at" />
+          <col className="pick-table__col-issued" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col" className="pick-table__no">
+              {t.columns.no}
+            </th>
+            <th scope="col">{t.columns.time}</th>
+            <th scope="col">{t.columns.item}</th>
+            <th scope="col">{t.columns.line}</th>
+            <th scope="col">{t.columns.qty}</th>
+          </tr>
+        </thead>
+        {loading ? <LoadingRows label={t.loading} columns={5} /> : null}
+        <tbody>
+          {rows.map(({ key, receipt, issue, item }, index) => {
+            const cancelled = isCancelled(receipt);
+            const itemCode = item.itemCode ?? receipt.goodsIssueNo;
+
+            return (
+              <tr
+                key={key}
+                className="pick-table__row-open"
+                data-cancelled={cancelled || undefined}
+                onClick={() => {
+                  onChoose(receipt);
+                }}
+              >
+                <td className="pick-table__no">{index + 1}</td>
+                <td className="pick-table__at">
+                  <small>{toPlantParts(receipt.receivedAt)?.date.slice(5)}</small>
+                  <span>{plantClock(receipt.receivedAt)}</span>
+                </td>
+                <td className="pick-table__item">
+                  <button
+                    type="button"
+                    className="pick-table__open"
+                    aria-label={t.view(receipt.goodsIssueNo, itemCode)}
+                  >
+                    <span className="pick-table__lead-line">
+                      <FitName
+                        className="pick-table__code"
+                        text={itemCode}
+                        min={10}
+                        lines={1}
+                        plain
+                      />
+                      {cancelled ? <small>{t.cancelled}</small> : null}
+                    </span>
+                    {issue?.pickingCart == null ? null : (
+                      <small className="pick-table__worker">
+                        {cartName(issue.pickingCart.cartNo)}
+                      </small>
+                    )}
+                  </button>
+                </td>
+                <td className="pick-table__to">{lineNamesOf(issue).join(', ') || '—'}</td>
+                <td className="pick-table__num">
+                  <span>{formatPackQty(item.qty)}</span>
+                  <small>{uomLabelOf(uoms.data, item.uomId)}</small>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+const ReceiptDetail = ({
+  period,
   receipt,
-  gone,
+  issue,
   onClose,
   onReceiveAgain,
 }: {
-  warehouseId: number;
+  period: ReceiptPeriod;
   receipt: ShopfloorReceipt;
-  gone: boolean;
+  issue: GoodsIssue | undefined;
   onClose: () => void;
   onReceiveAgain: (goodsIssueNo: string) => void;
 }) => {
@@ -211,23 +317,28 @@ const ReceiptCancelDetail = ({
   const items = receivedItemsOf(receipt.lines ?? []);
   const uoms = useUomCodes(items.length > 0);
   const destination = useLocation(receipt.destinationLocationId);
-  const { cancel, busy, isKnownGone } = useCancelReceipt(warehouseId);
+  const { cancel, busy, isKnownCancelled } = useCancelReceipt(period);
 
   const [reason, setReason] = useState<Reason | null>(null);
   const [typed, setTyped] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [failure, setFailure] = useState<CancelFailure | null>(null);
   const [cancelled, setCancelled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   const cancelReason = reason === null ? '' : reason === 'other' ? typed.trim() : t.reasons[reason];
   const idempotencyKey = useIdempotencyKey(cancelReason);
-  const settled = gone && !busy;
+  const settled = isCancelled(receipt) && !busy;
+  const locked = settled && failure === null;
   const failureRef = useRef<HTMLDivElement | null>(null);
 
   useAdvanceTo(failure !== null, failureRef, 'end');
 
   useBackStep(true, () => {
-    if (!busy) onClose();
+    if (busy) return;
+    if (cancelling && !cancelled) setCancelling(false);
+    else onClose();
   });
 
   const send = async () => {
@@ -247,7 +358,7 @@ const ReceiptCancelDetail = ({
     } catch (cause) {
       const next = cancelFailureOf(toApiError(cause));
 
-      if (next.kind === 'refused' || !isKnownGone(receipt.shopfloorReceiptId)) {
+      if (next.kind === 'refused' || !isKnownCancelled(receipt.shopfloorReceiptId)) {
         if (next.kind === 'refused') idempotencyKey.reset();
         setFailure(next);
         signal('reject');
@@ -279,13 +390,14 @@ const ReceiptCancelDetail = ({
         <Button
           variant="filled"
           size="2xl"
+          className="picking-out__wide"
           onClick={() => {
             onReceiveAgain(receipt.goodsIssueNo);
           }}
         >
           {t.receiveAgain}
         </Button>
-        <Button variant="outlined" size="xl" onClick={onClose}>
+        <Button variant="outlined" size="xl" className="picking-out__wide" onClick={onClose}>
           {t.toList}
         </Button>
       </>
@@ -293,9 +405,7 @@ const ReceiptCancelDetail = ({
   }
 
   const lockReason = settled
-    ? failure === null
-      ? t.gone
-      : undefined
+    ? undefined
     : !online
       ? t.needConnection
       : worker === null
@@ -306,149 +416,189 @@ const ReceiptCancelDetail = ({
             : t.needReason
           : undefined;
 
+  const facts = [
+    { label: t.facts.no, values: [receipt.goodsIssueNo] },
+    ...(cancelling
+      ? []
+      : [
+          { label: t.facts.receivedAt, values: [plantShortDateTime(receipt.receivedAt)] },
+          { label: t.facts.workOrder, values: issue === undefined ? [] : workOrderNosOf(issue) },
+          { label: t.facts.line, values: lineNamesOf(issue) },
+        ]),
+    {
+      label: t.facts.cart,
+      values: issue?.pickingCart == null ? [] : [cartName(issue.pickingCart.cartNo)],
+    },
+  ].filter(({ values }) => values.length > 0);
+
   return (
     <>
+      <div className="picking-out__title-row issue-cancel__head">
+        <h2 className="picking-out__title">{cancelling ? t.submit : t.detail}</h2>
+        {cancelling || settled ? null : (
+          <IconButton
+            icon="more_vert"
+            size="md"
+            aria-label={t.more}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => {
+              setMenuOpen(true);
+            }}
+          />
+        )}
+        {menuOpen ? (
+          <ActionMenu
+            label={t.more}
+            items={[
+              {
+                icon: 'undo',
+                label: t.submit,
+                onSelect: () => {
+                  setCancelling(true);
+                },
+              },
+            ]}
+            onClose={() => {
+              setMenuOpen(false);
+            }}
+          />
+        ) : null}
+      </div>
       <dl className="issue-cancel__facts">
-        <div>
-          <dt>{t.facts.no}</dt>
-          <dd>{receipt.goodsIssueNo}</dd>
-        </div>
-        <div>
-          <dt>{t.facts.receivedAt}</dt>
-          <dd>{plantShortDateTime(receipt.receivedAt)}</dd>
-        </div>
+        {facts.map((fact) => (
+          <div key={fact.label}>
+            <dt>{fact.label}</dt>
+            <dd>
+              {fact.values.map((value) => (
+                <span key={value}>{value}</span>
+              ))}
+            </dd>
+          </div>
+        ))}
       </dl>
       <div className="list-box">
-        <table className="shopfloor-receipt__table" style={rowNumberStyle(items.length)}>
+        <table className="pick-table" style={rowNumberStyle(items.length)}>
           <colgroup>
-            <col className="shopfloor-receipt__col-no" />
+            <col className="pick-table__col-no" />
             <col />
-            <col className="shopfloor-receipt__col-lots" />
-            <col className="shopfloor-receipt__col-qty" />
+            <col className="pick-table__col-lots" />
+            <col className="pick-table__col-issued" />
           </colgroup>
           <thead>
             <tr>
-              <th scope="col" className="shopfloor-receipt__no">
+              <th scope="col" className="pick-table__no">
                 {t.columns.no}
               </th>
               <th scope="col">{t.columns.item}</th>
-              <th scope="col" className="shopfloor-receipt__num">
+              <th scope="col" className="pick-table__num">
                 {t.columns.lots}
               </th>
-              <th scope="col" className="shopfloor-receipt__num">
+              <th scope="col" className="pick-table__num">
                 {t.columns.qty}
               </th>
             </tr>
           </thead>
           <tbody>
             {items.map((item, index) => (
-              <Fragment key={item.key}>
-                <tr className="shopfloor-receipt__received-item">
-                  <td rowSpan={2} className="shopfloor-receipt__no">
-                    {index + 1}
-                  </td>
-                  <td className="shopfloor-receipt__item">
-                    <span className="shopfloor-receipt__code">{item.itemCode}</span>
-                  </td>
-                  <td className="shopfloor-receipt__num">{lotCount(item.lotCount)}</td>
-                  <td className="shopfloor-receipt__num">
-                    {formatPackQty(item.qty)}
-                    <small>{uomLabelOf(uoms.data, item.uomId)}</small>
-                  </td>
-                </tr>
-                <tr className="shopfloor-receipt__received-name">
-                  <td colSpan={3} className="shopfloor-receipt__item">
-                    <FitName
-                      className="shopfloor-receipt__name"
-                      text={item.itemName ?? ''}
-                      min={9}
-                      lines={1}
-                    />
-                    {item.shortQty > 0 ? (
-                      <span className="shopfloor-receipt__remainder">
-                        {messages.shopfloorReceipt.lines.short(
-                          `${formatPackQty(item.shortQty)} ${uomLabelOf(uoms.data, item.uomId)}`.trim(),
-                        )}
-                      </span>
-                    ) : null}
-                  </td>
-                </tr>
-              </Fragment>
+              <tr key={item.key}>
+                <td className="pick-table__no">{index + 1}</td>
+                <td className="pick-table__item">
+                  <span className="pick-table__code issue-cancel__code">{item.itemCode}</span>
+                  {item.shortQty > 0 ? (
+                    <small className="shopfloor-receipt__remainder">
+                      {messages.shopfloorReceipt.lines.short(
+                        `${formatPackQty(item.shortQty)} ${uomLabelOf(uoms.data, item.uomId)}`.trim(),
+                      )}
+                    </small>
+                  ) : null}
+                </td>
+                <td className="pick-table__num">{lotCount(item.lotCount)}</td>
+                <td className="pick-table__num">
+                  <span>{formatPackQty(item.qty)}</span>
+                  <small>{uomLabelOf(uoms.data, item.uomId)}</small>
+                </td>
+              </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <section className="shopfloor-receipt__waiting">
-        <h2 className="shopfloor-receipt__waiting-title">{t.reasonLegend}</h2>
-        <div className="issue-cancel__reasons" role="group" aria-label={t.reasonLegend}>
-          {REASONS.map((each) => (
-            <button
-              key={each}
-              type="button"
-              className="issue-cancel__reason"
-              aria-pressed={reason === each}
-              disabled={busy || settled}
-              onClick={() => {
-                setReason(each);
-              }}
-            >
-              {t.reasons[each]}
-            </button>
-          ))}
-        </div>
-        {reason === 'other' ? (
-          <TextField
-            label={t.reasonLabel}
-            placeholder={t.reasonPlaceholder}
-            value={typed}
-            maxLength={REASON_MAX}
-            disabled={busy || settled}
-            onChange={(event) => {
-              setTyped(event.target.value);
+      {locked ? <p className="picking-out__note">{t.locked}</p> : null}
+      {!cancelling || locked ? null : (
+        <>
+          <section className="picking-out__section">
+            <h2 className="picking-out__title">{t.reasonLegend}</h2>
+            <div className="issue-cancel__reasons" role="group" aria-label={t.reasonLegend}>
+              {REASONS.map((each) => (
+                <button
+                  key={each}
+                  type="button"
+                  className="issue-cancel__reason"
+                  aria-pressed={reason === each}
+                  disabled={busy || settled}
+                  onClick={() => {
+                    setReason(each);
+                  }}
+                >
+                  {t.reasons[each]}
+                </button>
+              ))}
+            </div>
+            {reason === 'other' ? (
+              <TextField
+                label={t.reasonLabel}
+                placeholder={t.reasonPlaceholder}
+                value={typed}
+                maxLength={REASON_MAX}
+                disabled={busy || settled}
+                onChange={(event) => {
+                  setTyped(event.target.value);
+                }}
+              />
+            ) : null}
+          </section>
+          {failure === null ? null : (
+            <div ref={failureRef} className="shopfloor-receipt__failure">
+              {failure.kind === 'unknown' ? (
+                <AlertBanner variant="warning" title={t.unknown} />
+              ) : (
+                <AlertBanner variant="error" title={t.failedTitle}>
+                  <span className="shopfloor-receipt__refusal">{failure.message ?? t.failed}</span>
+                </AlertBanner>
+              )}
+            </div>
+          )}
+          <BottomActionBar
+            primary={{
+              label: t.submit,
+              busy,
+              disabled: busy || settled || !online || worker === null || cancelReason === '',
+              lockReason,
+              onClick: () => {
+                setConfirming(true);
+              },
             }}
           />
-        ) : null}
-      </section>
-      {failure === null ? null : (
-        <div ref={failureRef} className="shopfloor-receipt__failure">
-          {failure.kind === 'unknown' ? (
-            <AlertBanner variant="warning" title={t.unknown} />
-          ) : (
-            <AlertBanner variant="error" title={t.failedTitle}>
-              <span className="shopfloor-receipt__refusal">{failure.message ?? t.failed}</span>
-            </AlertBanner>
-          )}
-        </div>
+          <ConfirmDialog
+            open={confirming}
+            title={t.confirmTitle}
+            cancelLabel={t.back}
+            proceedLabel={t.submit}
+            onCancel={() => {
+              setConfirming(false);
+            }}
+            onProceed={() => {
+              void send();
+            }}
+          >
+            {effects.map((text) => (
+              <p key={text} className="picking-out__note">
+                {text}
+              </p>
+            ))}
+          </ConfirmDialog>
+        </>
       )}
-      <BottomActionBar
-        primary={{
-          label: t.submit,
-          busy,
-          disabled: busy || settled || !online || worker === null || cancelReason === '',
-          lockReason,
-          onClick: () => {
-            setConfirming(true);
-          },
-        }}
-      />
-      <ConfirmDialog
-        open={confirming}
-        title={t.confirmTitle}
-        cancelLabel={t.back}
-        proceedLabel={t.submit}
-        onCancel={() => {
-          setConfirming(false);
-        }}
-        onProceed={() => {
-          void send();
-        }}
-      >
-        {effects.map((text) => (
-          <p key={text} className="shopfloor-receipt__note">
-            {text}
-          </p>
-        ))}
-      </ConfirmDialog>
     </>
   );
 };

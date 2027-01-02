@@ -134,7 +134,12 @@ export const WaitingIssueList = ({
             {t.title}
             {list.length === 0 || waiting.data === undefined ? null : <span>{list.length}</span>}
           </h2>
-          <Button variant="outlined" size="md" onClick={onCancelReceipt}>
+          <Button
+            variant="outlined"
+            size="sm"
+            trailingIcon={<Icon name="chevron_right" size={18} />}
+            onClick={onCancelReceipt}
+          >
             {messages.shopfloorReceipt.receiptCancel.open}
           </Button>
         </div>

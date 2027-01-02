@@ -66,7 +66,7 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     inTransit: 'LOT đang trên đường chuyển',
     inTransitWhy: 'Hãy nhận ở mục Vật tư cần nhận rồi mới chuyển.',
     inTransitWhileSending: 'Hãy xử lý xong danh sách đã quét rồi quét lại.',
-    inTransitAtReceipt: 'Hãy nhận hàng ở màn hình Nhập kho sản xuất rồi chuyển.',
+    inTransitAtReceipt: 'Hãy nhận hàng ở màn hình Nhập kho vật tư rồi chuyển.',
     unknownBusinessUnit: 'Chưa xác nhận đơn vị kinh doanh',
     unknownBusinessUnitWhy:
       'Vẫn còn tồn kho. Phải có thông tin kho mới chuyển được, hãy báo quản trị viên.',
