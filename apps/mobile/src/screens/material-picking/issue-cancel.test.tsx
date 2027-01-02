@@ -48,6 +48,7 @@ interface Options {
   issuedAt?: string;
   lineName?: string;
   onCart?: boolean;
+  issuedWith?: Record<string, unknown>;
   answers?: ('offline' | { status: number; code: string; message: string })[];
 }
 
@@ -134,6 +135,7 @@ const mount = (options: Options = {}) => {
                             productionLine: { productionLineId: 3, lineName: options.lineName },
                           },
                         ],
+                  ...options.issuedWith,
                   ...(searchParams.has('withLines')
                     ? {
                         lines: [
@@ -243,6 +245,12 @@ const openIssue = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: t.open }));
   await user.click(await screen.findByRole('button', { name: t.view(ISSUE_NO, 'ABC-123') }));
   await screen.findByRole('table');
+};
+
+const openCancel = async (user: ReturnType<typeof userEvent.setup>) => {
+  await openIssue(user);
+  await user.click(await screen.findByRole('button', { name: t.more }));
+  await user.click(screen.getByRole('menuitem', { name: t.submit }));
 };
 
 const submit = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -369,6 +377,63 @@ describe('출고 취소', () => {
 
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.submit })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.more })).toBeNull();
+  });
+
+  it('목록과 검색 결과, 상세에 대차 번호와 출고한 작업자를 보인다', async () => {
+    const user = userEvent.setup();
+    mount({
+      onCart: true,
+      issuedWith: { pickingCart: { pickingCartId: 501, cartNo: 2 }, issuedByName: '김출고' },
+    });
+    const shippedBy = `${messages.materialPicking.cart.name(2)} · 김출고`;
+
+    await user.click(await screen.findByRole('button', { name: t.open }));
+    expect(await screen.findAllByText(shippedBy)).toHaveLength(2);
+
+    await user.type(screen.getByRole('searchbox'), 'ABC');
+    expect(await screen.findByText(shippedBy)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: t.view(ISSUE_NO, 'ABC-123') }));
+    expect((await screen.findByText(t.facts.worker)).nextSibling).toHaveTextContent('김출고');
+  });
+
+  it('상세에는 W/O와 생산라인을 보이고, 취소 사유는 메뉴로 들어가야 나온다', async () => {
+    const user = userEvent.setup();
+    const demandOf = (workOrderId: number) => ({
+      workOrderId,
+      workOrderNo: `WO-${String(workOrderId)}`,
+      productionLine: { productionLineId: 5, lineCode: 'L5', lineName: '사출 1호기', nameVi: null },
+    });
+    mount({ issuedWith: { demandWorkOrders: [demandOf(1), demandOf(2)] } });
+    await user.click(await screen.findByRole('button', { name: t.open }));
+    expect(await screen.findAllByText('L5')).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: t.view(ISSUE_NO, 'ABC-123') }));
+
+    expect(screen.getByText('WO-1')).toBeInTheDocument();
+    expect(screen.getByText('WO-2')).toBeInTheDocument();
+    expect(screen.getByText('사출 1호기')).toBeInTheDocument();
+    expect(screen.queryByText(t.reasonLegend)).toBeNull();
+
+    await user.click(await screen.findByRole('button', { name: t.more }));
+    await user.click(screen.getByRole('menuitem', { name: t.submit }));
+    expect(screen.getByText(t.reasonLegend)).toBeInTheDocument();
+    expect(screen.queryByText('WO-1')).toBeNull();
+
+    act(() => {
+      runBackStep();
+    });
+    expect(screen.queryByText(t.reasonLegend)).toBeNull();
+    expect(screen.getByText('WO-1')).toBeInTheDocument();
+  });
+
+  it('대차 번호와 작업자를 주지 않는 서버에서는 그 자리를 비운다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openIssue(user);
+
+    expect(await screen.findByText(t.facts.no)).toBeInTheDocument();
+    expect(screen.queryByText(t.facts.worker)).toBeNull();
   });
 
   it('창고가 지정되지 않은 단말은 목록을 묻지 않는다', async () => {
@@ -383,7 +448,7 @@ describe('출고 취소', () => {
   it('사유를 고르고 확인해야 사번과 함께 보내고, 피킹을 유지한 채 소포장 확인으로 돌아간다', async () => {
     const user = userEvent.setup();
     const { cancels } = mount();
-    await openIssue(user);
+    await openCancel(user);
 
     expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: t.reasons.resend }));
@@ -404,7 +469,7 @@ describe('출고 취소', () => {
   it('소포장 출고의 피킹이 잘못됐으면 피킹을 고치러 간다', async () => {
     const user = userEvent.setup();
     mount();
-    await openIssue(user);
+    await openCancel(user);
     await user.click(screen.getByRole('button', { name: t.reasons.qty }));
     await submit(user);
 
@@ -419,7 +484,7 @@ describe('출고 취소', () => {
   it('직접 입력은 빈칸이면 막고 적은 글을 보낸다', async () => {
     const user = userEvent.setup();
     const { cancels } = mount();
-    await openIssue(user);
+    await openCancel(user);
 
     await user.click(screen.getByRole('button', { name: t.reasons.other }));
     await user.type(screen.getByLabelText(t.reasonLabel), '  ');
@@ -434,7 +499,7 @@ describe('출고 취소', () => {
   it('답을 못 받으면 대기열에 넣지 않고, 다시 누르면 같은 키로 보낸다', async () => {
     const user = userEvent.setup();
     const { cancels } = mount({ answers: ['offline'] });
-    await openIssue(user);
+    await openCancel(user);
     await user.click(screen.getByRole('button', { name: t.reasons.item }));
     await submit(user);
 
@@ -456,7 +521,7 @@ describe('출고 취소', () => {
         { status: 409, code: 'ALREADY_CANCELLED', message: '이미 취소된 출고입니다.' },
       ],
     });
-    await openIssue(user);
+    await openCancel(user);
     await user.click(screen.getByRole('button', { name: t.reasons.qty }));
 
     await submit(user);
@@ -470,7 +535,7 @@ describe('출고 취소', () => {
   it('대차 출고를 취소하면 자재와 라벨을 그대로 두게 하고 같은 대차를 다시 출고하러 간다', async () => {
     const user = userEvent.setup();
     mount({ bundled: true, onCart: true });
-    await openIssue(user);
+    await openCancel(user);
     const cartName = messages.materialPicking.cart.name(2);
 
     expect(await screen.findByText(cartName)).toBeInTheDocument();
@@ -494,7 +559,7 @@ describe('출고 취소', () => {
     async (reason) => {
       const user = userEvent.setup();
       mount({ bundled: true, onCart: true });
-      await openIssue(user);
+      await openCancel(user);
       await screen.findByText(messages.materialPicking.cart.name(2));
       await user.click(screen.getByRole('button', { name: t.reasons[reason] }));
       await submit(user);
@@ -512,7 +577,7 @@ describe('출고 취소', () => {
   it('요청이 끝난 대차 출고를 취소하면 자재를 되돌려 놓고 대차 라벨을 버리게 한다', async () => {
     const user = userEvent.setup();
     mount({ bundled: true, onCart: true, repickable: false });
-    await openIssue(user);
+    await openCancel(user);
     await user.click(screen.getByRole('button', { name: t.reasons.qty }));
     await submit(user);
 
@@ -528,7 +593,7 @@ describe('출고 취소', () => {
     async (options) => {
       const user = userEvent.setup();
       mount(options);
-      await openIssue(user);
+      await openCancel(user);
       await user.click(screen.getByRole('button', { name: t.reasons.qty }));
       await submit(user);
 

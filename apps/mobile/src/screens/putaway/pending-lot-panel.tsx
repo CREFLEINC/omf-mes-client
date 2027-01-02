@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { ActionMenu } from '../../patterns/action-menu';
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
@@ -43,7 +44,6 @@ import {
   type PutawayDirectResult,
 } from './direct';
 import { DesignatedTree } from './designated-tree';
-import { LotMenu } from './lot-menu';
 import { PutAwayPlace } from './put-away-place';
 import {
   useCheckLocation,
@@ -589,7 +589,7 @@ export const PendingLotPanel = ({
           </WorkCard>
         </Steady>
         {menuOpen ? (
-          <LotMenu
+          <ActionMenu
             label={d.more}
             onClose={() => {
               setMenuOpen(false);

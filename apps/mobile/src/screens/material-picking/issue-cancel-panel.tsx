@@ -1,8 +1,10 @@
-import { AlertBanner, Dialog, Icon, SearchInput, TextField } from '@crefle/web-ui';
-import { messages } from '@omf-mes/i18n';
+import { demandLineCodes, demandLines } from '@omf-mes/api-client';
+import { AlertBanner, Dialog, Icon, IconButton, SearchInput, TextField } from '@crefle/web-ui';
+import { masterName, messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
+import { ActionMenu } from '../../patterns/action-menu';
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
@@ -56,11 +58,13 @@ import {
   useIssueLines,
   useIssuesOfPeriod,
 } from './issue-cancel-queries';
+import type { PickingOrder } from './picking';
 import { usePickingOrder } from './queries';
 import './screen.css';
 import '../../patterns/list-box.css';
 
 const t = messages.materialPicking.issueCancel;
+const cartName = messages.materialPicking.cart.name;
 const workOrderColumn = messages.productionIssue.list.columns.workOrder;
 
 const REASONS = ['qty', 'item', 'request', 'other'] as const;
@@ -72,6 +76,17 @@ const WHOLE_LOT_REASONS: readonly Reason[] = REASONS.filter((reason) => reason !
 const destinationOf = (issue: GoodsIssue): string =>
   issue.destinationWarehouse?.warehouseCode ??
   (issue.workOrderNo ? messages.materialPicking.orders.toWorkOrder : '—');
+
+const workOrderNosOf = (issue: GoodsIssue): string[] => {
+  const demanded = (issue.demandWorkOrders ?? []).map((each) => each.workOrderNo);
+
+  return demanded.length > 0 || issue.workOrderNo === null ? demanded : [issue.workOrderNo];
+};
+
+const lineNamesOf = (issue: GoodsIssue, order: PickingOrder | undefined): string[] =>
+  (order?.productionLine ? [order.productionLine] : demandLines(issue.demandWorkOrders)).map(
+    (line) => masterName(line, line.lineName),
+  );
 
 interface IssueCancelPanelProps {
   wholeLot?: boolean;
@@ -200,15 +215,18 @@ const WholeLotIssueTable = ({
 
 const dateOf = (issue: GoodsIssue): string => toPlantParts(issue.issuedAt)?.date.slice(5) ?? '';
 
+const shippedByOf = (issue: GoodsIssue): string =>
+  [issue.pickingCart == null ? null : cartName(issue.pickingCart.cartNo), issue.issuedByName]
+    .filter((each) => each != null)
+    .join(' · ');
+
 const IssuedItemTable = ({
   rows,
   loading,
-  withDates,
   onChoose,
 }: {
   rows: readonly IssuedItemRow[];
   loading: boolean;
-  withDates: boolean;
   onChoose: (issue: GoodsIssue) => void;
 }) => {
   const uoms = useUomCodes(true);
@@ -236,20 +254,12 @@ const IssuedItemTable = ({
         </thead>
         {loading ? <LoadingRows label={t.loading} columns={5} /> : null}
         <tbody>
-          {rows.flatMap(({ key, issue, item, itemCode }, index) => {
-            const before = rows[index - 1];
-            const startsDate =
-              withDates && (before === undefined || dateOf(before.issue) !== dateOf(issue));
+          {rows.map(({ key, issue, item, itemCode }, index) => {
             const cancelled = issue.statusCode === ISSUE_STATUS.cancelled;
+            const shippedBy = shippedByOf(issue);
+            const lineCodes = demandLineCodes(issue.demandWorkOrders).join(', ');
 
-            return [
-              startsDate ? (
-                <tr key={`date-${dateOf(issue)}`} className="pick-table__group">
-                  <th scope="rowgroup" colSpan={5}>
-                    {dateOf(issue)}
-                  </th>
-                </tr>
-              ) : null,
+            return (
               <tr
                 key={key}
                 className="pick-table__row-open"
@@ -259,7 +269,10 @@ const IssuedItemTable = ({
                 }}
               >
                 <td className="pick-table__no">{index + 1}</td>
-                <td className="pick-table__at">{plantClock(issue.issuedAt)}</td>
+                <td className="pick-table__at">
+                  <small>{dateOf(issue)}</small>
+                  <span>{plantClock(issue.issuedAt)}</span>
+                </td>
                 <td className="pick-table__item">
                   <button
                     type="button"
@@ -276,6 +289,9 @@ const IssuedItemTable = ({
                       />
                       {cancelled ? <small>{t.cancelled}</small> : null}
                     </span>
+                    {shippedBy === '' ? null : (
+                      <small className="pick-table__worker">{shippedBy}</small>
+                    )}
                   </button>
                 </td>
                 <td className="pick-table__to">
@@ -286,13 +302,16 @@ const IssuedItemTable = ({
                     lines={1}
                     plain
                   />
+                  {lineCodes === '' ? null : (
+                    <small className="pick-table__to-line">{lineCodes}</small>
+                  )}
                 </td>
                 <td className="pick-table__num">
                   <span>{formatPackQty(item.qty)}</span>
                   <small>{uomLabelOf(uoms.data, item.uomId)}</small>
                 </td>
-              </tr>,
-            ];
+              </tr>
+            );
           })}
         </tbody>
       </table>
@@ -401,7 +420,7 @@ const LineFilterField = ({
         size="md"
         className="issue-filter__line"
         aria-label={t.filters.openLine(name)}
-        data-chosen={line !== null || undefined}
+        leadingIcon={<Icon name="factory" size={18} />}
         trailingIcon={<Icon name="expand_more" size={20} />}
         onClick={() => {
           setChoosing(true);
@@ -507,12 +526,7 @@ const PeriodIssueList = ({
           <h2 className="picking-out__title">
             {found.isPending ? t.open : t.dayCount(rows.length)}
           </h2>
-          <IssuedItemTable
-            rows={rows}
-            loading={found.isPending}
-            withDates={!singleDay}
-            onChoose={onChoose}
-          />
+          <IssuedItemTable rows={rows} loading={found.isPending} onChoose={onChoose} />
         </>
       )}
       {found.data?.isComplete === false ? (
@@ -582,6 +596,8 @@ const IssueCancelDetail = ({
   const [reason, setReason] = useState<Reason | null>(null);
   const [typed, setTyped] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(wholeLot);
   const [cancelledCart, setCancelledCart] = useState<LoadedCart | null>(null);
   const [failure, setFailure] = useState<CancelFailure | null>(null);
 
@@ -598,7 +614,9 @@ const IssueCancelDetail = ({
   const settled = failure?.kind === 'refused' && failure.settled;
 
   useBackStep(true, () => {
-    if (!busy) onClose();
+    if (busy) return;
+    if (cancelling && !wholeLot && cancel.data === undefined) setCancelling(false);
+    else onClose();
   });
 
   const send = async () => {
@@ -703,29 +721,71 @@ const IssueCancelDetail = ({
     );
   }
 
+  const brief = cancelling && !wholeLot;
   const facts = [
-    { label: t.facts.no, value: issue.goodsIssueNo },
-    { label: t.facts.issuedAt, value: plantShortDateTime(issue.issuedAt) },
-    ...(issue.destinationWarehouse === null && issue.workOrderNo !== null
+    { label: t.facts.no, values: [issue.goodsIssueNo] },
+    ...(brief
       ? []
-      : [{ label: t.facts.to, value: destinationOf(issue) }]),
-    ...(issue.workOrderNo === null ? [] : [{ label: t.facts.workOrder, value: issue.workOrderNo }]),
-  ];
+      : [
+          { label: t.facts.issuedAt, values: [plantShortDateTime(issue.issuedAt)] },
+          ...(issue.destinationWarehouse === null && issue.workOrderNo !== null
+            ? []
+            : [{ label: t.facts.to, values: [destinationOf(issue)] }]),
+          { label: t.facts.workOrder, values: workOrderNosOf(issue) },
+          { label: t.facts.line, values: lineNamesOf(issue, order.data?.order) },
+        ]),
+    { label: t.facts.cart, values: cart === null ? [] : [cartName(cart.cartNo)] },
+    ...(brief || issue.issuedByName == null
+      ? []
+      : [{ label: t.facts.worker, values: [issue.issuedByName] }]),
+  ].filter(({ values }) => values.length > 0);
 
   return (
     <>
+      <div className="picking-out__title-row issue-cancel__head">
+        <h2 className="picking-out__title">{cancelling ? t.submit : t.detail}</h2>
+        {cancelling || lock !== null || settled || cancellable.isPending ? null : (
+          <IconButton
+            icon="more_vert"
+            size="md"
+            aria-label={t.more}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => {
+              setMenuOpen(true);
+            }}
+          />
+        )}
+        {menuOpen ? (
+          <ActionMenu
+            label={t.more}
+            items={[
+              {
+                icon: 'undo',
+                label: t.submit,
+                onSelect: () => {
+                  setCancelling(true);
+                },
+              },
+            ]}
+            onClose={() => {
+              setMenuOpen(false);
+            }}
+          />
+        ) : null}
+      </div>
       <dl className="issue-cancel__facts">
         {facts.map((fact) => (
           <div key={fact.label}>
             <dt>{fact.label}</dt>
-            <dd>{fact.value}</dd>
+            <dd>
+              {fact.values.map((value) => (
+                <span key={value}>{value}</span>
+              ))}
+            </dd>
           </div>
         ))}
-        {cart !== null ? (
-          <strong>{messages.materialPicking.cart.name(cart.cartNo)}</strong>
-        ) : issue.bundled === true ? (
-          <strong>{t.bundled}</strong>
-        ) : null}
+        {cart === null && issue.bundled === true ? <strong>{t.bundled}</strong> : null}
       </dl>
       {lines.isError || (waitsForCart && order.isError) ? (
         <FailureBanner
@@ -779,7 +839,7 @@ const IssueCancelDetail = ({
       )}
       {lock !== null ? (
         <p className="picking-out__note">{t.locked[lock]}</p>
-      ) : (
+      ) : !cancelling ? null : (
         <>
           <section className="picking-out__section">
             <h2 className="picking-out__title">{t.reasonLegend}</h2>

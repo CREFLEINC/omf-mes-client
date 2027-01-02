@@ -62715,6 +62715,14 @@ export interface components {
       postedAt?: string | null;
       /** @description 등록해 둔 출고를 확정한 사람 이름 — PDA 에서 확정했으면 작업자, 관리웹에서 확정했으면 사용자 */
       postedByName?: string | null;
+      /** @description 이 출고로 내보낸 대차. cartNo 는 피킹 지시 안의 대차 번호다. 대차로 내보내지 않은 출고와 취소가 끝난 출고는 null */
+      pickingCart?: {
+        /** Format: int64 */
+        pickingCartId: number;
+        cartNo: number;
+      } | null;
+      /** @description 이 출고를 내보낸 사람 이름 — PDA 면 작업자, 관리웹이면 사용자. 알 수 없으면 null */
+      issuedByName?: string | null;
       /** @description 반출 확정(:scan-post) 본문에 그대로 보내는 버전 번호 */
       versionNo?: number;
       /**
