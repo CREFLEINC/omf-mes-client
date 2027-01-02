@@ -3424,7 +3424,7 @@ describe('자재 입고 — 확인한 LOT만 먼저 입고', () => {
     expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
 
     await confirmLot(2, '10/15');
-    await user.click(screen.getByRole('button', { name: '입고 확정 LOT 1개만' }));
+    await user.click(screen.getByRole('button', { name: '입고 확정 LOT 1/2' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'LOT 1개만 입고합니다' });
     expect(within(dialog).getByRole('cell', { name: '5 EA' })).toBeTruthy();
@@ -3432,7 +3432,7 @@ describe('자재 입고 — 확인한 LOT만 먼저 입고', () => {
     expect(within(dialog).getByText(/^확인하지 않은 LOT: \S*1003$/)).toBeTruthy();
     expect(seen).toHaveLength(0);
 
-    await user.click(within(dialog).getByRole('button', { name: '입고 확정 LOT 1개만' }));
+    await user.click(within(dialog).getByRole('button', { name: '입고 확정 LOT 1/2' }));
 
     expect(await screen.findByText('누적 LOT 2/3개, 나머지는 목록에 있습니다')).toBeTruthy();
     expect(await sentLineIds(seen[0])).toEqual([2]);
@@ -3518,20 +3518,20 @@ describe('자재 입고 — 확인한 LOT만 먼저 입고', () => {
     await openIssue();
     await confirmLot(1, '5/15');
     await confirmLot(2, '10/15');
-    await user.click(screen.getByRole('button', { name: '입고 확정 LOT 2개만' }));
+    await user.click(screen.getByRole('button', { name: '입고 확정 LOT 2/3' }));
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
-        name: '입고 확정 LOT 2개만',
+        name: '입고 확정 LOT 2/3',
       }),
     );
 
     expect(await screen.findByText('다른 PDA가 먼저 받은 LOT 1개를 뺐습니다')).toBeTruthy();
     expect(screen.queryByText('입고를 전송하지 못했습니다')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: '입고 확정 LOT 1개만' }));
+    await user.click(screen.getByRole('button', { name: '입고 확정 LOT 1/2' }));
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
-        name: '입고 확정 LOT 1개만',
+        name: '입고 확정 LOT 1/2',
       }),
     );
 
@@ -3547,10 +3547,10 @@ describe('자재 입고 — 확인한 LOT만 먼저 입고', () => {
     await openIssue();
     await confirmLot(1, '5/15');
     await confirmLot(2, '10/15');
-    await user.click(screen.getByRole('button', { name: '입고 확정 LOT 2개만' }));
+    await user.click(screen.getByRole('button', { name: '입고 확정 LOT 2/3' }));
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
-        name: '입고 확정 LOT 2개만',
+        name: '입고 확정 LOT 2/3',
       }),
     );
     await screen.findByText(resultTitle('RM-1001 10 EA 전송 대기'));
@@ -3563,7 +3563,7 @@ describe('자재 입고 — 확인한 LOT만 먼저 입고', () => {
     await openIssue();
 
     expect(await screen.findByText('다른 PDA가 먼저 받은 LOT 1개를 뺐습니다')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '입고 확정 LOT 1개만' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '입고 확정 LOT 1/2' })).toBeEnabled();
   });
 
   it('끊긴 동안 확정한 입고가 전송되면 저장해 둔 확인을 지운다', async () => {
@@ -3573,10 +3573,10 @@ describe('자재 입고 — 확인한 LOT만 먼저 입고', () => {
     mount({ extra: takenByOther(state, sent) });
     await openIssue();
     await confirmLot(1, '5/15');
-    await user.click(screen.getByRole('button', { name: '입고 확정 LOT 1개만' }));
+    await user.click(screen.getByRole('button', { name: '입고 확정 LOT 1/3' }));
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
-        name: '입고 확정 LOT 1개만',
+        name: '입고 확정 LOT 1/3',
       }),
     );
     await screen.findByText(resultTitle('RM-1001 5 EA 전송 대기'));

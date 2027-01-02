@@ -322,7 +322,7 @@ const issueButton = (count: number) =>
   });
 const passPartial = async (count: number) => {
   const only = screen.queryByRole('button', {
-    name: `${t.bags.issue} ${t.bags.only(t.bags.count(count))}`,
+    name: new RegExp(`^${t.bags.issue} 소포장 ${String(count)}/\\d+$`),
   });
   if (only !== null) await userEvent.click(only);
 };
@@ -630,7 +630,7 @@ describe('스캔한 소포장 출고', () => {
     await waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
     const only = await screen.findByRole('button', {
-      name: `${t.bags.issue} ${t.bags.only(t.bags.count(1))}`,
+      name: `${t.bags.issue} ${t.bags.partialCount(1, 3, 0, 0)}`,
     });
     act(() => {
       only.click();
@@ -975,7 +975,7 @@ describe('스캔한 소포장 출고', () => {
       await ask();
       await userEvent.click(
         await screen.findByRole('button', {
-          name: `${t.bags.issue} ${t.bags.only(t.bags.count(1))}`,
+          name: `${t.bags.issue} ${t.bags.partialCount(1, 3, 0, 0)}`,
         }),
       );
       await waitFor(() => expect(issues).toHaveLength(1));
@@ -1103,8 +1103,9 @@ describe('대차 출고', () => {
     await issueCarts(t.cart.with(t.cart.count(1), t.bags.count(1)));
 
     const left = t.cart.with(t.cart.count(1), t.bags.count(1));
+    const dialog = await screen.findByRole('dialog', { name: t.bags.partialTitle(left) });
     expect(
-      await screen.findByRole('dialog', { name: t.bags.partialTitle(left) }),
+      within(dialog).getByRole('button', { name: `${t.bags.issue} 대차 1/2, 소포장 1/2` }),
     ).toBeInTheDocument();
   });
 

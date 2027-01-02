@@ -17,6 +17,7 @@ export interface SplitRow {
 
 export const SplitDialog = ({
   count,
+  total,
   rows,
   uncheckedLots,
   toStaging,
@@ -24,6 +25,7 @@ export const SplitDialog = ({
   onProceed,
 }: {
   count: number;
+  total: number;
   rows: readonly SplitRow[];
   uncheckedLots: readonly string[];
   toStaging: boolean;
@@ -35,7 +37,7 @@ export const SplitDialog = ({
     title={t.title(count)}
     cancelLabel={t.back}
     proceedLabel={t.proceed}
-    proceedNote={t.lots(count)}
+    proceedNote={t.lots(count, total)}
     onCancel={onBack}
     onProceed={onProceed}
   >

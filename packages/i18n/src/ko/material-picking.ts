@@ -364,7 +364,10 @@ export const materialPicking = {
     partialBody: (what: string) => `스캔한 ${what}만 출고합니다.`,
     partialLeft: '남은 자재는 피킹한 상태로 두고, 다음에 스캔해서 출고합니다.',
     keepScanning: '마저 스캔하기',
-    only: (what: string) => `${what}만`,
+    partialCount: (bags: number, allBags: number, carts: number, allCarts: number) =>
+      carts === 0
+        ? `소포장 ${String(bags)}/${String(allBags)}`
+        : `대차 ${String(carts)}/${String(allCarts)}, 소포장 ${String(bags)}/${String(allBags)}`,
     changed: '소포장 목록이 바뀌었습니다. 확인한 뒤 출고를 다시 눌러 주세요.',
     takenElsewhere: '다른 작업자가 먼저 처리한 자재를 뺐습니다. 확인한 뒤 출고를 다시 눌러 주세요.',
     back: '피킹으로',

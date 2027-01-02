@@ -159,7 +159,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
   },
   submit: 'Xác nhận nhập kho',
   split: {
-    lots: (count: number) => `Chỉ ${String(count)} LOT`,
+    lots: (count: number, total: number) => `LOT ${String(count)}/${String(total)}`,
     proceed: 'Nhập kho',
     title: (count: number) => `Chỉ nhập kho ${String(count)} LOT`,
     columns: { item: 'Mặt hàng', now: 'Lần này', total: 'LOT đã nhận' },

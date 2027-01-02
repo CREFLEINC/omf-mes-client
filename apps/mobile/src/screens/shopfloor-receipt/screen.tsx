@@ -1627,7 +1627,7 @@ export const ShopfloorReceiptScreen = () => {
                   }
                 : {
                     label: t.submit,
-                    note: splits ? t.split.lots(arrivedCount) : undefined,
+                    note: splits ? t.split.lots(arrivedCount, lines.length) : undefined,
                     disabled: !ready,
                     ...(lockReason === undefined ? {} : { lockReason }),
                     onClick: () => {
@@ -1671,6 +1671,7 @@ export const ShopfloorReceiptScreen = () => {
       {splitOpen ? (
         <SplitDialog
           count={arrivedCount}
+          total={lines.length}
           rows={groups.map((group) => {
             const sent = group.lines.filter((line) => sendLines.includes(line));
 

@@ -159,7 +159,7 @@ export const shopfloorReceipt = {
   },
   submit: '입고 확정',
   split: {
-    lots: (count: number) => `LOT ${String(count)}개만`,
+    lots: (count: number, total: number) => `LOT ${String(count)}/${String(total)}`,
     proceed: '입고 확정',
     title: (count: number) => `LOT ${String(count)}개만 입고합니다`,
     columns: { item: '품목', now: '이번 입고', total: '누적 LOT' },
