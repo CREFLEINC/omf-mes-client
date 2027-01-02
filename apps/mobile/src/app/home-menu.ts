@@ -47,7 +47,7 @@ export const homeScreens: HomeScreen[] = [
   {
     to: SHOPFLOOR_RECEIPT,
     warehouseTypes: [PRODUCTION_WAREHOUSE],
-    countKeys: ['shopfloorReceipt', 'shopfloorReceiptPartial'],
+    countKeys: ['shopfloorReceiptOrder'],
     label: messages.shopfloorReceipt.title,
     icon: 'factory',
     description: t.screens.shopfloorReceipt,

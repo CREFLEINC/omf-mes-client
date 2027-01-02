@@ -13,6 +13,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { findLot } from '../../patterns/lots';
 import { readCart } from '../../patterns/picking-cart';
 import { runRequest } from '../../patterns/request';
+import type { PickingOrder } from '../material-picking/picking';
 import { parseScannedCode } from './qr-payload';
 import {
   isPartlyReceived,
@@ -331,6 +332,7 @@ export interface WaitingIssues {
 export const waitingIssueKeys = {
   all: ['shopfloor-receipt-waiting'] as const,
   list: (scope: number | 'plant') => ['shopfloor-receipt-waiting', scope] as const,
+  orders: (scope: number | 'plant') => ['shopfloor-receipt-waiting', scope, 'orders'] as const,
   itemIds: (scope: number | 'plant', goodsIssueIds: readonly number[]) =>
     ['shopfloor-receipt-waiting', scope, 'item-ids', ...goodsIssueIds] as const,
   lines: (goodsIssueId: number) => ['shopfloor-receipt-waiting', 'lines', goodsIssueId] as const,
@@ -402,6 +404,28 @@ export const useWaitingIssues = (scope: number | 'plant' | null): UseQueryResult
             .filter((goodsIssueId) => !waitingIds.has(goodsIssueId)),
         ),
       };
+    },
+  });
+};
+
+export const useWaitingOrders = (scope: number | 'plant'): UseQueryResult<PickingOrder[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: waitingIssueKeys.orders(scope),
+    staleTime: 0,
+    refetchOnMount: 'always',
+    queryFn: async ({ signal }) => {
+      const query = {
+        shopfloorReceiptWaiting: true,
+        ...(scope === 'plant' ? {} : { toWarehouseId: scope }),
+        size: WAITING_SIZE,
+      };
+      const { items } = await runRequest(() =>
+        client.GET('/logistics/picking-orders', { params: { query }, signal }),
+      );
+
+      return items;
     },
   });
 };

@@ -166,29 +166,8 @@
   width: 60px;
 }
 
-.shopfloor-receipt__col-lots {
-  width: 44px;
-}
-
 .shopfloor-receipt__col-at {
   width: 50px;
-}
-
-.shopfloor-receipt__lot-progress {
-  display: block;
-}
-
-.shopfloor-receipt__lot-progress > span {
-  display: block;
-  height: 4px;
-  margin-top: 2px;
-  background: var(--outline-variant);
-}
-
-.shopfloor-receipt__lot-progress > span > span {
-  display: block;
-  height: 100%;
-  background: var(--semantic-success);
 }
 
 .shopfloor-receipt__col-qty {
@@ -349,9 +328,50 @@
   color: var(--on-surface-muted);
 }
 
-.shopfloor-receipt__partial {
-  margin-right: var(--space-1, 4px);
-  color: var(--semantic-warning);
+.shopfloor-receipt__started {
+  color: var(--semantic-success);
+}
+
+.shopfloor-receipt__name > * + .shopfloor-receipt__started {
+  margin-inline-start: var(--space-2, 8px);
+}
+
+.shopfloor-receipt__request {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+}
+
+.shopfloor-receipt__request-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+}
+
+.shopfloor-receipt__request-head > * {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shopfloor-receipt__request-head > span {
+  color: var(--on-surface-variant);
+  font-size: 13px;
+}
+
+.shopfloor-receipt__request-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  font-size: 13px;
+}
+
+.shopfloor-receipt__request-progress > .pick-table__progress {
+  flex: 1;
+  margin-top: 0;
+  font-size: 14px;
   font-weight: 700;
 }
 

@@ -210,6 +210,7 @@ export const ShopfloorReceiptScreen = () => {
   const [failures, setFailures] = useState<readonly ReceiptFailure[]>([]);
   const listedIds = useListedIssueIds(terminalWarehouseId ?? null);
   const [cancellingReceipt, setCancellingReceipt] = useState(false);
+  const [openedOrderId, setOpenedOrderId] = useState<number | null>(null);
   const [scanSeq, setScanSeq] = useState(0);
   const found = useScannedGoodsIssue(scanned, chosenIssueId);
   const lookup = found.data ?? null;
@@ -1363,6 +1364,8 @@ export const ShopfloorReceiptScreen = () => {
           arrivals={takesTransfers ? arrivals : null}
           transfers={takesTransfers ? waitingArrivals : []}
           warehouseCodeOf={(warehouseId) => warehouseFacts(warehouseId)?.code}
+          openedOrderId={openedOrderId}
+          onOpenOrder={setOpenedOrderId}
           onOpen={(entry) => {
             if (entry.kind === 'issue') open(entry.issue.goodsIssueNo);
             else {

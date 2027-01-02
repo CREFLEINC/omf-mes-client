@@ -1,3 +1,4 @@
+import type { PickingOrder } from '../material-picking/picking';
 import type { UnfinishedTransfer } from '../stock-transfer/queries';
 import {
   demandLineOf,
@@ -75,4 +76,30 @@ export const groupWaitingBySource = (entries: readonly WaitingEntry[]): WaitingG
   }
 
   return [...groups.values()];
+};
+
+export interface WaitingOrder {
+  order: PickingOrder;
+  entries: WaitingEntry[];
+}
+
+const orderIdOf = (entry: WaitingEntry): number | null =>
+  entry.kind === 'issue' && entry.issue.sourceDocumentTypeCode === 'PICKING_ORDER'
+    ? entry.issue.sourceDocumentId
+    : null;
+
+export const splitByOrder = (
+  entries: readonly WaitingEntry[],
+  orders: readonly PickingOrder[],
+): { requests: WaitingOrder[]; others: WaitingEntry[] } => {
+  const listed = new Set(orders.map((order) => order.pickingOrderId));
+
+  return {
+    requests: orders.flatMap((order) => {
+      const own = entries.filter((entry) => orderIdOf(entry) === order.pickingOrderId);
+
+      return own.length === 0 ? [] : [{ order, entries: own }];
+    }),
+    others: entries.filter((entry) => !listed.has(orderIdOf(entry) ?? 0)),
+  };
 };
