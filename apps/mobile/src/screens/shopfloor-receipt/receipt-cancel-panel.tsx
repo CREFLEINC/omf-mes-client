@@ -8,6 +8,7 @@ import { useAdvanceTo } from '../../patterns/advance-to';
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
+import { ChoiceRow } from '../../patterns/choice-row';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import type { DayPeriod } from '../../patterns/day-period';
 import { dayBefore } from '../../patterns/day-stepper';
@@ -44,6 +45,7 @@ import {
   type GoodsIssue,
   type LineFilter,
 } from '../material-picking/issue-cancel';
+import type { PickingOrder } from '../material-picking/picking';
 import { LineFilterField } from '../material-picking/line-filter-field';
 import {
   isCancelled,
@@ -52,10 +54,13 @@ import {
   type ReceivedItemRow,
   type ShopfloorReceipt,
 } from './receipt-cancel';
+import { requestTallyOf } from './request-history';
+import { RequestHistoryDetail, RequestTable } from './request-history-list';
 import {
   useCancelReceipt,
   useIssuesOfReceipts,
   useReceiptsOfPeriod,
+  useRequestsOfPeriod,
   type ReceiptPeriod,
 } from './receipt-cancel-queries';
 import '../material-picking/screen.css';
@@ -63,6 +68,7 @@ import './screen.css';
 import '../../patterns/list-box.css';
 
 const t = messages.shopfloorReceipt.receiptCancel;
+const h = messages.shopfloorReceipt.requestHistory;
 const { lotCount } = messages.shopfloorReceipt.waiting;
 const { filters } = messages.materialPicking.issueCancel;
 const cartName = messages.materialPicking.cart.name;
@@ -72,12 +78,14 @@ type Reason = (typeof REASONS)[number];
 
 interface ReceiptCancelPanelProps {
   warehouseId: number | 'plant';
+  warehouseCode: string | null;
   takesTransfers: boolean;
   onReceiveAgain: (goodsIssueNo: string) => void;
 }
 
 export const ReceiptCancelPanel = ({
   warehouseId,
+  warehouseCode,
   takesTransfers,
   onReceiveAgain,
 }: ReceiptCancelPanelProps) => (
@@ -89,6 +97,7 @@ export const ReceiptCancelPanel = ({
     ) : (
       <WarehouseReceipts
         warehouseId={warehouseId}
+        warehouseCode={warehouseCode}
         takesTransfers={takesTransfers}
         onReceiveAgain={onReceiveAgain}
       />
@@ -102,13 +111,18 @@ interface ReceiptFilter {
   term: string;
 }
 
+type HistoryView = 'request' | 'item';
+
 const WarehouseReceipts = ({
   warehouseId,
+  warehouseCode,
   takesTransfers,
   onReceiveAgain,
 }: ReceiptCancelPanelProps & { warehouseId: number }) => {
   const failureText = useLoadFailure();
   const [chosen, setChosen] = useState<ShopfloorReceipt | null>(null);
+  const [view, setView] = useState<HistoryView>('request');
+  const [chosenOrder, setChosenOrder] = useState<PickingOrder | null>(null);
   const [filter, setFilter] = useState<ReceiptFilter>({
     period: { from: 0, to: 0 },
     line: null,
@@ -121,7 +135,9 @@ const WarehouseReceipts = ({
     from: dayBefore(today, period.from),
     to: dayBefore(today, period.to),
   };
-  const found = useReceiptsOfPeriod(dates);
+  const byRequest = view === 'request';
+  const requests = useRequestsOfPeriod(dates, byRequest);
+  const found = useReceiptsOfPeriod(dates, !byRequest);
   const receipts = found.data?.receipts ?? [];
   const issues = useIssuesOfReceipts(dates, receipts);
 
@@ -141,6 +157,26 @@ const WarehouseReceipts = ({
     );
   }
 
+  if (chosenOrder !== null) {
+    return (
+      <RequestHistoryDetail
+        order={chosenOrder}
+        warehouseCode={warehouseCode}
+        onClose={() => {
+          setChosenOrder(null);
+        }}
+      />
+    );
+  }
+
+  const orders = requests.data?.orders ?? [];
+  const orderRows = orders.map((order) => ({ order, issue: order }));
+  const shownOrders = (line === null ? orderRows : rowsOfLine(orderRows, line.key)).map(
+    ({ order }) => order,
+  );
+  const missing = shownOrders.filter(
+    (order) => requestTallyOf(order).state === 'notReceived',
+  ).length;
   const itemRows = receivedItemRowsOf(receipts, issues.data ?? new Map(), term);
   const rows = line === null ? itemRows : rowsOfLine(itemRows, line.key);
   const loading = found.isPending || (line !== null && issues.isLoading);
@@ -166,17 +202,68 @@ const WarehouseReceipts = ({
         <div>
           <LineFilterField
             line={line}
-            choices={lineChoicesOf(itemRows)}
-            total={itemRows.length}
+            choices={lineChoicesOf(byRequest ? orderRows : itemRows)}
+            total={byRequest ? orders.length : itemRows.length}
             onChange={(next) => {
               setFilter({ ...filter, line: next });
             }}
           />
         </div>
-        <span>{filters.item}</span>
-        <ItemSearch term={term} onTerm={search} onScan={search} autoFocus={false} />
+        <span>{h.view}</span>
+        <div className="request-history__views">
+          <ChoiceRow
+            label={h.view}
+            options={[
+              { value: 'request', label: h.views.request },
+              { value: 'item', label: h.views.item },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+        </div>
+        {byRequest ? null : (
+          <>
+            <span>{filters.item}</span>
+            <ItemSearch term={term} onTerm={search} onScan={search} autoFocus={false} />
+          </>
+        )}
       </div>
-      {found.isError ? (
+      {byRequest ? (
+        <>
+          {requests.isError ? (
+            <FailureBanner variant="error" title={failureText(requests.error, t.loadFailed)} />
+          ) : null}
+          {requests.isSuccess && shownOrders.length === 0 ? (
+            <EmptyList
+              text={
+                orders.length > 0 ? t.noMatch : period.from === period.to ? t.dayNone : t.periodNone
+              }
+            />
+          ) : null}
+          {shownOrders.length === 0 && !requests.isPending ? null : (
+            <>
+              <div className="picking-out__title-row">
+                <h2 className="picking-out__title">
+                  {requests.isPending ? t.open : h.count(shownOrders.length)}
+                </h2>
+                {missing === 0 ? null : (
+                  <span className="request-history__missing">{h.missing(missing)}</span>
+                )}
+              </div>
+              <RequestTable
+                orders={shownOrders}
+                warehouseCode={warehouseCode}
+                loading={requests.isPending}
+                onChoose={setChosenOrder}
+              />
+            </>
+          )}
+          {requests.data?.isComplete === false ? (
+            <p className="list-cut-off">{t.cutOff(orders.length)}</p>
+          ) : null}
+        </>
+      ) : null}
+      {byRequest ? null : found.isError ? (
         <FailureBanner variant="error" title={failureText(found.error, t.loadFailed)} />
       ) : issues.isError ? (
         <FailureBanner variant="error" title={failureText(issues.error, t.linesFailed)} />
@@ -194,7 +281,7 @@ const WarehouseReceipts = ({
           }
         />
       ) : null}
-      {rows.length === 0 && !loading ? null : (
+      {byRequest || (rows.length === 0 && !loading) ? null : (
         <>
           <h2 className="picking-out__title">{loading ? t.open : t.dayCount(rows.length)}</h2>
           <ReceivedItemTable rows={loading ? [] : rows} loading={loading} onChoose={setChosen} />

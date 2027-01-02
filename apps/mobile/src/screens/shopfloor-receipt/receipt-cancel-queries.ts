@@ -5,6 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { toPlantParts } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 import type { GoodsIssue } from '../material-picking/issue-cancel';
+import type { PickingOrder } from '../material-picking/picking';
 import { scannedIssueKey, waitingIssueKeys } from './queries';
 import { isCancelled, type ShopfloorReceipt } from './receipt-cancel';
 
@@ -43,12 +44,16 @@ const readUntil = async <Row>(
 const dateOf = (receipt: ShopfloorReceipt): string => toPlantParts(receipt.receivedAt)?.date ?? '';
 
 // 서버에 기간 조건이 없어 최근 수령부터 읽다가 한 쪽이 모두 기간보다 이르면 멈춘다
-export const useReceiptsOfPeriod = (period: ReceiptPeriod): UseQueryResult<PeriodReceipts> => {
+export const useReceiptsOfPeriod = (
+  period: ReceiptPeriod,
+  enabled: boolean,
+): UseQueryResult<PeriodReceipts> => {
   const { client } = useApiClient();
   const { warehouseId, from, to } = period;
 
   return useQuery({
     queryKey: receiptsKey(period),
+    enabled,
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: async ({ signal }) => {
@@ -69,6 +74,44 @@ export const useReceiptsOfPeriod = (period: ReceiptPeriod): UseQueryResult<Perio
           .sort((a, b) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt)),
         isComplete,
       };
+    },
+  });
+};
+
+const REQUESTS_KEY = 'shopfloor-receipt-requests-of-period';
+
+export const useRequestsOfPeriod = (
+  { warehouseId, from, to }: ReceiptPeriod,
+  enabled: boolean,
+): UseQueryResult<{ orders: PickingOrder[]; isComplete: boolean }> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: [REQUESTS_KEY, warehouseId, from, to],
+    enabled,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    queryFn: async ({ signal }) => {
+      const { rows, complete } = await readEveryPage(
+        (page) =>
+          runRequest(() =>
+            client.GET('/logistics/picking-orders', {
+              params: {
+                query: {
+                  toWarehouseId: warehouseId,
+                  shopfloorReceivedFrom: from,
+                  shopfloorReceivedTo: to,
+                  page,
+                  size: LIST_SIZE,
+                },
+              },
+              signal,
+            }),
+          ),
+        LIST_PAGE_LIMIT,
+      );
+
+      return { orders: rows, isComplete: complete };
     },
   });
 };
@@ -150,6 +193,7 @@ export const useCancelReceipt = (period: ReceiptPeriod) => {
     onSettled: () => {
       queryClient.removeQueries({ queryKey: scannedIssueKey });
       void queryClient.invalidateQueries({ queryKey: ['putaway-tasks'] });
+      void queryClient.invalidateQueries({ queryKey: [REQUESTS_KEY] });
       return queryClient.invalidateQueries({ queryKey: [RECEIPTS_KEY] });
     },
   });

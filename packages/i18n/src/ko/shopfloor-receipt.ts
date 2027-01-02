@@ -285,5 +285,31 @@ export const shopfloorReceipt = {
     failed: '잠시 뒤 다시 시도해 주세요.',
     unknown: '취소되었는지 확인하지 못했습니다. 연결한 뒤 다시 눌러 주세요.',
   },
+  requestHistory: {
+    view: '보기',
+    views: { request: '요청별', item: '품목별' },
+    loading: '입고한 요청을 불러오는 중입니다',
+    loadFailed: '요청의 품목을 확인할 수 없습니다. 연결을 확인해 주세요.',
+    count: (count: number) => `입고한 요청 ${String(count)}건`,
+    groupCount: (count: number) => `${String(count)}건`,
+    missing: (count: number) => `입고 남음 ${String(count)}건`,
+    received: (done: number, total: number) => `입고 ${String(done)}/${String(total)}`,
+    states: {
+      notReceived: (count: number) => `입고 ${String(count)}종 남음`,
+      notIssued: (count: number) => `출고 ${String(count)}종 남음`,
+      done: (_count: number) => '완료',
+    },
+    columns: {
+      no: 'No',
+      request: '제품 / 자재',
+      item: '품목',
+      requested: '요청',
+      issued: '출고',
+      received: '입고',
+    },
+    noneIssued: '출고된 품목이 없습니다',
+    unsentToggle: (count: number, open: boolean) =>
+      `아직 출고되지 않은 ${String(count)}종 ${open ? '접기' : '보기'}`,
+  },
   another: '다음 입고',
 } as const;

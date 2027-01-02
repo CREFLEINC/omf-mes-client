@@ -1,6 +1,6 @@
 import { requestNoOf } from '@omf-mes/api-client';
 import { Icon } from '@crefle/web-ui';
-import { masterName, messages } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
 import { useEffect, useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
@@ -14,7 +14,6 @@ import { useLoadFailure } from '../../patterns/load-failure';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { useItemLabels } from '../../patterns/masters';
 import { plantMonthDay } from '../../patterns/plant-time';
-import { groupOrdersByDue } from '../material-picking/order-groups';
 import {
   dueDayTextOf,
   leadNameOf,
@@ -27,6 +26,7 @@ import type { PickingOrder } from '../material-picking/picking';
 import { EntryTable, ReceiptFailureText, type EntryFacts } from './entry-table';
 import { useIssueLines, useWaitingIssues, useWaitingItemIds, useWaitingOrders } from './queries';
 import type { ReceiptFailure } from './batch';
+import { groupOrdersByPlace, placeOfOrder, receivedKindsOf, withWarehouse } from './request-lines';
 import {
   demandLineOf,
   lineNamesOf,
@@ -46,58 +46,36 @@ import '../material-picking/screen.css';
 
 const t = messages.shopfloorReceipt.waiting;
 
-const lineTextOfOrder = (order: PickingOrder): string => {
-  if (order.productionLine) return masterName(order.productionLine, order.productionLine.lineName);
-
-  const line = demandLineOf(order);
-
-  return line === null ? t.noLine : lineTextOf(line);
-};
-
-const withWarehouse = (code: string | null | undefined, lineText: string): string =>
-  `${code ?? ''} ${lineText}`.trim();
-
-const groupsByLine =
-  (placeOf: (order: PickingOrder) => string) =>
-  (orders: readonly PickingOrder[]): OrderTableGroup[] => {
-    const groups = new Map<string, { hasLine: boolean; orders: PickingOrder[] }>();
-
-    for (const order of groupOrdersByDue(orders).flatMap((group) => group.orders)) {
-      const title = placeOf(order);
-      const found = groups.get(title);
-      if (found !== undefined) found.orders.push(order);
-      else groups.set(title, { hasLine: lineTextOfOrder(order) !== t.noLine, orders: [order] });
-    }
-
-    return [...groups]
-      .sort(
-        ([a, left], [b, right]) =>
-          Number(right.hasLine) - Number(left.hasLine) ||
-          a.localeCompare(b, undefined, { numeric: true }),
-      )
-      .map(([title, group]) => ({ key: title, title, span: null, orders: group.orders }));
-  };
+const groupsByPlace =
+  (warehouseCode: string | null) =>
+  (orders: readonly PickingOrder[]): OrderTableGroup[] =>
+    groupOrdersByPlace(orders, warehouseCode).map(({ place, orders: own }) => ({
+      key: place,
+      title: place,
+      span: null,
+      orders: own,
+    }));
 
 const openLabelOf = (order: PickingOrder): string => t.open(requestNoOf(order));
 
-const RequestHead = ({ order, place }: { order: PickingOrder; place: string }) => (
-  <div className="shopfloor-receipt__request">
-    <div className="shopfloor-receipt__request-head">
-      <h2 className="shopfloor-receipt__waiting-title">{leadNameOf(order)}</h2>
-      <span>{place}</span>
-    </div>
-    {order.receivedItemCount === undefined || order.itemCount === 0 ? null : (
-      <div className="shopfloor-receipt__request-progress">
-        <span>{t.received}</span>
-        <ProgressBar
-          done={order.receivedItemCount}
-          total={order.itemCount}
-          label={t.receivedOf(order.receivedItemCount, order.itemCount)}
-        />
+const RequestHead = ({ order, place }: { order: PickingOrder; place: string }) => {
+  const kinds = receivedKindsOf(order);
+
+  return (
+    <div className="shopfloor-receipt__request">
+      <div className="shopfloor-receipt__request-head">
+        <h2 className="shopfloor-receipt__waiting-title">{leadNameOf(order)}</h2>
+        <span>{place}</span>
       </div>
-    )}
-  </div>
-);
+      {kinds === null || kinds.total === 0 ? null : (
+        <div className="shopfloor-receipt__request-progress">
+          <span>{t.received}</span>
+          <ProgressBar {...kinds} label={t.receivedOf(kinds.done, kinds.total)} />
+        </div>
+      )}
+    </div>
+  );
+};
 
 const ResumeCard = ({
   name,
@@ -114,7 +92,7 @@ const ResumeCard = ({
 }) => (
   <section className="shopfloor-receipt__resume" aria-label={t.resume.title}>
     <div>
-      <h2>{t.resume.title}</h2>
+      <h2 className="shopfloor-receipt__resume-title">{t.resume.title}</h2>
       <p className="shopfloor-receipt__resume-work">
         <strong>{name}</strong>
         <FitName text={place} min={10} lines={1} plain />
@@ -124,7 +102,7 @@ const ResumeCard = ({
         <strong>{checked}</strong>
       </p>
     </div>
-    <Button variant="filled" size="md" onClick={onResume}>
+    <Button variant="filled" size="2xl" onClick={onResume}>
       {t.resume.open}
     </Button>
   </section>
@@ -229,8 +207,7 @@ export const WaitingIssueList = ({
       lots: tally?.total ?? lotCount,
     };
   };
-  const placeOf = (order: PickingOrder): string =>
-    withWarehouse(order.toWarehouse?.warehouseCode ?? warehouseCode, lineTextOfOrder(order));
+  const placeOf = (order: PickingOrder): string => placeOfOrder(order, warehouseCode);
   const lineOf = ({ line }: WaitingSource): DemandLine => ({
     name: withWarehouse(warehouseCode, line?.name ?? t.noLine),
     more: line?.more ?? '',
@@ -333,11 +310,12 @@ export const WaitingIssueList = ({
           <OrderTable
             orders={requests.map(({ order }) => order)}
             loading={loading && rowCount === 0}
-            doneCountOf={(order) => order.receivedItemCount}
+            doneCountOf={(order) => receivedKindsOf(order)?.done}
+            totalCountOf={(order) => receivedKindsOf(order)?.total ?? 0}
             nameOf={openLabelOf}
             toLabel={t.orderTo}
             toOf={dueDayTextOf}
-            groupsOf={groupsByLine(placeOf)}
+            groupsOf={groupsByPlace(warehouseCode)}
             groupCountOf={t.waitingCount}
             isActive={(order) => order === resumedOrder}
             progressLabelOf={t.receivedOf}
