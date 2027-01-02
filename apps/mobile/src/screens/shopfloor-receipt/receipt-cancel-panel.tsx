@@ -1,5 +1,5 @@
 import { demandLineCodes, demandLines } from '@omf-mes/api-client';
-import { AlertBanner, IconButton, TextField } from '@crefle/web-ui';
+import { AlertBanner, Icon, IconButton, TextField } from '@crefle/web-ui';
 import { masterName, messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 
@@ -440,6 +440,15 @@ const ReceiptDetail = ({
     },
   ].filter(({ values }) => values.length > 0);
 
+  const cancellation = [
+    {
+      label: t.facts.cancelledAt,
+      value: receipt.cancelledAt ? plantShortDateTime(receipt.cancelledAt) : '',
+    },
+    { label: t.facts.cancelledBy, value: receipt.cancelledByName ?? '' },
+    { label: t.reasonLegend, value: receipt.cancelReason ?? '' },
+  ].filter(({ value }) => value !== '');
+
   return (
     <>
       <div className="picking-out__title-row issue-cancel__head">
@@ -474,6 +483,24 @@ const ReceiptDetail = ({
           />
         ) : null}
       </div>
+      {locked ? (
+        <section className="receipt-cancelled" aria-label={t.locked}>
+          <h3 className="receipt-cancelled__title">
+            <Icon name="block" size={24} />
+            {t.locked}
+          </h3>
+          {cancellation.length === 0 ? null : (
+            <dl className="issue-cancel__facts">
+              {cancellation.map(({ label, value }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </section>
+      ) : null}
       <dl className="issue-cancel__facts">
         {facts.map((fact) => (
           <div key={fact.label}>
@@ -486,7 +513,7 @@ const ReceiptDetail = ({
           </div>
         ))}
       </dl>
-      <div className="list-box">
+      <div className="list-box" data-cancelled={locked || undefined}>
         <table className="pick-table" style={rowNumberStyle(items.length)}>
           <colgroup>
             <col className="pick-table__col-no" />
@@ -532,7 +559,6 @@ const ReceiptDetail = ({
           </tbody>
         </table>
       </div>
-      {locked ? <p className="picking-out__note">{t.locked}</p> : null}
       {!cancelling || locked ? null : (
         <>
           <section className="picking-out__section">

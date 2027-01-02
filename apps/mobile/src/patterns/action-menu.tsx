@@ -50,7 +50,7 @@ export const ActionMenu = ({
             item.onSelect();
           }}
         >
-          <Icon name={item.icon} size={24} />
+          <Icon name={item.icon} size={20} />
           <span>{item.label}</span>
         </button>
       ))}

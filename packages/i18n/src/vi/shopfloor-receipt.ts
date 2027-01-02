@@ -206,7 +206,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     noMatch: 'Không có lần nhập kho nào phù hợp',
     view: (no: string, itemCode: string) => `${itemCode}, xem lần nhập kho của phiếu ${no}`,
     cancelled: 'Đã hủy',
-    locked: 'Lần nhập kho này đã bị hủy.',
+    locked: 'Lần nhập kho đã hủy',
     transfers: 'Vật tư nhận do chuyển kho: xem Lịch sử nhập xuất trong Tra cứu tồn kho.',
     noWarehouse: 'Thiết bị này chưa được gán kho',
     noWarehouseWhy: 'Để xem lịch sử nhập kho, hãy nhờ quản trị viên gán kho cho thiết bị.',
@@ -226,6 +226,8 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
       workOrder: 'W/O SX',
       line: 'Chuyền SX',
       cart: 'Xe đẩy',
+      cancelledAt: 'Hủy lúc',
+      cancelledBy: 'Người hủy',
     },
     reasonLegend: 'Lý do hủy',
     reasons: {

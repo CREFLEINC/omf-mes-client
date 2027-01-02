@@ -2,7 +2,11 @@ import type { components } from '@omf-mes/api-client';
 
 import type { GoodsIssue } from '../material-picking/issue-cancel';
 
-export type ShopfloorReceipt = components['schemas']['ShopfloorReceipt'];
+export type ShopfloorReceipt = components['schemas']['ShopfloorReceipt'] & {
+  cancelledAt?: string | null;
+  cancelledByName?: string | null;
+  cancelReason?: string | null;
+};
 export type ShopfloorReceiptLine = components['schemas']['ShopfloorReceiptLine'];
 
 export const isCancelled = (receipt: ShopfloorReceipt): boolean =>
