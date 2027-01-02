@@ -5,7 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { toPlantParts } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 import type { GoodsIssue } from '../material-picking/issue-cancel';
-import { scannedIssueKey } from './queries';
+import { scannedIssueKey, waitingIssueKeys } from './queries';
 import { isCancelled, type ShopfloorReceipt } from './receipt-cancel';
 
 const LIST_SIZE = 200;
@@ -144,6 +144,9 @@ export const useCancelReceipt = (period: ReceiptPeriod) => {
           body: { versionNo, cancelReason },
         }),
       ),
+    onSuccess: () => {
+      void queryClient.resetQueries({ queryKey: waitingIssueKeys.all });
+    },
     onSettled: () => {
       queryClient.removeQueries({ queryKey: scannedIssueKey });
       void queryClient.invalidateQueries({ queryKey: ['putaway-tasks'] });

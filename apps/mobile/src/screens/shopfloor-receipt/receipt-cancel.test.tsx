@@ -16,6 +16,7 @@ import {
   renderWithProviders,
   itemTextsResponse,
 } from '../../test/api-harness';
+import { waitingIssueKeys } from './queries';
 import { ShopfloorReceiptScreen } from './screen';
 
 const r = messages.shopfloorReceipt;
@@ -471,6 +472,43 @@ describe('입고 취소', () => {
     await user.click(screen.getByRole('button', { name: t.receiveAgain }));
     expect(await screen.findByRole('button', { name: r.submit })).toBeInTheDocument();
     expect(screen.queryByText(r.nothingLeft.title)).toBeNull();
+  });
+
+  it('취소하면 취소 전에 읽은 받을 자재 목록을 버린다', async () => {
+    const user = userEvent.setup();
+    const { queryClient } = mount();
+    const readList = () => queryClient.getQueryData(waitingIssueKeys.list(WAREHOUSE_ID));
+    await waitFor(() => {
+      expect(readList()).toBeDefined();
+    });
+
+    await openReceipt(user);
+    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+    await submit(user);
+    expect(await screen.findByText(t.done)).toBeInTheDocument();
+
+    expect(readList()).toBeUndefined();
+  });
+
+  it('취소를 보내지 못하면 받을 자재 목록을 남긴다', async () => {
+    const user = userEvent.setup();
+    const { cancels, queryClient } = mount({ answers: ['lostBeforeSaving'] });
+    const readList = () => queryClient.getQueryData(waitingIssueKeys.list(WAREHOUSE_ID));
+    await waitFor(() => {
+      expect(readList()).toBeDefined();
+    });
+
+    await openReceipt(user);
+    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+    await submit(user);
+    await waitFor(() => {
+      expect(cancels).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(queryClient.isMutating()).toBe(0);
+    });
+
+    expect(readList()).toBeDefined();
   });
 
   it('고른 사유와 받은 전표의 판 번호를 싣는다', async () => {
