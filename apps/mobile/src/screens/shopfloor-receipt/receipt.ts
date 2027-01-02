@@ -314,3 +314,17 @@ export const putawayCountOf = (response: unknown): number => {
     ?.shopfloorReceipt?.putawayTaskIds;
   return Array.isArray(ids) ? ids.length : 0;
 };
+
+const REASONS_NOT_FOR_RECEIPT: readonly string[] = ['MISPLACED', 'EVAPORATION_LOSS'];
+const FIRST_REASON = 'COUNT_ERROR';
+
+export const receiptReasonsOf = <Reason extends { code: string }>(
+  reasons: readonly Reason[],
+): Reason[] => {
+  const offered = reasons.filter(({ code }) => !REASONS_NOT_FOR_RECEIPT.includes(code));
+
+  return [
+    ...offered.filter(({ code }) => code === FIRST_REASON),
+    ...offered.filter(({ code }) => code !== FIRST_REASON),
+  ];
+};
