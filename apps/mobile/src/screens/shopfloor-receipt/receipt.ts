@@ -11,14 +11,28 @@ export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
 export type ShopfloorReceiptCreate = components['schemas']['ShopfloorReceiptCreate'];
 export type ShopfloorReceiptLineCreate = components['schemas']['ShopfloorReceiptLineCreate'];
 
-export const lineTextOf = (
-  issues: readonly Pick<GoodsIssue, 'demandWorkOrders'>[],
-): string | null => {
-  const [first, ...others] = demandLines(issues.flatMap((issue) => issue.demandWorkOrders ?? []));
+export interface DemandLine {
+  name: string;
+  more: string;
+}
+
+export const demandLineOf = (issue: Pick<GoodsIssue, 'demandWorkOrders'>): DemandLine | null => {
+  const [first, ...others] = demandLines(issue.demandWorkOrders ?? []);
 
   return first === undefined
     ? null
-    : messages.shopfloorReceipt.waiting.lines(masterName(first, first.lineName), others.length);
+    : {
+        name: masterName(first, first.lineName),
+        more: others.length === 0 ? '' : messages.shopfloorReceipt.waiting.moreLines(others.length),
+      };
+};
+
+export const lineTextOf = (line: DemandLine): string => `${line.name} ${line.more}`.trim();
+
+export const requestDateOf = (issue: Pick<GoodsIssue, 'issueRequestNo'>): string | null => {
+  const found = /-\d{4}(\d{2})(\d{2})-/.exec(issue.issueRequestNo ?? '');
+
+  return found === null ? null : `${found[1] ?? ''}-${found[2] ?? ''}`;
 };
 
 export const RECEIPT_LABEL = messages.shopfloorReceipt.record.received;

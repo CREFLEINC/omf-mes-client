@@ -12,7 +12,8 @@ import { plantShortDateTime } from '../../patterns/plant-time';
 import { rowNumberStyle } from '../../patterns/row-number';
 import type { UnfinishedTransfer, useUnfinishedTransfers } from '../stock-transfer/queries';
 import { useRemainingLines, useWaitingIssues } from './queries';
-import { lineTextOf } from './receipt';
+import { LineName } from './line-name';
+import type { DemandLine } from './receipt';
 import {
   groupWaitingBySource,
   waitingEntriesOf,
@@ -120,10 +121,10 @@ export const WaitingIssueList = ({
       code: lead.code ?? transfer.stockTransferNo,
     };
   };
-  const headOf = (source: WaitingSource): string =>
+  const lineOf = (source: WaitingSource): DemandLine =>
     source.kind === 'request'
-      ? (source.issueRequestNo ?? t.noRequest)
-      : t.transferFrom(warehouseCodeOf(source.fromWarehouseId) ?? '');
+      ? (source.line ?? { name: t.noLine, more: '' })
+      : { name: t.transferFrom(warehouseCodeOf(source.fromWarehouseId) ?? ''), more: '' };
 
   return (
     <>
@@ -169,18 +170,18 @@ export const WaitingIssueList = ({
               {loading && list.length === 0 ? <LoadingRows label={t.loading} columns={5} /> : null}
               {groups.map((group) => {
                 const firstNo = firstNoOf.get(group.key) ?? 1;
-                const head = headOf(group.source);
-                const lineText = lineTextOf(
-                  group.entries.flatMap((entry) => (entry.kind === 'issue' ? entry.issue : [])),
-                );
+                const requestedOn =
+                  group.source.kind === 'request' ? group.source.requestedOn : null;
                 return (
                   <tbody key={group.key}>
                     <tr className="shopfloor-receipt__group">
                       <th scope="rowgroup" colSpan={5}>
                         <span className="shopfloor-receipt__group-head">
-                          <span className="shopfloor-receipt__group-name">{lineText ?? head}</span>
+                          <LineName line={lineOf(group.source)} />
                           <span className="shopfloor-receipt__group-meta">
-                            {lineText === null ? null : <span>{head}</span>}
+                            {requestedOn === null ? null : (
+                              <span>{t.requestedOn(requestedOn)}</span>
+                            )}
                             <span>{t.groupCount(group.entries.length)}</span>
                           </span>
                         </span>
