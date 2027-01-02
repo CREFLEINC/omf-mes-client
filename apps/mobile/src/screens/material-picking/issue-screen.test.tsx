@@ -120,6 +120,7 @@ interface Options {
   status?: string;
   issueErrors?: unknown[];
   cart?: { statusCode: string; pickingOrderId: number };
+  othersFinish?: boolean;
   takenCartId?: number;
   items?: { itemId: number; remainingQty: number }[];
   queuedPick?: boolean;
@@ -245,6 +246,7 @@ const mount = (options: Options = {}) => {
           { status: 400 },
         );
       const { pickingCartIds } = (await req.clone().json()) as { pickingCartIds: number[] };
+      if (options.othersFinish === true) server.status = 'ISSUED';
       server.lines = server.lines.map((each) => ({
         ...each,
         pickedLots: each.pickedLots.map((lot) => {
@@ -311,7 +313,7 @@ const mount = (options: Options = {}) => {
 };
 
 const label = (n: number) => `${BOX}-S${String(n)}`;
-const row = (name: RegExp) => screen.findByRole('button', { name });
+const row = (name: RegExp, timeout = 5000) => screen.findByRole('button', { name }, { timeout });
 const orderRow = async (name: RegExp) => (await row(name)).closest('tr');
 const card = () => screen.findByRole('region', { name: t.issueScreen.card });
 const issueButton = (count: number) =>
@@ -1050,6 +1052,32 @@ describe('대차 출고', () => {
     expect(issues).toHaveLength(0);
     await waitFor(() => expect(screen.queryByText(t.cart.name(1))).not.toBeInTheDocument());
     expect(await cartRow(2)).toHaveAttribute('data-done', 'false');
+  });
+
+  it('내 대차를 내는 사이 다른 PDA가 나머지를 모두 출고했으면 목록으로 돌아간다', async () => {
+    mount({ lines: twoCarts(), othersFinish: true });
+    await open();
+    await scanCarts(1);
+    await issueCarts(t.cart.count(1));
+
+    expect(await screen.findByText(t.issueScreen.sent(t.cart.count(1)))).toBeInTheDocument();
+    expect(await row(/WH21/)).toBeInTheDocument();
+    expect(screen.queryByText(t.orders.closed)).not.toBeInTheDocument();
+  });
+
+  it('내 대차를 낸 뒤 남은 것을 다른 PDA가 끝내도 목록으로 돌아간다', async () => {
+    const { server } = mount({ lines: twoCarts() });
+    await open();
+    await scanCarts(1);
+    await issueCarts(t.cart.count(1));
+    await waitFor(() => expect(screen.queryByText(t.cart.name(1))).not.toBeInTheDocument());
+
+    server.status = 'ISSUED';
+    await waitFor(() => expect(screen.queryByText(t.cart.name(2))).not.toBeInTheDocument(), {
+      timeout: 8000,
+    });
+    expect(await row(/WH21/)).toBeInTheDocument();
+    expect(screen.queryByText(t.orders.closed)).not.toBeInTheDocument();
   });
 
   it('대차 두 대와 소포장을 함께 내면 대차는 한 요청, 소포장은 따로 나간다', async () => {

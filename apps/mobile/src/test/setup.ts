@@ -10,6 +10,7 @@ configure({ asyncUtilTimeout: 5000 });
 afterEach(() => {
   cleanup();
   localStorage.removeItem('scanner-sends-enter');
+  localStorage.removeItem('omf-mes:last-terminal-warehouse');
 });
 
 beforeEach(() => {

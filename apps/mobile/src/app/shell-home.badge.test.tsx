@@ -2,7 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { createApiClient } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
@@ -39,6 +39,7 @@ interface Setup {
   waitingIssues?: number;
   warehouseName?: string | null;
   warehouse?: { code: string; typeCode: string };
+  terminal?: 'offline' | 'refused';
 }
 
 const SignIn = () => {
@@ -73,6 +74,8 @@ const setup = (options: Setup = {}) => {
           );
     }
     if (pathname.startsWith('/mdm/terminals/')) {
+      if (options.terminal === 'offline') throw new TypeError('Failed to fetch');
+      if (options.terminal === 'refused') return jsonResponse({ message: '' }, { status: 403 });
       return jsonResponse({
         terminalId: 9001,
         terminalCode: 'SYN-MOB',
@@ -265,6 +268,42 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
         screen.queryByRole('link', { name: new RegExp(messages.productionIssue.title) }),
       ).toBeNull();
     });
+  });
+
+  const reopenAfterProductWarehouse = async (
+    terminal: 'offline' | 'refused',
+    terminalId = 9001,
+  ) => {
+    token.value = tokenFor(9001);
+    setup({ warehouseName: '합성 완제품창고', warehouse: { code: 'S310', typeCode: 'PRODUCT' } });
+    await waitFor(() =>
+      expect(localStorage.getItem('omf-mes:last-terminal-warehouse')).toContain('S310'),
+    );
+    cleanup();
+    token.value = tokenFor(terminalId);
+    const { paths } = setup({ terminal });
+    await waitFor(() => expect(paths).toContain(`/mdm/terminals/${String(terminalId)}`));
+    await screen.findByRole('link', { name: new RegExp(messages.productPicking.title) });
+  };
+  const productionIssueLink = () =>
+    screen.queryByRole('link', { name: new RegExp(messages.productionIssue.title) });
+
+  it('통신이 끊긴 채 다시 열어도 마지막으로 확인한 창고의 작업만 보인다', async () => {
+    await reopenAfterProductWarehouse('offline');
+
+    expect(productionIssueLink()).toBeNull();
+  });
+
+  it('다른 단말로 바뀌었으면 앞 단말의 창고를 쓰지 않는다', async () => {
+    await reopenAfterProductWarehouse('offline', 9002);
+
+    expect(productionIssueLink()).toBeInTheDocument();
+  });
+
+  it('서버가 단말 조회를 거절하면 기억한 창고를 쓰지 않는다', async () => {
+    await reopenAfterProductWarehouse('refused');
+
+    await waitFor(() => expect(productionIssueLink()).toBeInTheDocument());
   });
 
   it('완제품 창고에 연결된 기기에는 자재 · 생산 창고 작업이 목록에 없다', async () => {

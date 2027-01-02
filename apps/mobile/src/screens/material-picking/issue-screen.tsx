@@ -103,6 +103,7 @@ export const MaterialIssueScreen = () => {
   const workResult = useWorkResult();
 
   const [orderId, setOrderId] = useState<number | null>(null);
+  const [issuedOrderId, setIssuedOrderId] = useState<number | null>(null);
   const [candidates, setCandidates] = useState<ReadonlySet<number> | null>(null);
   const [waitingScans, setWaitingScans] = useState<readonly string[]>([]);
   const [looking, setLooking] = useState(false);
@@ -258,6 +259,7 @@ export const MaterialIssueScreen = () => {
 
   const openOrder = (pickingOrderId: number | null) => {
     setOrderId(pickingOrderId);
+    setIssuedOrderId(null);
     setCandidates(null);
     setScanResult(null);
     setNotice(null);
@@ -267,6 +269,18 @@ export const MaterialIssueScreen = () => {
     setChosenBags(new Set());
     setDialog(null);
   };
+
+  const finishedElsewhere =
+    isClosed &&
+    orderId !== null &&
+    issuedOrderId === orderId &&
+    scannedBags.size === 0 &&
+    !busy &&
+    outcome === null;
+
+  useEffect(() => {
+    if (finishedElsewhere) openOrder(null);
+  }, [finishedElsewhere]);
 
   const fail = (title: string) => {
     setNotice({ variant: 'error', title });
@@ -706,7 +720,8 @@ export const MaterialIssueScreen = () => {
       const what = [stays || destination === NOT_SET ? '' : destination, whatOf(saved)]
         .filter(Boolean)
         .join(' ');
-      if (!stays) openOrder(null);
+      if (stays) setIssuedOrderId(order.pickingOrderId);
+      else openOrder(null);
       workResult.show(
         kind === 'queued'
           ? waitingNotice(what, t.queued.description)
