@@ -559,7 +559,7 @@ describe('입고 취소', () => {
 
   it('거절되면 이유와 LOT 을 보이고, 풀고 나서 새 키로 다시 보낸다', async () => {
     const user = userEvent.setup();
-    const message = '투입한 LOT 이 있어 수령을 취소할 수 없습니다. LOT: LOT-4';
+    const message = '투입한 LOT 이 있어 입고을 취소할 수 없습니다. LOT: LOT-4';
     const { cancels } = mount({ answers: [{ code: 'STATE_LOCKED', message }] });
     await openReceipt(user);
     await user.click(screen.getByRole('button', { name: t.reasons.qty }));
@@ -576,7 +576,7 @@ describe('입고 취소', () => {
 
   it('다른 사람이 이미 취소했으면 다시 보내지 못한다', async () => {
     const user = userEvent.setup();
-    const message = '이미 취소한 수령입니다.';
+    const message = '이미 취소한 입고입니다.';
     mount({ answers: [{ code: 'STATE_LOCKED', message, alreadyCancelled: true }] });
     await openReceipt(user);
     await user.click(screen.getByRole('button', { name: t.reasons.qty }));
@@ -604,7 +604,7 @@ describe('입고 취소', () => {
   it.each([
     [STAGING, true],
     [null, false],
-  ])('적치 대기로 받은 수령에만 적치 요청이 취소된다고 알린다 (%s)', async (role, shown) => {
+  ])('적치 대기로 받은 입고에만 적치 요청이 취소된다고 알린다 (%s)', async (role, shown) => {
     const user = userEvent.setup();
     mount({ destinationRole: role });
     await openReceipt(user);
@@ -616,7 +616,7 @@ describe('입고 취소', () => {
     expect(within(dialog).queryByText(t.effects.putaway) !== null).toBe(shown);
   });
 
-  it('덜 받은 수령은 모자란 수량을 함께 보인다', async () => {
+  it('덜 받은 입고은 모자란 수량을 함께 보인다', async () => {
     const user = userEvent.setup();
     mount({ receivedQty: 150 });
     await openReceipt(user);

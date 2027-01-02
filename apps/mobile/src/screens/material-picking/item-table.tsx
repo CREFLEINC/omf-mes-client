@@ -1,5 +1,6 @@
 import type { PickingZoneSelection } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
+import { Icon } from '@crefle/web-ui';
 import { LoadingRows } from '../../patterns/list-loading';
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react';
 
@@ -175,6 +176,7 @@ export const ItemTable = ({
   });
   const [term, setTerm] = useState<string | null>(initialTerm);
   const [doneOnly, setDoneOnly] = useState(false);
+  const [noStockOpen, setNoStockOpen] = useState(false);
   const table = useRef<HTMLTableElement>(null);
   const needles = (term ?? '')
     .toLowerCase()
@@ -203,7 +205,21 @@ export const ItemTable = ({
     leftIn(myZones) === 0 &&
     !rows.some((row) => isCurrent(row) && row.state === 'open') &&
     zones.some((zone) => zone.left > 0);
-  const shownRows = needles.length === 0 ? listed : listed.filter(matches);
+  const isFoldable = (row: ItemRow) =>
+    isOutOfStockRow(row) &&
+    row.picked === 0 &&
+    row.shortage === 0 &&
+    !isCurrent(row) &&
+    row.key !== focusKey;
+  const noStockCount =
+    needles.length === 0 && !listed.every(isFoldable) ? listed.filter(isFoldable).length : 0;
+  const folds = noStockCount > 0 && !noStockOpen;
+  const shownRows =
+    needles.length > 0
+      ? listed.filter(matches)
+      : folds
+        ? listed.filter((row) => !isFoldable(row))
+        : listed;
   const [seenLineId, setSeenLineId] = useState(currentLineId);
   if (currentLineId !== seenLineId) {
     setSeenLineId(currentLineId);
@@ -293,12 +309,25 @@ export const ItemTable = ({
           onChoose={chooseZones}
         />
       ) : null}
-      {shownRows.length === 0 && !loading && !zoneFinished ? (
+      {shownRows.length === 0 && noStockCount === 0 && !loading && !zoneFinished ? (
         <EmptyList
           compact
           text={listed.length === 0 ? t.lines.noneDone : messages.common.itemFilter.noMatch}
         />
       ) : null}
+      {noStockCount === 0 || zoneFinished || loading ? null : (
+        <button
+          type="button"
+          className="pick-table__fold"
+          aria-expanded={noStockOpen}
+          onClick={() => {
+            setNoStockOpen(!noStockOpen);
+          }}
+        >
+          <Icon name={noStockOpen ? 'expand_less' : 'expand_more'} size={20} />
+          {t.lines.noStockToggle(noStockCount, noStockOpen)}
+        </button>
+      )}
       <div
         className="list-box pick-table__box--fill"
         ref={boxRef}

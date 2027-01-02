@@ -50,7 +50,7 @@ const line = (overrides: Partial<DraftLine> = {}): DraftLine => ({
   ...overrides,
 });
 
-describe('수령 수량 표기', () => {
+describe('입고 수량 표기', () => {
   it('천 단위마다 쉼표를 넣는다', () => {
     expect(receivedQtyText(line({ receivedQty: '5000' }))).toBe('5,000');
     expect(receivedQtyText(line({ receivedQty: '1234.5' }))).toBe('1,234.5');
@@ -62,7 +62,7 @@ describe('수령 수량 표기', () => {
   });
 });
 
-describe('수령 수량 검사', () => {
+describe('입고 수량 검사', () => {
   it('숫자가 아니면 막는다', () => {
     expect(qtyProblemOf(line({ receivedQty: '열' }))).toBe('notNumber');
   });
@@ -111,7 +111,7 @@ describe('차이와 사유', () => {
   });
 });
 
-describe('초과 수령은 모자란 것이 아니다', () => {
+describe('초과 입고은 모자란 것이 아니다', () => {
   it('출고보다 많이 받은 라인은 모자란 라인이 아니다', () => {
     expect(isShort(line({ receivedQty: '501' }))).toBe(false);
   });
@@ -131,7 +131,7 @@ describe('선택할 사유가 없을 때', () => {
     expect(needsReason(line({ receivedQty: '480' }), false)).toBe(false);
   });
 
-  it('사유 없이 부족 수령을 확정한다', () => {
+  it('사유 없이 부족 입고을 확정한다', () => {
     const short = [line({ receivedQty: '480' })];
 
     expect(canConfirm(issue(), short, true, false, 0, false)).toBe(true);
@@ -295,7 +295,7 @@ describe('보낼 것', () => {
   });
 });
 
-describe('창고 보충 수령(004)', () => {
+describe('창고 보충 입고(004)', () => {
   it('US2-6 workOrderId 가 null 이면 본문에 싣지 않는다', () => {
     const draft = toReceiptDraft(
       { goodsIssueId: 500, goodsIssueNo: 'GI-1' } as Parameters<typeof toReceiptDraft>[0],

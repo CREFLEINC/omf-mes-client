@@ -1045,7 +1045,9 @@ describe('대차 출고', () => {
     await scanCarts(1);
     await issueCarts(t.cart.count(1));
 
-    expect(await screen.findByText(t.issueScreen.sent(t.cart.count(1)))).toBeInTheDocument();
+    expect(
+      await screen.findByText(t.issueScreen.sent(`WH21 ${t.cart.count(1)}`)),
+    ).toBeInTheDocument();
     expect(cartIssues).toHaveLength(1);
     expect(await cartIssues[0]!.clone().json()).toMatchObject({ pickingCartIds: [501] });
     expect(cartIssues[0]!.headers.get('Idempotency-Key')).not.toBeNull();
@@ -1060,7 +1062,9 @@ describe('대차 출고', () => {
     await scanCarts(1);
     await issueCarts(t.cart.count(1));
 
-    expect(await screen.findByText(t.issueScreen.sent(t.cart.count(1)))).toBeInTheDocument();
+    expect(
+      await screen.findByText(t.issueScreen.sent(`WH21 ${t.cart.count(1)}`)),
+    ).toBeInTheDocument();
     expect(await row(/WH21/)).toBeInTheDocument();
     expect(screen.queryByText(t.orders.closed)).not.toBeInTheDocument();
   });

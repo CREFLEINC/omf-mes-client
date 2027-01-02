@@ -77,6 +77,8 @@ export const materialPicking = {
     columns: { item: '품목', place: '재고위치', left: '피킹 수량' },
     search: '품목, 재고위치 검색',
     noStock: '재고 없음',
+    noStockToggle: (count: number, open: boolean) =>
+      `재고 없음 ${String(count)}종 ${open ? '접기' : '보기'}`,
     doneOnly: '완료',
     noneDone: '완료된 자재가 없습니다',
     morePlaces: (count: number) => `외 ${String(count)}곳`,

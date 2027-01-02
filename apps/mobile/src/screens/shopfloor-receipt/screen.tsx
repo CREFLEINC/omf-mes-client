@@ -172,6 +172,7 @@ export const ShopfloorReceiptScreen = () => {
   const [scanned, setScanned] = useState<string | null>(null);
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [rejected, setRejected] = useState(false);
+  const [rejectedReason, setRejectedReason] = useState<string | null>(null);
   const workResult = useWorkResult();
   const [saveFailed, setSaveFailed] = useState(false);
   const inFlight = useRef(false);
@@ -899,6 +900,8 @@ export const ShopfloorReceiptScreen = () => {
       else forgetProgress(issue.issue.goodsIssueId);
 
       if (rejection !== undefined || isRejected(draft.idempotencyKey)) {
+        const error = rejection?.error ?? rejectionOf(draft.idempotencyKey);
+        setRejectedReason(error === null ? null : reasonOf(error));
         setRejected(true);
         playErrorTone();
         return;
@@ -1075,7 +1078,7 @@ export const ShopfloorReceiptScreen = () => {
   if (rejected) {
     return (
       <div className="shopfloor-receipt with-bottom-action-bar">
-        <RejectedNotice title={t.rejected.title} />
+        <RejectedNotice title={t.rejected.title} reason={rejectedReason} />
         <BottomActionBar primary={{ label: t.another, onClick: restart }} />
       </div>
     );
@@ -1395,7 +1398,7 @@ export const ShopfloorReceiptScreen = () => {
         .filter((name) => name !== '')
         .join(' ')}
     >
-      {online ? null : (
+      {online || workResult.notice !== null ? null : (
         <AlertBanner variant="warning" title={t.degraded.title}>
           {t.degraded.description}
         </AlertBanner>
