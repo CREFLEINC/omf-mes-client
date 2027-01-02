@@ -1,4 +1,5 @@
 import { localKeys, readLocal, removeLocal, writeLocal } from '../local-store';
+import { entryInActiveLanguage } from './recorded-language';
 
 export type OutboxMethod = 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -113,7 +114,7 @@ export const readQueue = async (): Promise<OutboxEntry[]> => {
     const parsed: unknown = JSON.parse(stored);
 
     if (Array.isArray(parsed)) {
-      entries = parsed as StoredEntry[];
+      entries = (parsed as StoredEntry[]).map(entryInActiveLanguage);
     }
   } catch {}
 

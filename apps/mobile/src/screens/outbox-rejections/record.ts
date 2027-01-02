@@ -1,5 +1,6 @@
 import { STATE_LOCKED_CODE, type ApiError, type ErrorItem } from '@omf-mes/api-client';
-import { messages } from '@omf-mes/i18n';
+import { activeLocale, messages } from '@omf-mes/i18n';
+import { LOCALES } from '@omf-mes/i18n/locales';
 
 import { labelLotNoOf } from '../../patterns/lot-short-no';
 import type { RejectedRecord } from '../../patterns/outbox';
@@ -9,28 +10,45 @@ const d = messages.outboxRejections.details;
 
 const NO_LEADER_STATUS = 0;
 
+const SERVER_REASONS = ['cartIssued', 'issueCancelled'] as const;
+
+const knownReasonOf = (message: string) =>
+  SERVER_REASONS.find((name) =>
+    Object.values(LOCALES).some((texts) => texts.outboxRejections.reason[name] === message),
+  );
+
+const HANGUL = /[가-힣]/u;
+
+const translated = (message: string): string => {
+  const known = knownReasonOf(message);
+
+  return known === undefined ? message : t[known];
+};
+
+const readable = (message: string): string => {
+  const shown = translated(message);
+
+  return activeLocale() !== 'ko' && HANGUL.test(shown) ? '' : shown;
+};
+
+const readableAll = (items: readonly ErrorItem[]): string =>
+  items
+    .map((item) => readable(item.message))
+    .join(' ')
+    .trim();
+
 export const reasonOf = (error: ApiError): string => {
   switch (error.kind) {
     case 'validation':
-      return (
-        error.errors
-          .map((item) => item.message)
-          .join(' ')
-          .trim() || t.invalid
-      );
+      return readableAll(error.errors) || t.invalid;
     case 'stateLocked':
-      return (
-        error.errors
-          .map((item) => item.message)
-          .join(' ')
-          .trim() || t.stateLocked
-      );
+      return readableAll(error.errors) || t.stateLocked;
     case 'conflict':
-      return error.message || t.conflict;
+      return readable(error.message) || t.conflict;
     case 'http':
       return error.status === NO_LEADER_STATUS
         ? t.noLeader
-        : error.message || `${t.unknown} (${String(error.status)})`;
+        : readable(error.message ?? '') || `${t.unknown} (${String(error.status)})`;
     case 'network':
       return t.unknown;
   }
@@ -237,7 +255,7 @@ export const detailsOf = (record: RejectedRecord): DetailRow[] => {
     { label: d.status, value: status },
     { label: d.code, value: code },
     ...(scope === null ? [] : [{ label: d.scope, value: scope }]),
-    { label: d.message, value: message ?? d.none },
+    { label: d.message, value: message === null ? d.none : translated(message) },
     { label: d.key, value: record.entry.idempotencyKey },
     { label: d.rejectedAt, value: whenOf(record.rejectedAt) },
   ];

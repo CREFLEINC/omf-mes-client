@@ -34,10 +34,6 @@
   width: 52px;
 }
 
-.outbox-rejections__col-item {
-  width: 108px;
-}
-
 .outbox-rejections__col-qty {
   width: 68px;
 }
@@ -47,8 +43,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.outbox-rejections .pda-table__open {
+  gap: 2px;
+  padding-block: var(--space-1);
+}
+
 .outbox-rejections__item {
   overflow: hidden;
+  font: var(--type-label-sm);
   font-weight: 700;
   text-overflow: ellipsis;
 }
@@ -60,7 +62,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
 }
 
 .outbox-rejections__sheet {

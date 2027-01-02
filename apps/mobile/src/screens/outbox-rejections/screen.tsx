@@ -97,70 +97,71 @@ export const OutboxRejectionsScreen = () => {
   );
 };
 
-const RecordTable = ({ group, onOpen }: { group: RecordGroup; onOpen: (id: string) => void }) => (
-  <section className="outbox-rejections__group">
-    <h3 className="outbox-rejections__day">{group.title}</h3>
-    <div className="list-box">
-      <table className="pda-table">
-        <colgroup>
-          <col className="outbox-rejections__col-time" />
-          <col className="outbox-rejections__col-item" />
-          <col className="outbox-rejections__col-qty" />
-          <col />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">{t.columns.time}</th>
-            <th scope="col">
-              {group.records.some(({ entry }) => entry.itemCode !== undefined)
-                ? t.columns.item
-                : t.columns.content}
-            </th>
-            <th scope="col" className="pda-table__num">
-              {group.records.some(({ entry }) => entry.qtyText !== undefined)
-                ? t.columns.qty
-                : null}
-            </th>
-            <th scope="col">{t.columns.reason}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {group.records.map((record) => {
-            const { entry } = record;
-            const open = () => {
-              onOpen(entry.id);
-            };
+const RecordTable = ({ group, onOpen }: { group: RecordGroup; onOpen: (id: string) => void }) => {
+  const hasQty = group.records.some(({ entry }) => entry.qtyText !== undefined);
 
-            return (
-              <tr key={entry.id} data-open="true" onClick={open}>
-                <td className="outbox-rejections__time">{timeOf(entry.occurredAt)}</td>
-                <td colSpan={entry.qtyText === undefined ? 2 : 1}>
-                  <button
-                    type="button"
-                    className="pda-table__open"
-                    aria-label={t.details.open(entry.itemCode ?? entry.label)}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      open();
-                    }}
-                  >
-                    <span className="outbox-rejections__item">{contentOf(record)}</span>
-                  </button>
-                </td>
-                {entry.qtyText === undefined ? null : (
-                  <td className="pda-table__num">{entry.qtyText}</td>
-                )}
-                <td>
-                  <span className="outbox-rejections__short-reason">{shownReasonOf(record)}</span>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  </section>
-);
+  return (
+    <section className="outbox-rejections__group">
+      <h3 className="outbox-rejections__day">{group.title}</h3>
+      <div className="list-box">
+        <table className="pda-table">
+          <colgroup>
+            <col className="outbox-rejections__col-time" />
+            <col />
+            {hasQty ? <col className="outbox-rejections__col-qty" /> : null}
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">{t.columns.time}</th>
+              <th scope="col">
+                {group.records.some(({ entry }) => entry.itemCode !== undefined)
+                  ? t.columns.item
+                  : t.columns.content}
+                {` / ${t.columns.reason}`}
+              </th>
+              {hasQty ? (
+                <th scope="col" className="pda-table__num">
+                  {t.columns.qty}
+                </th>
+              ) : null}
+            </tr>
+          </thead>
+          <tbody>
+            {group.records.map((record) => {
+              const { entry } = record;
+              const open = () => {
+                onOpen(entry.id);
+              };
+
+              return (
+                <tr key={entry.id} data-open="true" onClick={open}>
+                  <td className="outbox-rejections__time">{timeOf(entry.occurredAt)}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="pda-table__open"
+                      aria-label={t.details.open(entry.itemCode ?? entry.label)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        open();
+                      }}
+                    >
+                      <span className="outbox-rejections__item">{contentOf(record)}</span>
+                      <span className="outbox-rejections__short-reason">
+                        {shownReasonOf(record)}
+                      </span>
+                    </button>
+                  </td>
+                  {hasQty ? <td className="pda-table__num">{entry.qtyText}</td> : null}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+};
 
 const RecordSheet = ({
   record,

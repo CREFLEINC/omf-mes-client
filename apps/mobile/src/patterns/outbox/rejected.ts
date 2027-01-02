@@ -2,6 +2,7 @@ import type { ApiError } from '@omf-mes/api-client';
 
 import { readLocal, writeLocal } from '../local-store';
 import type { OutboxEntry } from './queue';
+import { entryInActiveLanguage } from './recorded-language';
 import type { OutboxRejection } from './send';
 
 export interface RejectedRecord {
@@ -42,7 +43,10 @@ export const readRejected = async (): Promise<RejectedRecord[]> => {
     const parsed: unknown = JSON.parse(stored);
 
     if (Array.isArray(parsed)) {
-      return parsed as RejectedRecord[];
+      return (parsed as RejectedRecord[]).map((record) => ({
+        ...record,
+        entry: entryInActiveLanguage(record.entry),
+      }));
     }
   } catch {}
 

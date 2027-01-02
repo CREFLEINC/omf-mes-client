@@ -43,5 +43,7 @@ export const outboxRejections = {
     stateLocked: '현재 상태에서는 처리할 수 없습니다.',
     noLeader: '앞 기록이 전송되지 않아 처리할 수 없습니다.',
     unknown: '전송했지만 등록되지 않았습니다.',
+    cartIssued: '이미 출고한 대차입니다.',
+    issueCancelled: '취소(요청)된 출고입니다.',
   },
 } as const;

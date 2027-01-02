@@ -149,9 +149,8 @@ describe('전송 실패한 기록 화면', () => {
     const row = (await screen.findByText('PIN')).closest('tr')!;
     expect([...row.cells].map((cell) => cell.textContent)).toEqual([
       expect.stringMatching(/^\d\d:\d\d$/),
-      'PIN',
+      'PIN이미 다 피킹됨',
       '1 BAG',
-      '이미 다 피킹됨',
     ]);
     expect(screen.queryByText(/LOT-1/)).not.toBeInTheDocument();
 
