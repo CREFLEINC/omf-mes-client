@@ -657,9 +657,9 @@ beforeEach(() => {
   store.clear();
 });
 
-const unfoldNoStock = async (count: number) => {
+const toggleNoStock = async (count: number, open: boolean) => {
   await userEvent.click(
-    await screen.findByRole('button', { name: new RegExp(t.lines.noStockToggle(count, false)) }),
+    await screen.findByRole('button', { name: new RegExp(t.lines.noStockToggle(count, open)) }),
   );
 };
 
@@ -672,7 +672,6 @@ describe('품목 단위 지시서 피킹', () => {
     expect(await within(pin).findByText('A1.1')).toBeInTheDocument();
     expect(within(pin).getByText('0/1,200')).toBeInTheDocument();
     expect(pin).not.toHaveTextContent('300');
-    await unfoldNoStock(1);
     expect(await rowOf('BUSH')).toBeInTheDocument();
     expect(screen.queryByText(t.lines.none)).not.toBeInTheDocument();
   });
@@ -691,9 +690,10 @@ describe('품목 단위 지시서 피킹', () => {
     mount({ items: [PIN, BUSH], lots: [] });
     await openOrder();
 
-    await rowOf('PIN');
+    await rowOf('BUSH');
+    await toggleNoStock(1, true);
     expect(screen.queryByRole('button', { name: t.lines.open('BUSH') })).not.toBeInTheDocument();
-    await unfoldNoStock(1);
+    await toggleNoStock(1, false);
     const bush = await rowOf('BUSH');
     expect(bush).toHaveAttribute('data-out-of-stock', 'true');
     expect(bush).toHaveTextContent(t.lines.noStock);

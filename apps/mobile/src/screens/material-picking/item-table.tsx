@@ -176,7 +176,7 @@ export const ItemTable = ({
   });
   const [term, setTerm] = useState<string | null>(initialTerm);
   const [doneOnly, setDoneOnly] = useState(false);
-  const [noStockOpen, setNoStockOpen] = useState(false);
+  const [noStockOpen, setNoStockOpen] = useState(true);
   const table = useRef<HTMLTableElement>(null);
   const needles = (term ?? '')
     .toLowerCase()
@@ -262,7 +262,7 @@ export const ItemTable = ({
         {noStockCount === 0 || zoneFinished || loading ? null : (
           <button
             type="button"
-            className="pick-table__fold"
+            className="pick-table__fold pick-table__fold--no-stock"
             aria-expanded={noStockOpen}
             onClick={() => {
               setNoStockOpen(!noStockOpen);
