@@ -1,4 +1,4 @@
-import { demandLines } from '@omf-mes/api-client';
+import { demandLineCodes, demandLines } from '@omf-mes/api-client';
 import { AlertBanner, Dialog, Icon, IconButton, SearchInput, TextField } from '@crefle/web-ui';
 import { masterName, messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
@@ -257,6 +257,7 @@ const IssuedItemTable = ({
           {rows.map(({ key, issue, item, itemCode }, index) => {
             const cancelled = issue.statusCode === ISSUE_STATUS.cancelled;
             const shippedBy = shippedByOf(issue);
+            const lineCodes = demandLineCodes(issue.demandWorkOrders).join(', ');
 
             return (
               <tr
@@ -301,6 +302,9 @@ const IssuedItemTable = ({
                     lines={1}
                     plain
                   />
+                  {lineCodes === '' ? null : (
+                    <small className="pick-table__to-line">{lineCodes}</small>
+                  )}
                 </td>
                 <td className="pick-table__num">
                   <span>{formatPackQty(item.qty)}</span>

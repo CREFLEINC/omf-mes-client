@@ -406,7 +406,9 @@ describe('출고 취소', () => {
       productionLine: { productionLineId: 5, lineCode: 'L5', lineName: '사출 1호기', nameVi: null },
     });
     mount({ issuedWith: { demandWorkOrders: [demandOf(1), demandOf(2)] } });
-    await openIssue(user);
+    await user.click(await screen.findByRole('button', { name: t.open }));
+    expect(await screen.findAllByText('L5')).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: t.view(ISSUE_NO, 'ABC-123') }));
 
     expect(screen.getByText('WO-1')).toBeInTheDocument();
     expect(screen.getByText('WO-2')).toBeInTheDocument();

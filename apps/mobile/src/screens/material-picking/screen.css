@@ -1066,6 +1066,14 @@
   width: 84px;
 }
 
+.pick-table__to-line {
+  display: block;
+  color: var(--on-surface-muted);
+  font-size: 11px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .pick-table__at > small {
   display: block;
   color: var(--on-surface-muted);
