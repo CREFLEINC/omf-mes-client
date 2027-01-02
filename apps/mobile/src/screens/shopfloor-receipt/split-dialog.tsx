@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
+import { formatPackQty } from '../../patterns/package-qty';
 import type { LotTally } from './receipt';
 
 const t = messages.shopfloorReceipt.split;
@@ -10,6 +11,7 @@ export interface SplitRow {
   key: string;
   itemCode: string;
   now: number;
+  uomCode: string;
   tally: LotTally;
 }
 
@@ -47,10 +49,10 @@ export const SplitDialog = ({
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ key, itemCode, now, tally }) => (
+          {rows.map(({ key, itemCode, now, uomCode, tally }) => (
             <tr key={key}>
               <td>{itemCode}</td>
-              <td data-none={now === 0}>{messages.shopfloorReceipt.waiting.lotCount(now)}</td>
+              <td data-none={now === 0}>{`${formatPackQty(now)} ${uomCode}`.trim()}</td>
               <td>{`${String(tally.done)}/${String(tally.total)}`}</td>
             </tr>
           ))}

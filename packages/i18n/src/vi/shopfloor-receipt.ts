@@ -178,6 +178,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     title: (count: number) => `Nhập hàng loạt ${String(count)} phiếu?`,
     columns: { cart: 'Xe đẩy', item: 'Mặt hàng', lots: 'LOT' },
     cart: (cartNo: number) => `Xe đẩy ${String(cartNo)}`,
+    noCart: 'Không có xe đẩy',
     toStaging: 'Vật tư chưa chỉ định vị trí sẽ được nhập vào khu chờ cất.',
     unfinished: (count: number) => `${String(count)} phiếu chưa kiểm đủ LOT vẫn ở danh sách.`,
     short: (count: number) => `${String(count)} phiếu thiếu số lượng vẫn ở danh sách.`,

@@ -55,7 +55,7 @@ export const shopfloorReceipt = {
     none: '이 창고로 받을 자재가 없습니다',
     columns: { no: 'No', item: '품목', lots: 'LOT', issuedAt: '출고' },
     moreItems: (count: number) => `외 ${String(count)}종`,
-    lotCount: (count: number) => `${String(count)}개`,
+    lotCount: (count: number) => String(count),
     open: (no: string) => `${no} 수령`,
     groupCount: (count: number) => `${String(count)}건`,
     confirmedOf: (done: number, total: number) =>
@@ -176,6 +176,7 @@ export const shopfloorReceipt = {
     title: (count: number) => `${String(count)}건을 일괄 입고할까요?`,
     columns: { cart: '대차', item: '품목', lots: 'LOT' },
     cart: (cartNo: number) => `${String(cartNo)}번 대차`,
+    noCart: '대차 없음',
     toStaging: '위치를 지정하지 않은 자재는 적치 대기로 입고됩니다.',
     unfinished: (count: number) => `LOT을 덜 확인한 ${String(count)}건은 목록에 남습니다.`,
     short: (count: number) => `수량이 부족한 ${String(count)}건은 목록에 남습니다.`,

@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, '..');
 
-const KEEP_ALL_ALLOWED = [join('screens', 'stock-inquiry', 'screen.css')];
+const KEEP_ALL_ALLOWED = [
+  join('screens', 'stock-inquiry', 'screen.css'),
+  join('patterns', 'confirm-dialog.css'),
+];
 
 const cssFiles = (): string[] => {
   const found: string[] = [];

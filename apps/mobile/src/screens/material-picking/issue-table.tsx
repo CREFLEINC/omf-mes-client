@@ -139,8 +139,8 @@ export const IssueTable = ({
               pinned={false}
             >
               {() =>
-                group.map(({ key, line, cart, done: scanned, total: count }) => (
-                  <tr key={key} data-done={scanned === count} data-current={key === currentKey}>
+                group.map(({ key, line, cart, done, total, doneQty, totalQty }) => (
+                  <tr key={key} data-done={done === total} data-current={key === currentKey}>
                     <td className="pick-table__item">
                       <span className="pick-table__open">
                         <FitName
@@ -163,9 +163,9 @@ export const IssueTable = ({
                       {cart === null ? (
                         <ProgressText
                           progress={{
-                            done: String(scanned),
-                            total: String(count),
-                            unitName: t.issueScreen.unit,
+                            done: formatPackQty(doneQty),
+                            total: formatPackQty(totalQty),
+                            unitName: uomOf(line.uomId),
                           }}
                         />
                       ) : (

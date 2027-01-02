@@ -13,7 +13,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     search: 'Tìm hàng',
     noneScanned: 'Chưa có vật tư nào quét xong',
     card: 'Nhãn vừa quét',
-    unit: 'gói',
     loading: 'Đang tải danh sách chờ xuất kho',
     loadFailed: 'Không xác nhận được danh sách chờ xuất kho. Hãy kiểm tra kết nối.',
     none: 'Không có vật tư cần xuất kho',

@@ -38,10 +38,10 @@ export const ScanCard = ({ result, row, uomOf, children }: ScanCardProps) => {
           <span className="scan-card__qty">
             <strong>
               {cart === null
-                ? `${String(scanned.done)}/${String(scanned.total)}`
+                ? `${formatPackQty(scanned.doneQty)}/${formatPackQty(scanned.totalQty)}`
                 : formatPackQty(cart.qty)}
             </strong>{' '}
-            {cart === null ? t.issueScreen.unit : uomOf(scanned.line.uomId)}
+            {uomOf(scanned.line.uomId)}
           </span>
         )
       }

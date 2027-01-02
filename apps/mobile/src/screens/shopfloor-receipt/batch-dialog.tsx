@@ -56,7 +56,7 @@ export const BatchDialog = ({
 
               return (
                 <tr key={receipt.goodsIssueId}>
-                  <td>{cartNameOf(receipt)}</td>
+                  <td>{receipt.target.cartNo === null ? t.noCart : cartNameOf(receipt)}</td>
                   <td>
                     <b>{lead === undefined ? '' : items.get(lead.itemId)?.itemCode}</b>
                     {others > 0 ? ` ${messages.shopfloorReceipt.waiting.moreItems(others)}` : null}
