@@ -1,3 +1,4 @@
+import type { PickingZoneSelection } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { LoadingRows } from '../../patterns/list-loading';
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react';
@@ -12,8 +13,9 @@ import { ProgressText } from '../../patterns/work-card';
 import { isOutOfStockRow, type ItemRow } from './item-rows';
 import type { PickingOrder, PickTarget } from './picking';
 import { RequestInfo } from './request-info';
+import { thisTerminalId, zonesOfOthers } from './shared-zones';
 import { FinishedZones, ZonePicker } from './zone-picker';
-import { isInZones, type Zone } from './zones';
+import { isInZones, zonesToHelpOf, type Zone } from './zones';
 import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
@@ -134,7 +136,7 @@ interface ItemTableProps {
   cancelLocked: boolean;
   zones: readonly Zone[];
   myZones: ReadonlySet<string>;
-  otherZones: ReadonlySet<string>;
+  zoneSelections: readonly PickingZoneSelection[];
   onZones: (zones: ReadonlySet<string>) => void;
   canCancel: (row: ItemRow) => boolean;
   progressOf: (row: ItemRow) => Progress;
@@ -158,7 +160,7 @@ export const ItemTable = ({
   cancelLocked,
   zones,
   myZones,
-  otherZones,
+  zoneSelections,
   onZones,
   canCancel,
   progressOf,
@@ -276,7 +278,7 @@ export const ItemTable = ({
         <ZonePicker
           zones={zones}
           chosen={myZones}
-          others={otherZones}
+          others={zonesOfOthers(zoneSelections)}
           leftIn={leftIn}
           onChoose={chooseZones}
         />
@@ -284,8 +286,9 @@ export const ItemTable = ({
       {zoneFinished ? (
         <FinishedZones
           zones={zones}
+          toHelp={zonesToHelpOf(zones, zoneSelections, thisTerminalId())}
           chosen={myZones}
-          others={otherZones}
+          others={zonesOfOthers(zoneSelections)}
           leftIn={leftIn}
           onChoose={chooseZones}
         />

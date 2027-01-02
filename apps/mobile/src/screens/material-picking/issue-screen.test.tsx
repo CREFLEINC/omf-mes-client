@@ -670,7 +670,7 @@ describe('스캔한 소포장 출고', () => {
     const button = await issueButton(1);
     await waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
-    expect(await screen.findByText(t.bags.partialTitle(1))).toBeInTheDocument();
+    expect(await screen.findByText(t.bags.partialTitle(t.bags.count(1)))).toBeInTheDocument();
     await passPartial(1);
 
     await waitFor(() => expect(issues).toHaveLength(1));
@@ -925,9 +925,13 @@ describe('스캔한 소포장 출고', () => {
       await issueButton(1);
 
       await ask();
-      const dialog = await screen.findByRole('dialog', { name: t.bags.partialTitle(2) });
+      const dialog = await screen.findByRole('dialog', {
+        name: t.bags.partialTitle(t.bags.count(2)),
+      });
       await userEvent.click(within(dialog).getByRole('button', { name: t.bags.keepScanning }));
-      expect(screen.queryByRole('dialog', { name: t.bags.partialTitle(2) })).toBeNull();
+      expect(
+        screen.queryByRole('dialog', { name: t.bags.partialTitle(t.bags.count(2)) }),
+      ).toBeNull();
       expect(issues).toHaveLength(0);
 
       await ask();
@@ -1021,6 +1025,21 @@ describe('대차 출고', () => {
     expect(await cartIssues[0]!.clone().json()).toMatchObject({ pickingCartIds: [501, 502] });
     expect((await linesOf(issues[0])).map((each) => each.lotId)).toEqual([109]);
     expect(await row(/WH21/)).toBeInTheDocument();
+  });
+
+  it('덜 스캔한 것을 물을 때 남은 대차와 소포장을 함께 알린다', async () => {
+    const [carts] = twoCarts();
+    const rest = { pickingLineId: 49, itemId: 32, itemCode: 'ABC-999' };
+    mount({ lines: [carts!, line([bag(9), bag(10)], rest)] });
+    await open();
+    await scanCarts(1);
+    scanLikeDevice(label(9));
+    await issueCarts(t.cart.with(t.cart.count(1), t.bags.count(1)));
+
+    const left = t.cart.with(t.cart.count(1), t.bags.count(1));
+    expect(
+      await screen.findByRole('dialog', { name: t.bags.partialTitle(left) }),
+    ).toBeInTheDocument();
   });
 
   it('첫 화면에서 대차 라벨을 스캔하면 그 요청을 열고 대차를 확인한다', async () => {

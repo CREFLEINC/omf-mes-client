@@ -73,7 +73,7 @@ import {
 } from './cart';
 import { useCloseCart } from './close-cart';
 import { useMyPickedItems } from './scanned-bags';
-import { useShareZones, zonesOfOthers } from './shared-zones';
+import { useShareZones } from './shared-zones';
 import { isInZones, needsZones, useMyZones, zonesOf } from './zones';
 import {
   nextRowAfter,
@@ -1952,7 +1952,7 @@ export const MaterialPickingScreen = () => {
             rows={itemRows}
             zones={zonesShown ? zones : []}
             myZones={myZones}
-            otherZones={zonesOfOthers(zoneSelections)}
+            zoneSelections={zoneSelections}
             onZones={(next) => {
               setMyZones(next);
               setLastPlace(null);

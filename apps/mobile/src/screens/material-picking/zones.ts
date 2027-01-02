@@ -1,3 +1,4 @@
+import type { PickingZoneSelection } from '@omf-mes/api-client';
 import { useEffect, useState } from 'react';
 
 import { readLocal, writeLocal } from '../../patterns/local-store';
@@ -49,11 +50,34 @@ export const zonesOf = (rows: readonly ItemRow[], placeOf: PlaceName): Zone[] =>
 export const needsZones = (rows: readonly ItemRow[], zones: readonly Zone[]): boolean =>
   rows.length > MIN_ROWS && zones.length > 1;
 
-export const busiestZonesOf = (zones: readonly Zone[], others: ReadonlySet<string>): Zone[] =>
-  zones
+const isFinished = (zones: readonly Zone[], chosen: readonly string[]): boolean =>
+  chosen.length > 0 && !zones.some((zone) => zone.left > 0 && chosen.includes(zone.name));
+
+export const zonesToHelpOf = (
+  zones: readonly Zone[],
+  selections: readonly PickingZoneSelection[],
+  mine: number | null,
+): Zone[] => {
+  const others = selections.filter((each) => each.terminalId !== mine);
+  const pickersIn = ({ name }: Zone) => others.filter((each) => each.zones.includes(name)).length;
+  const shareOf = (zone: Zone) => zone.left / (pickersIn(zone) + 1);
+  const open = zones
     .filter((zone) => zone.left > 0)
-    .sort((a, b) => Number(others.has(a.name)) - Number(others.has(b.name)) || b.left - a.left)
-    .slice(0, HELP_ZONES);
+    .sort(
+      (a, b) =>
+        Number(pickersIn(a) > 0) - Number(pickersIn(b) > 0) ||
+        shareOf(b) - shareOf(a) ||
+        b.left - a.left,
+    );
+  const finishedBefore = others.filter(
+    (each) => mine !== null && each.terminalId < mine && isFinished(zones, each.zones),
+  ).length;
+  const first = open[finishedBefore % Math.max(1, open.length)];
+
+  return first === undefined
+    ? []
+    : [first, ...open.filter((zone) => zone !== first)].slice(0, HELP_ZONES);
+};
 
 interface MyZones {
   pickingOrderId: number;
