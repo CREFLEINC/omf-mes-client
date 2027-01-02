@@ -27,6 +27,12 @@ export const demandLineOf = (issue: Pick<GoodsIssue, 'demandWorkOrders'>): Deman
       };
 };
 
+export const lineNamesOf = (issue: Pick<GoodsIssue, 'demandWorkOrders'>): string[] =>
+  demandLines(issue.demandWorkOrders ?? []).flatMap((line) => [
+    masterName(line, line.lineName),
+    line.lineName,
+  ]);
+
 export const lineTextOf = (line: DemandLine): string => `${line.name} ${line.more}`.trim();
 
 export const requestDateOf = (issue: Pick<GoodsIssue, 'issueRequestNo'>): string | null => {

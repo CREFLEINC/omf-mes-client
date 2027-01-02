@@ -52,6 +52,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
   },
   waiting: {
     title: 'Vật tư cần nhận',
+    search: 'Tìm mặt hàng, chuyền SX',
     loading: 'Đang tải vật tư cần nhận',
     loadFailed: 'Không xác nhận được vật tư cần nhận. Hãy kiểm tra kết nối.',
     none: 'Không có vật tư cần nhận',
@@ -176,7 +177,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     title: 'Không gửi được việc nhập kho',
   },
   receiptCancel: {
-    open: 'Lịch sử nhập kho',
+    open: 'Lịch sử nhập',
     loading: 'Đang tải lịch sử nhập kho',
     loadFailed: 'Không xác nhận được lịch sử nhập kho. Hãy kiểm tra kết nối.',
     linesFailed: 'Không xác nhận được chuyền sản xuất. Hãy kiểm tra kết nối.',
