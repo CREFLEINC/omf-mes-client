@@ -750,6 +750,7 @@ describe('자재 입고 화면', () => {
         receivedItemCount: 5,
         leadItem: { itemId: 100, itemCode: 'RM-1001', itemName: '원자재' },
         planDate: '2026-12-31',
+        toWarehouse: { warehouseId: 51, warehouseCode: 'WH51', warehouseName: '재공' },
         demandWorkOrders: [
           {
             workOrderId: 1,
@@ -783,6 +784,85 @@ describe('자재 입고 화면', () => {
       });
       const openRequest = () => screen.findByRole('button', { name: `${ORDER_NO} 입고` });
 
+      it('창고코드와 생산라인으로 묶어 날짜가 빠른 순으로 보이고, 생산라인이 없는 요청은 맨 아래에 둔다', async () => {
+        token.value = tokenFor(55);
+        const ids = [300, 301, 302];
+        mount({
+          extra: [
+            terminalRoute(51),
+            ordersRoute(() => [
+              order({
+                pickingOrderId: 301,
+                demandWorkOrders: [],
+                requiredAt: '2026-12-10T01:00:00Z',
+              }),
+              order({ requiredAt: '2026-12-18T01:00:00Z' }),
+              order({ pickingOrderId: 302, requiredAt: '2026-12-17T01:00:00Z' }),
+            ]),
+            issuesRoute(() =>
+              ids.map((sourceDocumentId, index) =>
+                waitingIssue({
+                  goodsIssueId: 500 + index,
+                  goodsIssueNo: `GI-${String(sourceDocumentId)}`,
+                  sourceDocumentId,
+                }),
+              ),
+            ),
+          ],
+        });
+
+        await waitFor(() => {
+          expect(screen.getAllByRole('rowheader').map((each) => each.textContent)).toEqual([
+            'WH51 FS-54x대기 2',
+            'WH51 생산라인 미지정대기 1',
+          ]);
+        });
+        const rows = screen.getAllByRole('button', { name: /^MIR-.* 입고$/ });
+        expect(
+          rows.map((each) => /\d\d-\d\d \(.\)/.exec(each.closest('tr')?.textContent ?? '')?.[0]),
+        ).toEqual(['12-17 (목)', '12-18 (금)', '12-10 (목)']);
+      });
+
+      it('일부만 확인한 출고를 맨 위에 하던 작업으로 보이고, 누르면 이어서 입고한다', async () => {
+        token.value = tokenFor(55);
+        const saved = (goodsIssueId: number, workerNo: string) => ({
+          goodsIssueId,
+          workerNo,
+          lines: [
+            {
+              goodsIssueLineId: 1,
+              itemId: 100,
+              lotId: 1000,
+              issuedQty: 500,
+              uomId: 1,
+              receivedQty: '500',
+              varianceReasonCode: '',
+            },
+          ],
+          confirmedIds: [1],
+          editedIds: [],
+          places: [],
+        });
+        store.set(PROGRESS_KEY, JSON.stringify([saved(500, '900028'), saved(501, 'OTHER')]));
+        mount({
+          extra: [
+            terminalRoute(51),
+            ordersRoute(() => [order({ requiredAt: '2026-12-18T01:00:00Z' })]),
+            issuesRoute(() => [waitingIssue({ lotCount: 5 }), SECOND]),
+          ],
+        });
+
+        const card = await screen.findByRole('region', { name: '하던 작업' });
+        expect(card).toHaveTextContent('FS-540 BLACK');
+        expect(card).toHaveTextContent('WH51 FS-54x');
+        expect(card).toHaveTextContent('12-18 (금)');
+        expect(card).toHaveTextContent('확인한 LOT 1/5');
+        expect((await openRequest()).closest('tr')).toHaveAttribute('data-active', 'true');
+
+        await userEvent.setup().click(within(card).getByRole('button', { name: '이어서 입고' }));
+        expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
+      });
+
       it('요청의 입고 진척을 보이고, 누르면 그 요청에서 나온 출고만 보이며 뒤로 가면 목록으로 돌아온다', async () => {
         token.value = tokenFor(55);
         const asked: URLSearchParams[] = [];
@@ -812,10 +892,11 @@ describe('자재 입고 화면', () => {
         const row = (await openRequest()).closest('tr') as HTMLElement;
         expect(row).toHaveTextContent('FS-540 BLACK');
         expect(row).toHaveTextContent('자재 18종');
-        expect(row).toHaveTextContent('FS-54x');
+        expect(row).toHaveTextContent('12-31 (목)');
+        expect(row.closest('tbody')).toHaveTextContent('WH51 FS-54x');
         expect(within(row).getByRole('img', { name: '입고 5/18' })).toBeTruthy();
         expect(
-          screen.getByRole('button', { name: 'MIR-20261215-0002 입고' }).closest('tr'),
+          screen.getByRole('button', { name: 'MIR-20261215-0002 입고' }).closest('tbody'),
         ).toHaveTextContent('생산라인 미지정');
         expect(screen.getByRole('heading', { name: '입고 대기2' })).toBeTruthy();
         expect(screen.queryByRole('button', { name: /^GI-/ })).toBeNull();

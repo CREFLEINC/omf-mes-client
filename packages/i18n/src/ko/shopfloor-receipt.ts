@@ -58,7 +58,14 @@ export const shopfloorReceipt = {
     lotCount: (count: number) => String(count),
     open: (no: string) => `${no} 입고`,
     groupCount: (count: number) => `${String(count)}건`,
-    orderTo: '생산라인 / 입고',
+    waitingCount: (count: number) => `대기 ${String(count)}`,
+    orderTo: '날짜 / 입고',
+    resume: {
+      title: '하던 작업',
+      open: '이어서 입고',
+      checked: (done: number, total: number | undefined) =>
+        `확인한 LOT ${String(done)}${total === undefined ? '' : `/${String(total)}`}`,
+    },
     received: '입고',
     receivedOf: (done: number, total: number) => `입고 ${String(done)}/${String(total)}`,
     partialOf: (done: number, total: number) => `일부 입고 ${String(done)}/${String(total)}`,

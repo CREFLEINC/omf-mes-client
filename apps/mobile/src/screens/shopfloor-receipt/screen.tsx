@@ -722,6 +722,9 @@ export const ShopfloorReceiptScreen = () => {
       queuedReceiptsFor(pendingOf(RECEIPT_LABEL), each.goodsIssueId) === 0,
   );
   const checkedReceipts = loaded ? openReceipts.filter(isFullyChecked) : [];
+  const lastUnfinished = openReceipts
+    .filter((each) => confirmedCountOf(each) > 0 && !isFullyChecked(each))
+    .at(-1);
 
   const spent = issue !== null && (nothingLeft || cancelled) ? issue.issue.goodsIssueId : null;
   useEffect(() => {
@@ -1416,6 +1419,8 @@ export const ShopfloorReceiptScreen = () => {
       {showsList ? (
         <WaitingIssueList
           warehouseId={terminalWarehouseId}
+          warehouseCode={terminalWarehouse?.code ?? null}
+          resumeIssueId={lastUnfinished?.goodsIssueId ?? null}
           isQueued={(goodsIssueId) => queuedReceiptsFor(pendingOf(RECEIPT_LABEL), goodsIssueId) > 0}
           confirmedOf={(goodsIssueId, issueLines) => {
             const mine = progress.saved.find(
