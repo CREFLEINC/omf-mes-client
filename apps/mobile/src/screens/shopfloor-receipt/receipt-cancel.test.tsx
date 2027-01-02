@@ -93,6 +93,9 @@ const mount = (options: Options = {}) => {
     receivedAt: options.receivedAt ?? `${plantToday()}T02:00:00Z`,
     statusCode: server.cancelled ? 'CANCELLED' : 'REGISTERED',
     versionNo: server.versionNo,
+    cancelledAt: server.cancelled ? '2027-01-02T02:10:00Z' : null,
+    cancelledByName: server.cancelled ? '김창고' : null,
+    cancelReason: server.cancelled ? '대차 착오' : null,
     lines: [
       {
         shopfloorReceiptLineId: 1,
@@ -372,7 +375,10 @@ describe('입고 이력', () => {
     mount({ cancelled: true });
     await openDetail(user);
 
-    expect(screen.getByText(t.locked)).toBeInTheDocument();
+    const notice = screen.getByRole('region', { name: t.locked });
+    expect(within(notice).getByText('01-02 09:10')).toBeInTheDocument();
+    expect(within(notice).getByText('김창고')).toBeInTheDocument();
+    expect(within(notice).getByText('대차 착오')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.more })).toBeNull();
   });
 });

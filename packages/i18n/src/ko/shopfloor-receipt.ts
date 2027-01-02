@@ -205,7 +205,7 @@ export const shopfloorReceipt = {
     noMatch: '조건에 맞는 입고가 없습니다',
     view: (no: string, itemCode: string) => `${itemCode}, ${no} 입고 이력 보기`,
     cancelled: '취소',
-    locked: '취소한 입고입니다.',
+    locked: '취소된 입고',
     transfers: '재고 이동분은 재고 조회의 입출고 내역에 있습니다.',
     noWarehouse: '이 기기에 지정된 창고가 없습니다',
     noWarehouseWhy: '입고 이력을 보려면 관리자에게 기기의 창고 지정을 요청해 주세요.',
@@ -225,6 +225,8 @@ export const shopfloorReceipt = {
       workOrder: 'W/O',
       line: '생산라인',
       cart: '대차',
+      cancelledAt: '취소 일시',
+      cancelledBy: '취소한 사람',
     },
     reasonLegend: '취소 사유',
     reasons: {
