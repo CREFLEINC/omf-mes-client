@@ -29,9 +29,7 @@ import { useScanField } from '../../patterns/use-scan-field';
 import { useNextScan, useWaitingScans } from '../../patterns/waiting-scans';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
-import { useTerminalWarehouse } from '../../patterns/terminal-warehouse';
 import { SwitchWarehouseDialog, useWarehouseChoice } from '../../patterns/warehouse-choice';
-import { receivesTransfersWithIssues } from '../../patterns/warehouse-types';
 import {
   waitingNotice,
   WorkResult,
@@ -152,12 +150,11 @@ export const StockTransferScreen = () => {
   placeRef.current = place;
 
   const warehouses = useWarehouses();
-  const sendOnly = receivesTransfersWithIssues(useTerminalWarehouse()?.typeCode);
   const myWarehouseId = useArrivalWarehouseId();
   const inside = destination === 'inside' && typeof myWarehouseId === 'number';
   const toWarehouseId = typeof destination === 'number' ? destination : null;
   const { managed, change: changeWarehouse } = useWarehouseChoice();
-  const unfinished = useUnfinishedTransfers(sendOnly ? undefined : myWarehouseId);
+  const unfinished = useUnfinishedTransfers(myWarehouseId);
   const sent = useCancellableTransfers(myWarehouseId ?? null);
   const waitingArrivals = useMemo(
     () => notYetArrived(unfinished.data ?? [], pendingOf(ARRIVE_LABEL), arrivedIds),
@@ -165,8 +162,8 @@ export const StockTransferScreen = () => {
   );
   useResetAfterSend(pendingOf(ARRIVE_LABEL).length, unfinishedTransfersKey);
   useResetAfterSend(pendingOf(SHIP_LABEL).length, cancellableKeys.all);
-  const arrivals = sendOnly || unfinished.data === undefined ? undefined : waitingArrivals;
-  const arrivalsLoading = !sendOnly && unfinished.isLoading;
+  const arrivals = unfinished.data === undefined ? undefined : waitingArrivals;
+  const arrivalsLoading = unfinished.isLoading;
   const refreshArrivals = unfinished.refetch;
   const [refreshedKey, setRefreshedKey] = useState<number | null>(null);
   const toZones = useZones(toWarehouseId);
@@ -243,12 +240,7 @@ export const StockTransferScreen = () => {
       rows.filter((row) => row.warehouseId === myWarehouseId),
       warehouses.data ?? [],
     );
-    if (
-      arrival === undefined &&
-      here.kind === 'inTransit' &&
-      !sendOnly &&
-      refreshedKey !== scanKey
-    ) {
+    if (arrival === undefined && here.kind === 'inTransit' && refreshedKey !== scanKey) {
       void refreshArrivals().finally(() => {
         setRefreshedKey(scanKey);
       });
@@ -355,7 +347,6 @@ export const StockTransferScreen = () => {
     refreshArrivals,
     refreshedKey,
     scanKey,
-    sendOnly,
     myWarehouseId,
     destination,
     inside,
@@ -684,11 +675,7 @@ export const StockTransferScreen = () => {
     if (stockGap === 'inTransit') {
       return {
         title: t.from.inTransit,
-        body: sendOnly
-          ? t.from.inTransitAtReceipt
-          : lines.length > 0
-            ? t.from.inTransitWhileSending
-            : t.from.inTransitWhy,
+        body: lines.length > 0 ? t.from.inTransitWhileSending : t.from.inTransitWhy,
         clear: () => setStockGap(false),
       };
     }
@@ -898,21 +885,19 @@ export const StockTransferScreen = () => {
         <>
           {inside ? null : (
             <div className="list-box">
-              {sendOnly ? null : (
-                <button
-                  type="button"
-                  className="stock-transfer__go"
-                  onClick={() => {
-                    workResult.clear();
-                    setView('arrivals');
-                  }}
-                >
-                  <Icon name="move_to_inbox" size={22} />
-                  <span>{t.unfinished.legend}</span>
-                  {unfinished.isSuccess ? <b>{t.tally.total(waitingArrivals.length)}</b> : null}
-                  <Icon name="chevron_right" size={22} />
-                </button>
-              )}
+              <button
+                type="button"
+                className="stock-transfer__go"
+                onClick={() => {
+                  workResult.clear();
+                  setView('arrivals');
+                }}
+              >
+                <Icon name="move_to_inbox" size={22} />
+                <span>{t.unfinished.legend}</span>
+                {unfinished.isSuccess ? <b>{t.tally.total(waitingArrivals.length)}</b> : null}
+                <Icon name="chevron_right" size={22} />
+              </button>
               <button
                 type="button"
                 className="stock-transfer__go"
@@ -929,7 +914,7 @@ export const StockTransferScreen = () => {
               </button>
             </div>
           )}
-          {sendOnly || inside ? null : arrivalFailure}
+          {inside ? null : arrivalFailure}
           {card === null ? <EmptyList compact icon="barcode_scanner" text={t.start} /> : null}
         </>
       ) : (

@@ -208,9 +208,7 @@ export const countKeysAt = (
 
   if (!receivesTransfersWithIssues(warehouseTypeCode)) return keys;
 
-  return screen.to === SHOPFLOOR_RECEIPT
-    ? [...keys, ARRIVALS]
-    : keys.filter((key) => key !== ARRIVALS);
+  return screen.to === SHOPFLOOR_RECEIPT ? [...keys, ARRIVALS] : keys;
 };
 
 const dedicatedTypes = new Set(homeScreens.flatMap((screen) => screen.warehouseTypes ?? []));
