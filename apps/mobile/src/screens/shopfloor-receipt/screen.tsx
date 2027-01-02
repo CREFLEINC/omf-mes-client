@@ -79,6 +79,7 @@ import {
   bundleLinesOf,
   canConfirm,
   groupUnitOf,
+  receiptReasonsOf,
   hasReceived,
   isBlank,
   isPartlyReceived,
@@ -265,7 +266,8 @@ export const ShopfloorReceiptScreen = () => {
   const lotPackages = useLotPackages((issue?.lines ?? []).map((line) => line.lotId));
   const lotNo = useLotNos((issue?.lines ?? []).map((line) => line.lotId));
   const reasons = useCodeValues(VARIANCE_REASON);
-  const hasReasonOptions = reasons.isPending || (reasons.data ?? []).length > 0;
+  const receiptReasons = receiptReasonsOf(reasons.data ?? []);
+  const hasReasonOptions = reasons.isPending || receiptReasons.length > 0;
 
   const queuedReceipts =
     issue === null
@@ -1360,7 +1362,7 @@ export const ShopfloorReceiptScreen = () => {
                           ),
                         );
                       }}
-                      options={(reasons.data ?? []).map((each) => ({
+                      options={receiptReasons.map((each) => ({
                         value: each.code,
                         label: each.name,
                       }))}

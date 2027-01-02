@@ -19,6 +19,7 @@ import {
   toDraftLines,
   toReceiptDraft,
   varianceOf,
+  receiptReasonsOf,
 } from './receipt';
 
 const issue = (goodsIssueId = 500): GoodsIssue => ({
@@ -371,5 +372,27 @@ describe('덜 받은 출고의 남은 수량', () => {
     expect(canConfirm(issue(), nothing, true, false, 0, true, true)).toBe(false);
     expect(canConfirm(issue(), nothing, true, false, 0, true)).toBe(true);
     expect(canConfirm(issue(), some, true, false, 0, true, true)).toBe(true);
+  });
+});
+
+describe('자재 입고에서 고르는 부족 사유', () => {
+  it('입고에 맞지 않는 사유를 빼고 카운트 오류를 맨 위에 둔다', () => {
+    const reasons = [
+      'MISPLACED',
+      'DAMAGED_IN_TRANSIT',
+      'SPILL',
+      'COUNT_ERROR',
+      'THEFT_LOSS',
+      'EVAPORATION_LOSS',
+      'ADDED_BY_CUSTOMER',
+    ].map((code) => ({ code }));
+
+    expect(receiptReasonsOf(reasons).map(({ code }) => code)).toEqual([
+      'COUNT_ERROR',
+      'DAMAGED_IN_TRANSIT',
+      'SPILL',
+      'THEFT_LOSS',
+      'ADDED_BY_CUSTOMER',
+    ]);
   });
 });
