@@ -472,7 +472,7 @@ describe('출고 취소', () => {
     await user.click(screen.getByRole('button', { name: t.reissue }));
     const { legend } = messages.materialPicking.bags;
     const check = await screen.findByRole('region', { name: legend });
-    await waitFor(() => expect(within(check).getByRole('table')).toHaveTextContent('0/1'));
+    await waitFor(() => expect(within(check).getByRole('table')).toHaveTextContent('0/200'));
     expect(cancels).toHaveLength(1);
     expect(cancels[0]?.headers.get('X-Worker-No')).toBe('100027');
     expect(await cancels[0]?.json()).toEqual({ cancelReason: t.reasons.resend });

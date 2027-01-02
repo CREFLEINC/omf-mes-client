@@ -1668,7 +1668,8 @@ export const ShopfloorReceiptScreen = () => {
             return {
               key: group.key,
               itemCode: codeOf(group),
-              now: sent.filter(hasReceived).length,
+              now: sent.reduce((sum, line) => sum + receivedOf(line), 0),
+              uomCode: uomOf(group.uomId),
               tally: {
                 done: group.tally.done + sent.filter(settlesLot).length,
                 total: group.tally.total,

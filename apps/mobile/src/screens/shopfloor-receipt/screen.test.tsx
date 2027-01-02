@@ -807,7 +807,8 @@ describe('자재 입고 화면', () => {
             goodsIssueNo: numberOf(goodsIssueId),
             itemCount: 1,
             lotCount: goodsIssueId === 501 ? 1 : 2,
-            pickingCart: { pickingCartId: index + 1, cartNo: index + 1 },
+            pickingCart:
+              goodsIssueId === 501 ? null : { pickingCartId: index + 1, cartNo: index + 1 },
           }),
         );
 
@@ -902,7 +903,7 @@ describe('자재 입고 화면', () => {
         await user.click(await screen.findByRole('button', { name: '일괄 입고 스캔 완료 2건' }));
         const dialog = await screen.findByRole('dialog', { name: '2건을 일괄 입고할까요?' });
         expect(within(dialog).getByRole('row', { name: '1번 대차 RM-1001 2/2' })).toBeTruthy();
-        expect(within(dialog).getByRole('row', { name: '2번 대차 RM-1001 1/1' })).toBeTruthy();
+        expect(within(dialog).getByRole('row', { name: '대차 없음 RM-1001 1/1' })).toBeTruthy();
         expect(within(dialog).getByText('LOT을 덜 확인한 1건은 목록에 남습니다.')).toBeTruthy();
         expect(sent).toEqual([]);
 
@@ -3424,7 +3425,7 @@ describe('자재 입고 — 확인한 LOT만 먼저 입고', () => {
     await user.click(screen.getByRole('button', { name: '입고 확정 LOT 1개만' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'LOT 1개만 입고합니다' });
-    expect(within(dialog).getByRole('cell', { name: '1개' })).toBeTruthy();
+    expect(within(dialog).getByRole('cell', { name: '5 EA' })).toBeTruthy();
     expect(within(dialog).getByRole('cell', { name: '2/3' })).toBeTruthy();
     expect(within(dialog).getByText(/^확인하지 않은 LOT: \S*1003$/)).toBeTruthy();
     expect(seen).toHaveLength(0);

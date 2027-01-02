@@ -10,7 +10,6 @@ export const materialPicking = {
     search: '품목 검색',
     noneScanned: '모두 스캔한 자재가 없습니다',
     card: '방금 스캔한 라벨',
-    unit: '개',
     loading: '출고 대기 목록을 불러오는 중입니다',
     loadFailed: '출고 대기 목록을 확인할 수 없습니다. 연결을 확인해 주세요.',
     none: '출고할 자재가 없습니다',
@@ -506,7 +505,7 @@ export const materialPicking = {
     bundled: '묶음 출고',
     linesLoading: '출고 품목을 불러오는 중입니다',
     linesFailed: '출고 품목을 확인할 수 없습니다. 연결을 확인해 주세요.',
-    lotCount: (count: number) => `${String(count)}개`,
+    lotCount: (count: number) => String(count),
     reasonLegend: '취소 사유',
     reasons: {
       resend: '잘못 출고함',

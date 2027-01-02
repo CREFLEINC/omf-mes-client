@@ -176,6 +176,10 @@ const mount = (options: Options = {}) => {
   const respond = async (req: Request): Promise<Response> => {
     const { pathname, searchParams } = new URL(req.url);
 
+    if (pathname === '/mdm/uoms') {
+      return jsonResponse(pageOf([{ uomId: 9, uomCode: 'EA', uomName: '개', isActive: true }]));
+    }
+
     if (pathname === '/logistics/picking-orders') {
       lists.push(searchParams);
       const lotNo = searchParams.get('waitingLotNo');
@@ -396,9 +400,9 @@ describe('자재 출고 목록', () => {
 
     expect(await card()).toHaveTextContent('ABC-123');
     expect(await card()).toHaveTextContent(label(2));
-    expect(await card()).toHaveTextContent('1/3');
+    expect(await card()).toHaveTextContent('25/75 EA');
     expect(await issueButton(1)).toBeEnabled();
-    await waitFor(() => expect(scanTotal()).toBe('1/3'));
+    await waitFor(() => expect(scanTotal()).toBe('25/75'));
     expect(lists.some((each) => each.get('waitingLotNo') === label(2))).toBe(true);
   });
 
@@ -467,7 +471,7 @@ describe('출고 화면 목록', () => {
   it('스캔하던 자재를 맨 위에, 다 스캔한 자재를 맨 아래에 둔다', async () => {
     mount({ lines: two() });
     await userEvent.click(await row(/WH21/));
-    await waitFor(() => expect(scanTotal()).toBe('0/3'));
+    await waitFor(() => expect(scanTotal()).toBe('0/75'));
     expect(codes()).toEqual(['ABC-123', 'XYZ-9']);
 
     scanLikeDevice(label(1));
@@ -475,10 +479,22 @@ describe('출고 화면 목록', () => {
     expect(codes()).toEqual(['XYZ-9', 'ABC-123']);
   });
 
+  it('소포장마다 담긴 수량이 달라도 라벨 수가 아니라 수량을 더해 보인다', async () => {
+    mount({ lines: [line([bag(1, { qty: 10 }), bag(2, { qty: 20 })])] });
+    await userEvent.click(await row(/WH21/));
+    await waitFor(() => expect(scanTotal()).toBe('0/30'));
+
+    scanLikeDevice(label(2));
+
+    await waitFor(() => expect(scanTotal()).toBe('20/30'));
+    expect(await card()).toHaveTextContent('20/30 EA');
+    expect(screen.getByRole('table')).toHaveTextContent('20/30 EA');
+  });
+
   it('필터로 품목을 찾고, 다 스캔한 것만 본다', async () => {
     mount({ lines: two() });
     await userEvent.click(await row(/WH21/));
-    await waitFor(() => expect(scanTotal()).toBe('0/3'));
+    await waitFor(() => expect(scanTotal()).toBe('0/75'));
     await userEvent.click(screen.getByRole('button', { name: messages.common.itemFilter.toggle }));
     await userEvent.type(screen.getByRole('searchbox', { name: t.issueScreen.search }), '나사');
     expect(codes()).toEqual(['XYZ-9']);
@@ -558,7 +574,7 @@ describe('스캔한 소포장 출고', () => {
   it('원래 LOT 라벨, 목록에 없는 것, 두 번 스캔, 이미 나간 소포장을 가려 알린다', async () => {
     mount({ lines: [line([bag(1), bag(2, { issuedQty: 25 })])] });
     await userEvent.click(await row(/WH21/));
-    await waitFor(() => expect(scanTotal()).toBe('0/1'));
+    await waitFor(() => expect(scanTotal()).toBe('0/25'));
 
     scanLikeDevice(BOX);
     expect(await screen.findByText(t.bags.box)).toBeInTheDocument();
@@ -660,20 +676,20 @@ describe('스캔한 소포장 출고', () => {
     expect(await screen.findByText(t.bags.takenElsewhere)).toBeInTheDocument();
     expect(screen.getByText(label(1))).toBeInTheDocument();
     expect(await issueButton(1)).toBeEnabled();
-    await waitFor(() => expect(scanTotal()).toBe('1/2'));
+    await waitFor(() => expect(scanTotal()).toBe('25/50'));
   });
 
   it('다른 PDA에서 스캔한 것도 함께 세고, 내가 스캔한 것만 출고한다', async () => {
     const { issues } = mount({ issueScans: [scansOf(8, [102])] });
     await userEvent.click(await row(/WH21/));
-    await waitFor(() => expect(scanTotal()).toBe('1/3'));
+    await waitFor(() => expect(scanTotal()).toBe('25/75'));
     expect(screen.getByRole('button', { name: t.bags.issue })).toBeDisabled();
 
     scanLikeDevice(label(2));
     expect(await screen.findByText(t.bags.again)).toBeInTheDocument();
 
     scanLikeDevice(label(1));
-    await waitFor(() => expect(scanTotal()).toBe('2/3'));
+    await waitFor(() => expect(scanTotal()).toBe('50/75'));
     const button = await issueButton(1);
     await waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
@@ -704,7 +720,7 @@ describe('스캔한 소포장 출고', () => {
     await userEvent.click(await row(/WH21/));
 
     expect(await issueButton(1)).toBeInTheDocument();
-    await waitFor(() => expect(scanTotal()).toBe('1/2'));
+    await waitFor(() => expect(scanTotal()).toBe('25/50'));
     await waitFor(() => expect(shared).toHaveLength(1), { timeout: 3_000 });
     expect(shared).toEqual([{ lots: [{ pickingLineId: 41, lotId: 101 }], pickingCartIds: [] }]);
   });
@@ -759,7 +775,7 @@ describe('스캔한 소포장 출고', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('전송 대기');
     await userEvent.click(await row(/WH21/));
     expect(await screen.findByText(t.issueQueued)).toBeInTheDocument();
-    await waitFor(() => expect(scanTotal()).toBe('0/2'));
+    await waitFor(() => expect(scanTotal()).toBe('0/50'));
 
     server.issue = 'ok';
     act(() => {
@@ -1009,7 +1025,7 @@ describe('대차 출고', () => {
     const { issues, cartIssues } = mount({ lines: twoCarts() });
     await open();
 
-    await waitFor(() => expect(scanTotal()).toBe('0/3'));
+    await waitFor(() => expect(scanTotal()).toBe('0/27'));
     expect(await screen.findByRole('button', { name: t.bags.issue })).toBeDisabled();
     await scanCarts(1);
     await issueCarts(t.cart.count(1));

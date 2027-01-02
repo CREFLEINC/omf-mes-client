@@ -10,7 +10,12 @@ export interface IssueRow {
   done: number;
   mine: number;
   total: number;
+  doneQty: number;
+  totalQty: number;
 }
+
+const qtySumOf = (bags: readonly Bag[]): number =>
+  Number(bags.reduce((sum, bag) => sum + bag.qty, 0).toFixed(6));
 
 const orderOf = ({ done, mine, total }: IssueRow): number =>
   done === total ? 2 : mine > 0 ? 0 : 1;
@@ -21,36 +26,50 @@ export const issueRowsOf = (
   scanned: ReadonlySet<string>,
   scannedElsewhere: ReadonlySet<string>,
 ): IssueRow[] => {
-  const items = new Map<number, { line: PickingLine; keys: string[] }>();
+  const items = new Map<string, { line: PickingLine; bags: Bag[] }>();
 
-  for (const { key, line } of looseBags) {
-    const found = items.get(line.itemId);
-    if (found === undefined) items.set(line.itemId, { line, keys: [key] });
-    else found.keys.push(key);
+  for (const bag of looseBags) {
+    const key = `item:${String(bag.line.itemId)}:${String(bag.line.uomId)}`;
+    const found = items.get(key);
+    if (found === undefined) items.set(key, { line: bag.line, bags: [bag] });
+    else found.bags.push(bag);
   }
+
+  const isDone = (key: string): boolean => scanned.has(key) || scannedElsewhere.has(key);
 
   const rowOf = (
     key: string,
     line: PickingLine,
     cart: IssueCart | null,
     keys: string[],
+    doneQty: number,
+    totalQty: number,
   ): IssueRow => ({
     key,
     line,
     cart,
     keys,
-    done: keys.filter((each) => scanned.has(each) || scannedElsewhere.has(each)).length,
+    done: keys.filter(isDone).length,
     mine: keys.filter((each) => scanned.has(each)).length,
     total: keys.length,
+    doneQty,
+    totalQty,
   });
 
   return [
     ...carts.map((cart) => {
       const key = cartKeyOf(cart.id);
-      return rowOf(key, cart.line, cart, [key]);
+      return rowOf(key, cart.line, cart, [key], isDone(key) ? cart.qty : 0, cart.qty);
     }),
-    ...[...items].map(([itemId, { line, keys }]) =>
-      rowOf(`item:${String(itemId)}`, line, null, keys),
+    ...[...items].map(([key, { line, bags }]) =>
+      rowOf(
+        key,
+        line,
+        null,
+        bags.map((bag) => bag.key),
+        qtySumOf(bags.filter((bag) => isDone(bag.key))),
+        qtySumOf(bags),
+      ),
     ),
   ].sort((left, right) => orderOf(left) - orderOf(right));
 };
