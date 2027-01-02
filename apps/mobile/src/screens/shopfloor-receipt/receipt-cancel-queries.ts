@@ -1,38 +1,117 @@
+import { readEveryPage } from '@omf-mes/api-client';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { toPlantParts } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
+import type { GoodsIssue } from '../material-picking/issue-cancel';
 import { scannedIssueKey } from './queries';
-import type { ShopfloorReceipt } from './receipt-cancel';
+import { isCancelled, type ShopfloorReceipt } from './receipt-cancel';
 
-const RECENT_SIZE = 100;
-const REGISTERED = 'REGISTERED';
+const LIST_SIZE = 200;
+const LIST_PAGE_LIMIT = 10;
 
-const cancellableReceiptsKey = (warehouseId: number) =>
-  ['shopfloor-receipt-cancellable', warehouseId] as const;
+export interface ReceiptPeriod {
+  warehouseId: number;
+  from: string;
+  to: string;
+}
 
-export const useCancellableReceipts = (warehouseId: number): UseQueryResult<ShopfloorReceipt[]> => {
+interface PeriodReceipts {
+  receipts: ShopfloorReceipt[];
+  isComplete: boolean;
+}
+
+const RECEIPTS_KEY = 'shopfloor-receipts-of-period';
+
+const receiptsKey = ({ warehouseId, from, to }: ReceiptPeriod) =>
+  [RECEIPTS_KEY, warehouseId, from, to] as const;
+
+const readUntil = async <Row>(
+  read: (page: number) => Promise<{ items: Row[]; page: { total: number } }>,
+  isEnough: (items: readonly Row[]) => boolean,
+) => {
+  const { rows, complete } = await readEveryPage(async (page) => {
+    const { items, page: found } = await read(page);
+
+    return { items, page: { total: isEnough(items) ? 0 : found.total } };
+  }, LIST_PAGE_LIMIT);
+
+  return { rows, isComplete: complete };
+};
+
+const dateOf = (receipt: ShopfloorReceipt): string => toPlantParts(receipt.receivedAt)?.date ?? '';
+
+// 서버에 기간 조건이 없어 최근 수령부터 읽다가 한 쪽이 모두 기간보다 이르면 멈춘다
+export const useReceiptsOfPeriod = (period: ReceiptPeriod): UseQueryResult<PeriodReceipts> => {
   const { client } = useApiClient();
+  const { warehouseId, from, to } = period;
 
   return useQuery({
-    queryKey: cancellableReceiptsKey(warehouseId),
+    queryKey: receiptsKey(period),
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async ({ signal }) =>
-      (
-        await runRequest(() =>
-          client.GET('/logistics/shopfloor-receipts', {
-            params: {
-              query: {
-                destinationWarehouseId: warehouseId,
-                statusCode: REGISTERED,
-                size: RECENT_SIZE,
+    queryFn: async ({ signal }) => {
+      const { rows, isComplete } = await readUntil(
+        (page) =>
+          runRequest(() =>
+            client.GET('/logistics/shopfloor-receipts', {
+              params: { query: { destinationWarehouseId: warehouseId, page, size: LIST_SIZE } },
+              signal,
+            }),
+          ),
+        (items) => items.every((receipt) => dateOf(receipt) < from),
+      );
+
+      return {
+        receipts: rows
+          .filter((receipt) => from <= dateOf(receipt) && dateOf(receipt) <= to)
+          .sort((a, b) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt)),
+        isComplete,
+      };
+    },
+  });
+};
+
+export const useIssuesOfReceipts = (
+  { warehouseId, to }: ReceiptPeriod,
+  receipts: readonly ShopfloorReceipt[],
+): UseQueryResult<ReadonlyMap<number, GoodsIssue>> => {
+  const { client } = useApiClient();
+  const wanted = [...new Set(receipts.map((receipt) => receipt.goodsIssueId))].sort(
+    (a, b) => a - b,
+  );
+
+  return useQuery({
+    queryKey: ['shopfloor-receipt-issues', warehouseId, to, wanted],
+    enabled: wanted.length > 0,
+    queryFn: async ({ signal }) => {
+      const missing = new Set(wanted);
+      const { rows } = await readUntil(
+        (page) =>
+          runRequest(() =>
+            client.GET('/logistics/goods-issues', {
+              params: {
+                query: {
+                  destinationWarehouseId: warehouseId,
+                  sourceDocumentTypeCode: 'PICKING_ORDER',
+                  issuedAtTo: to,
+                  sort: 'issuedAt,desc',
+                  page,
+                  size: LIST_SIZE,
+                },
               },
-            },
-            signal,
-          }),
-        )
-      ).items,
+              signal,
+            }),
+          ),
+        (items) => {
+          for (const issue of items) missing.delete(issue.goodsIssueId);
+          return missing.size === 0;
+        },
+      );
+
+      return new Map(rows.map((issue) => [issue.goodsIssueId, issue]));
+    },
   });
 };
 
@@ -44,10 +123,9 @@ export interface CancelReceiptVariables {
   idempotencyKey: string;
 }
 
-export const useCancelReceipt = (warehouseId: number) => {
+export const useCancelReceipt = (period: ReceiptPeriod) => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
-  const queryKey = cancellableReceiptsKey(warehouseId);
 
   const { mutateAsync, isPending } = useMutation({
     mutationFn: ({
@@ -69,18 +147,20 @@ export const useCancelReceipt = (warehouseId: number) => {
     onSettled: () => {
       queryClient.removeQueries({ queryKey: scannedIssueKey });
       void queryClient.invalidateQueries({ queryKey: ['putaway-tasks'] });
-      return queryClient.invalidateQueries({ queryKey });
+      return queryClient.invalidateQueries({ queryKey: [RECEIPTS_KEY] });
     },
   });
 
-  const isKnownGone = (shopfloorReceiptId: number): boolean => {
-    const state = queryClient.getQueryState<ShopfloorReceipt[]>(queryKey);
+  const isKnownCancelled = (shopfloorReceiptId: number): boolean => {
+    const state = queryClient.getQueryState<PeriodReceipts>(receiptsKey(period));
 
     return (
       state?.status === 'success' &&
-      state.data?.every((each) => each.shopfloorReceiptId !== shopfloorReceiptId) === true
+      state.data?.receipts.some(
+        (each) => each.shopfloorReceiptId === shopfloorReceiptId && isCancelled(each),
+      ) === true
     );
   };
 
-  return { cancel: mutateAsync, busy: isPending, isKnownGone };
+  return { cancel: mutateAsync, busy: isPending, isKnownCancelled };
 };

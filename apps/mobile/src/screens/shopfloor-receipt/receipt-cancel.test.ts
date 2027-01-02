@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  receiptLeadOf,
+  receivedItemRowsOf,
   receivedItemsOf,
   type ShopfloorReceipt,
   type ShopfloorReceiptLine,
@@ -46,24 +46,21 @@ describe('receivedItemsOf', () => {
   });
 });
 
-describe('receiptLeadOf', () => {
-  it('받은 품목만 대표로 세운다', () => {
-    expect(
-      receiptLeadOf(
-        receipt([
-          line({ receivedQty: 0, varianceQty: 100 }),
-          line({ itemId: 2, itemCode: 'ABC-2', lotId: 20 }),
-          line({ itemId: 3, itemCode: 'ABC-3', lotId: 30 }),
-        ]),
-      ),
-    ).toEqual({ itemCode: 'ABC-2', moreItems: 1, lotCount: 2 });
+describe('receivedItemRowsOf', () => {
+  const codesOf = (lines: ShopfloorReceiptLine[], term = '') =>
+    receivedItemRowsOf([receipt(lines)], new Map(), term).map(({ item }) => item.itemCode);
+  const cover = line({});
+  const missing = line({ itemId: 2, itemCode: 'ABC-2', receivedQty: 0, varianceQty: 100 });
+
+  it('받은 품목만 보이고, 모두 0으로 받은 입고는 취소할 수 있게 그대로 보인다', () => {
+    expect(codesOf([cover, missing])).toEqual(['ABC-1']);
+    expect(codesOf([missing])).toEqual(['ABC-2']);
   });
 
-  it('모두 0으로 받은 수령은 출고 품목을 그대로 보인다', () => {
-    expect(receiptLeadOf(receipt([line({ receivedQty: 0, varianceQty: 100 })]))).toEqual({
-      itemCode: 'ABC-1',
-      moreItems: 0,
-      lotCount: 0,
-    });
+  it('품목코드와 품목명으로 찾는다', () => {
+    const other = line({ itemId: 3, itemCode: 'XYZ-3', itemName: '나사' });
+
+    expect(codesOf([cover, other], ' abc ')).toEqual(['ABC-1']);
+    expect(codesOf([cover, other], '나사')).toEqual(['XYZ-3']);
   });
 });

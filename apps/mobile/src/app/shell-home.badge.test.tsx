@@ -297,7 +297,7 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     ).toBeInTheDocument();
   });
 
-  it('생산 창고에 연결된 기기에는 생산창고 입고에 받을 출고와 도착할 재고 이동 건수를 더해 보이고, 재고 이동에는 붙이지 않는다', async () => {
+  it('생산 창고에 연결된 기기에는 자재 입고에 받을 출고와 도착할 재고 이동 건수를 더해 보이고, 재고 이동에는 붙이지 않는다', async () => {
     token.value = tokenFor(9001);
     setup({
       warehouseName: '합성 생산창고',
@@ -312,7 +312,7 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     expect(screen.getByRole('link', { name: messages.stockTransfer.title })).toBeInTheDocument();
   });
 
-  it('덜 받아서 나머지를 받을 출고도 생산창고 입고 건수에 더한다', async () => {
+  it('덜 받아서 나머지를 받을 출고도 자재 입고 건수에 더한다', async () => {
     token.value = tokenFor(9001);
     setup({
       warehouseName: '합성 생산창고',

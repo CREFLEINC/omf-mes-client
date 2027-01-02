@@ -367,39 +367,14 @@
   cursor: pointer;
 }
 
-.shopfloor-receipt__table .shopfloor-receipt__received-item > td {
-  height: 26px;
-  padding-top: var(--space-1, 4px);
-}
-
-.shopfloor-receipt__table .shopfloor-receipt__received-item > td:not([rowspan]) {
-  border-bottom: 0;
-}
-
-.shopfloor-receipt__table
-  tbody:last-child
-  .shopfloor-receipt__received-item:nth-last-child(2)
-  > td {
-  border-bottom: 0;
-}
-
-.shopfloor-receipt__table .shopfloor-receipt__received-name > td {
-  height: 22px;
-  padding-bottom: var(--space-1, 4px);
-}
-
-.shopfloor-receipt__received-name .shopfloor-receipt__name,
-.shopfloor-receipt__received-name .shopfloor-receipt__remainder {
-  display: block;
-}
-
 .shopfloor-receipt__limits {
+  margin: 0;
   color: var(--on-surface-variant);
   font: var(--type-body-sm);
 }
 
-.shopfloor-receipt__limits p {
-  margin: 0;
+.shopfloor-receipt__history-line {
+  word-break: keep-all;
 }
 
 .shopfloor-receipt__failure {

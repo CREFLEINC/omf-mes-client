@@ -473,7 +473,7 @@ beforeEach(() => {
 const OTHER_ISSUE_NO = 'GI-2026-000999';
 const SECOND_ISSUE_NO = 'GI-2026-000403';
 
-describe('생산창고 입고 화면', () => {
+describe('자재 입고 화면', () => {
   it('도착 위치가 404 면 연결을 확인하라고 말하지 않는다', async () => {
     mount({
       extra: [
@@ -520,7 +520,7 @@ describe('생산창고 입고 화면', () => {
 
     scan(ISSUE_NO);
 
-    expect(await screen.findByText('생산창고 입고 대상이 아닌 출고 전표입니다')).toBeTruthy();
+    expect(await screen.findByText('자재 입고 대상이 아닌 출고 전표입니다')).toBeTruthy();
     expect(asked.some((url) => url.includes('/logistics/picking-orders/'))).toBe(false);
     expect(screen.queryByText(/기기 설정을 확인해 주세요/)).toBeNull();
   });
@@ -557,7 +557,7 @@ describe('생산창고 입고 화면', () => {
 
     scan(ISSUE_NO);
 
-    expect(await screen.findByText('생산창고 입고 대상이 아닌 출고 전표입니다')).toBeTruthy();
+    expect(await screen.findByText('자재 입고 대상이 아닌 출고 전표입니다')).toBeTruthy();
     expect(asked.some((url) => url.includes('/logistics/material-issue-requests/'))).toBe(false);
     expect(screen.queryByText(/기기 설정을 확인해 주세요/)).toBeNull();
   });
@@ -567,7 +567,7 @@ describe('생산창고 입고 화면', () => {
     await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
-    await screen.findByText('생산창고 입고 대상이 아닌 출고 전표입니다');
+    await screen.findByText('자재 입고 대상이 아닌 출고 전표입니다');
 
     expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
   });
@@ -1892,7 +1892,7 @@ const replenishmentRequest = (seen?: Request[], putawayTaskIds: number[] = []): 
   },
 ];
 
-describe('생산창고 입고 화면 — 창고 보충 출고(004)', () => {
+describe('자재 입고 화면 — 창고 보충 출고(004)', () => {
   it('US2-6 창고 보충 출고를 대면 W/O 없이 열리고 목록 아래에 전표 정보를 붙이지 않는다', async () => {
     mount({ extra: replenishmentRequest() });
     await screen.findByLabelText(/자재 라벨 또는 출고번호/);
@@ -1902,7 +1902,7 @@ describe('생산창고 입고 화면 — 창고 보충 출고(004)', () => {
     expect(await receivedField()).toBeTruthy();
     expect(screen.queryByText('창고 보충')).toBeNull();
     expect(screen.queryByText('요청 MIR-2026-000777')).toBeNull();
-    expect(screen.queryByText('생산창고 입고 대상이 아닌 출고 전표입니다')).toBeNull();
+    expect(screen.queryByText('자재 입고 대상이 아닌 출고 전표입니다')).toBeNull();
   });
 
   it('US2-6 창고 보충 확정은 workOrderId 없이 도착 위치로 보내고, 적치 지시가 생기면 그 수를 알린다(US6-2)', async () => {
@@ -1931,11 +1931,11 @@ describe('생산창고 입고 화면 — 창고 보충 출고(004)', () => {
 
     scan(ISSUE_NO);
 
-    expect(await screen.findByText('생산창고 입고 대상이 아닌 출고 전표입니다')).toBeTruthy();
+    expect(await screen.findByText('자재 입고 대상이 아닌 출고 전표입니다')).toBeTruthy();
   });
 });
 
-describe('생산창고 입고 — LOT을 스캔한 뒤 위치를 스캔해 적치', () => {
+describe('자재 입고 — LOT을 스캔한 뒤 위치를 스캔해 적치', () => {
   const LOT_1 = 'FLOT-2026-01000';
   const LOT_2 = 'FLOT-2026-01001';
   const LOT_3 = 'FLOT-2026-01002';
@@ -2307,7 +2307,7 @@ describe('생산창고 입고 — LOT을 스캔한 뒤 위치를 스캔해 적�
   });
 });
 
-describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () => {
+describe('자재 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () => {
   const SPLIT_LOT_NO = 'RM-1001|300|261117|100330|0001-S1';
   const ORIGINAL_LOT_NO = 'RM-1001|1000|261117|100330|0001';
   const splitLine = {
@@ -2719,7 +2719,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
   });
 });
 
-describe('생산창고 입고 — 묶음 라벨', () => {
+describe('자재 입고 — 묶음 라벨', () => {
   const bundleLine = (id: number, itemId: number, lotId: number, issueQty: number, uomId = 9) => ({
     goodsIssueLineId: id,
     goodsIssueId: 500,
@@ -2881,7 +2881,7 @@ describe('생산창고 입고 — 묶음 라벨', () => {
   });
 });
 
-describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => {
+describe('자재 입고 — 덜 받은 출고의 나머지 수령', () => {
   const partlyReceived = [
     {
       goodsIssueLineId: 1,

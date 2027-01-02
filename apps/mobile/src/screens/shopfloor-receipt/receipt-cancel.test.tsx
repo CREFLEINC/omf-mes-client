@@ -6,6 +6,8 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runBackStep } from '../../patterns/back-step';
+import { dayBefore } from '../../patterns/day-stepper';
+import { plantToday } from '../../patterns/plant-time';
 import { useWorkerSession } from '../../patterns/worker-session';
 import {
   createStubFetch,
@@ -18,6 +20,7 @@ import { ShopfloorReceiptScreen } from './screen';
 
 const r = messages.shopfloorReceipt;
 const t = r.receiptCancel;
+const { filters } = messages.materialPicking.issueCancel;
 
 const store = vi.hoisted(() => new Map<string, string>());
 
@@ -54,6 +57,9 @@ interface Options {
   destinationRole?: string | null;
   receivedQty?: number;
   answers?: Answer[];
+  receivedAt?: string;
+  cancelled?: boolean;
+  olderCount?: number;
 }
 
 const SignedIn = ({ children }: { children: ReactNode }) => {
@@ -71,7 +77,7 @@ const mount = (options: Options = {}) => {
   const listQueries: Record<string, string>[] = [];
   const answers = [...(options.answers ?? [])];
   const receivedQty = options.receivedQty ?? 200;
-  const server = { cancelled: false, versionNo: 1 };
+  const server = { cancelled: options.cancelled ?? false, versionNo: 1 };
   const queryClient = createTestQueryClient();
   const pageOf = (items: unknown[]) => ({
     items,
@@ -84,7 +90,7 @@ const mount = (options: Options = {}) => {
     goodsIssueNo: ISSUE_NO,
     workOrderId: null,
     destinationLocationId: 42,
-    receivedAt: '2026-12-25T02:00:00Z',
+    receivedAt: options.receivedAt ?? `${plantToday()}T02:00:00Z`,
     statusCode: server.cancelled ? 'CANCELLED' : 'REGISTERED',
     versionNo: server.versionNo,
     lines: [
@@ -120,7 +126,22 @@ const mount = (options: Options = {}) => {
     leadItem: { itemId: 31, itemCode: 'ABC-123', itemName: '커버' },
     itemCount: 1,
     lotCount: 1,
+    issueRequestNo: null,
+    workOrderNo: null,
+    demandWorkOrders: [
+      {
+        workOrderId: 70,
+        workOrderNo: 'WO-70',
+        productionLine: { productionLineId: 7, lineCode: 'L-7', lineName: '사출 7호기' },
+      },
+    ],
   };
+  const older = Array.from({ length: options.olderCount ?? 0 }, (_, index) => ({
+    ...receipt(),
+    shopfloorReceiptId: index + 1,
+    goodsIssueId: index + 1000,
+    receivedAt: `${dayBefore(plantToday(), 30)}T02:00:00Z`,
+  }));
 
   const cancel = (request: Request, body: { versionNo: number }): Response => {
     cancels.push(request);
@@ -161,7 +182,13 @@ const mount = (options: Options = {}) => {
     }
     if (pathname === '/logistics/shopfloor-receipts') {
       listQueries.push(Object.fromEntries(searchParams));
-      return jsonResponse(pageOf(server.cancelled ? [] : [receipt()]));
+      const all = [receipt(), ...older];
+      const page = Number(searchParams.get('page'));
+      const size = Number(searchParams.get('size'));
+      return jsonResponse({
+        items: all.slice((page - 1) * size, page * size),
+        page: { page, size, total: all.length },
+      });
     }
     if (pathname === '/logistics/goods-issues') {
       const waiting = searchParams.has('awaitingShopfloorReceiptOnly');
@@ -279,9 +306,15 @@ const openList = async (user: User) => {
   await user.click(await screen.findByRole('button', { name: t.open }));
 };
 
-const openReceipt = async (user: User) => {
+const openDetail = async (user: User) => {
   await openList(user);
-  await user.click(await screen.findByRole('button', { name: t.choose(ISSUE_NO) }));
+  await user.click(await screen.findByRole('button', { name: t.view(ISSUE_NO, 'ABC-123') }));
+};
+
+const openReceipt = async (user: User) => {
+  await openDetail(user);
+  await user.click(screen.getByRole('button', { name: t.more }));
+  await user.click(await screen.findByRole('menuitem', { name: t.submit }));
 };
 
 const submit = async (user: User) => {
@@ -301,18 +334,50 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('수령 취소', () => {
-  it('이 창고로 받아 아직 취소하지 않은 수령만 묻는다', async () => {
+describe('입고 이력', () => {
+  it('이 창고의 최근 입고부터 읽고, 한 쪽이 모두 기간보다 이르면 더 읽지 않는다', async () => {
     const user = userEvent.setup();
-    const { listQueries } = mount();
-    await openReceipt(user);
+    const { listQueries } = mount({ olderCount: 900 });
+    await openList(user);
 
-    expect(listQueries[0]).toMatchObject({
-      destinationWarehouseId: String(WAREHOUSE_ID),
-      statusCode: 'REGISTERED',
-    });
+    expect(await screen.findByText(t.dayCount(1))).toBeInTheDocument();
+    expect(listQueries.map(({ page }) => page)).toEqual(['1', '2']);
+    expect(listQueries[0]).toMatchObject({ destinationWarehouseId: String(WAREHOUSE_ID) });
+    expect(listQueries[0]).not.toHaveProperty('statusCode');
   });
 
+  it('공장 날짜가 오늘이 아닌 입고는 오늘 이력에 넣지 않는다', async () => {
+    const user = userEvent.setup();
+    mount({ receivedAt: `${dayBefore(plantToday(), 1)}T16:59:00Z` });
+    await openList(user);
+
+    expect(await screen.findByText(t.dayNone)).toBeInTheDocument();
+  });
+
+  it('출고에서 찾은 생산라인으로 거른다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openList(user);
+
+    expect(await screen.findByRole('cell', { name: '사출 7호기' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: filters.openLine(filters.allLines) }));
+    await user.click(await screen.findByRole('radio', { name: /사출 7호기/ }));
+    expect(
+      await screen.findByRole('button', { name: t.view(ISSUE_NO, 'ABC-123') }),
+    ).toBeInTheDocument();
+  });
+
+  it('취소한 입고도 이력에 남고, 다시 취소할 수는 없다', async () => {
+    const user = userEvent.setup();
+    mount({ cancelled: true });
+    await openDetail(user);
+
+    expect(screen.getByText(t.locked)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.more })).toBeNull();
+  });
+});
+
+describe('입고 취소', () => {
   it('창고가 지정되지 않은 기기는 목록을 묻지 않는다', async () => {
     const user = userEvent.setup();
     const { listQueries } = mount({ warehouseId: null });
@@ -397,7 +462,7 @@ describe('수령 취소', () => {
     expect(keys[0]).toBe(keys[1]);
   });
 
-  it('답을 못 받았어도 목록에서 사라졌으면 취소된 것으로 알린다', async () => {
+  it('답을 못 받았어도 이력에 취소로 남았으면 취소된 것으로 알린다', async () => {
     const user = userEvent.setup();
     const { cancels } = mount({ answers: ['lostAfterSaving'] });
     await openReceipt(user);
@@ -497,33 +562,32 @@ describe('수령 취소', () => {
   it.each([
     ['PRODUCTION', true],
     ['MATERIAL', false],
-  ])(
-    '재고 이동을 함께 받는 창고에만 이동분은 취소할 수 없다고 알린다 (%s)',
-    async (type, shown) => {
-      const user = userEvent.setup();
-      mount({ warehouseTypeCode: type });
-      await screen.findByRole('button', { name: t.open });
-      await openList(user);
+  ])('재고 이동을 함께 받는 창고에만 이동분을 볼 곳을 알린다 (%s)', async (type, shown) => {
+    const user = userEvent.setup();
+    mount({ warehouseTypeCode: type });
+    await screen.findByRole('button', { name: t.open });
+    await openList(user);
 
-      expect(await screen.findByText(t.elsewhere)).toBeInTheDocument();
-      if (shown) expect(await screen.findByText(t.transfers)).toBeInTheDocument();
-      else expect(screen.queryByText(t.transfers)).toBeNull();
-    },
-  );
+    expect(await screen.findByText(t.dayCount(1))).toBeInTheDocument();
+    if (shown) expect(await screen.findByText(t.transfers)).toBeInTheDocument();
+    else expect(screen.queryByText(t.transfers)).toBeNull();
+  });
 
-  it('뒤로 가면 상세, 목록, 받을 자재 순서로 돌아온다', async () => {
+  it('뒤로 가면 취소, 상세, 이력, 받을 자재 순서로 돌아온다', async () => {
     const user = userEvent.setup();
     mount();
     await openReceipt(user);
+    const back = () => {
+      act(() => {
+        runBackStep();
+      });
+    };
 
-    act(() => {
-      runBackStep();
-    });
-    expect(await screen.findByRole('heading', { name: new RegExp(t.legend) })).toBeInTheDocument();
-
-    act(() => {
-      runBackStep();
-    });
+    back();
+    expect(await screen.findByRole('heading', { name: t.detail })).toBeInTheDocument();
+    back();
+    expect(await screen.findByRole('heading', { name: t.dayCount(1) })).toBeInTheDocument();
+    back();
     expect(await screen.findByText(r.waiting.title)).toBeInTheDocument();
   });
 });

@@ -107,7 +107,11 @@ export interface LineFilter {
 
 const NO_LINE_KEY = 'none';
 
-const lineFiltersOf = (issue: GoodsIssue): LineFilter[] => {
+export type LinkedIssue = Pick<GoodsIssue, 'demandWorkOrders' | 'statusCode'>;
+
+const lineFiltersOf = (issue: LinkedIssue | undefined): LineFilter[] => {
+  if (issue === undefined) return [];
+
   const lines = demandLines(issue.demandWorkOrders);
 
   // 취소한 출고는 서버가 생산라인 연결을 지워 미지정과 구분되지 않는다
@@ -121,13 +125,17 @@ const lineFiltersOf = (issue: GoodsIssue): LineFilter[] => {
   }));
 };
 
-export const rowsOfLine = (rows: readonly IssuedItemRow[], lineKey: string): IssuedItemRow[] =>
-  rows.filter(({ issue }) => lineFiltersOf(issue).some(({ key }) => key === lineKey));
+export const rowsOfLine = <Row extends { issue: LinkedIssue | undefined }>(
+  rows: readonly Row[],
+  lineKey: string,
+): Row[] => rows.filter(({ issue }) => lineFiltersOf(issue).some(({ key }) => key === lineKey));
+
+export type LineChoice = LineFilter & { count: number };
 
 export const lineChoicesOf = (
-  rows: readonly IssuedItemRow[],
-): (LineFilter & { count: number })[] => {
-  const choices = new Map<string, LineFilter & { count: number }>();
+  rows: readonly { issue: LinkedIssue | undefined }[],
+): LineChoice[] => {
+  const choices = new Map<string, LineChoice>();
 
   for (const { issue } of rows) {
     for (const line of lineFiltersOf(issue)) {
@@ -140,6 +148,12 @@ export const lineChoicesOf = (
       Number(a.key === NO_LINE_KEY) - Number(b.key === NO_LINE_KEY) ||
       a.name.localeCompare(b.name, undefined, { numeric: true }),
   );
+};
+
+export const workOrderNosOf = (issue: GoodsIssue): string[] => {
+  const demanded = (issue.demandWorkOrders ?? []).map((each) => each.workOrderNo);
+
+  return demanded.length > 0 || issue.workOrderNo === null ? demanded : [issue.workOrderNo];
 };
 
 export const cartOfIssue = (
