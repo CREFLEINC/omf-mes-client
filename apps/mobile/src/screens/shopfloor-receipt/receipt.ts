@@ -66,6 +66,27 @@ export const receivableLinesOf = (lines: readonly GoodsIssueLine[]): GoodsIssueL
 export const isPartlyReceived = (lines: readonly GoodsIssueLine[]): boolean =>
   lines.some((line) => (line.receivedQty ?? 0) > 0);
 
+const receivedBeforeOf = (line: GoodsIssueLine): number => line.receivedQty ?? 0;
+
+const isSettled = (line: GoodsIssueLine): boolean =>
+  receivedBeforeOf(line) > 0 && remainingOf(line) === 0;
+
+const countedLinesOf = (lines: readonly GoodsIssueLine[]): GoodsIssueLine[] =>
+  lines.filter((line) => receivedBeforeOf(line) > 0 || remainingOf(line) > 0);
+
+export interface LotTally {
+  done: number;
+  total: number;
+}
+
+export const lotTallyOf = (lines: readonly GoodsIssueLine[]): LotTally => ({
+  done: lines.filter(isSettled).length,
+  total: countedLinesOf(lines).length,
+});
+
+export const isSplittable = (issue: Pick<GoodsIssue, 'inTransit'>): boolean =>
+  issue.inTransit === true;
+
 export const toDraftLines = (lines: readonly GoodsIssueLine[]): DraftLine[] =>
   receivableLinesOf(lines).map((line) => ({
     goodsIssueLineId: line.goodsIssueLineId,
@@ -143,20 +164,38 @@ export interface ReceiptGroup {
   itemId: number;
   uomId: number;
   lines: DraftLine[];
+  lotIds: Set<number>;
+  receivedBefore: number;
+  tally: LotTally;
 }
 
-export const receiptGroupsOf = (lines: readonly DraftLine[]): ReceiptGroup[] => {
+export const receiptGroupsOf = (
+  lines: readonly DraftLine[],
+  issueLines: readonly GoodsIssueLine[],
+): ReceiptGroup[] => {
   const groups = new Map<string, ReceiptGroup>();
 
-  for (const line of lines) {
+  for (const line of countedLinesOf(issueLines)) {
     const key = `${String(line.itemId)}:${String(line.uomId)}`;
-    const group = groups.get(key);
+    const group = groups.get(key) ?? {
+      key,
+      itemId: line.itemId,
+      uomId: line.uomId,
+      lines: [],
+      lotIds: new Set<number>(),
+      receivedBefore: 0,
+      tally: { done: 0, total: 0 },
+    };
 
-    if (group === undefined) {
-      groups.set(key, { key, itemId: line.itemId, uomId: line.uomId, lines: [line] });
-    } else {
-      group.lines.push(line);
-    }
+    group.lotIds.add(line.lotId);
+    group.receivedBefore += receivedBeforeOf(line);
+    group.tally.total += 1;
+    if (isSettled(line)) group.tally.done += 1;
+    groups.set(key, group);
+  }
+
+  for (const line of lines) {
+    groups.get(`${String(line.itemId)}:${String(line.uomId)}`)?.lines.push(line);
   }
 
   return [...groups.values()];
@@ -166,7 +205,7 @@ export const groupUnitOf = (
   group: ReceiptGroup,
   packages: ReadonlyMap<number, PackageUnit>,
 ): PackageUnit | null => {
-  const [first, ...rest] = group.lines.map((line) => packages.get(line.lotId) ?? null);
+  const [first, ...rest] = [...group.lotIds].map((lotId) => packages.get(lotId) ?? null);
 
   return first !== undefined &&
     first !== null &&
@@ -176,6 +215,8 @@ export const groupUnitOf = (
     ? first
     : null;
 };
+
+export const settlesLot = (line: DraftLine): boolean => receivedOf(line) >= line.issuedQty;
 
 export const receivesNothing = (lines: readonly DraftLine[]): boolean =>
   lines.length > 0 && lines.every((line) => !isBlank(line) && receivedOf(line) === 0);

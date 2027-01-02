@@ -51,6 +51,7 @@ export const BatchDialog = ({
           <tbody>
             {receipts.map((receipt) => {
               const [lead] = receipt.lines;
+              const settled = receipt.target.settledLots ?? 0;
               const others = new Set(receipt.lines.map((line) => line.itemId)).size - 1;
 
               return (
@@ -60,7 +61,7 @@ export const BatchDialog = ({
                     <b>{lead === undefined ? '' : items.get(lead.itemId)?.itemCode}</b>
                     {others > 0 ? ` ${messages.shopfloorReceipt.waiting.moreItems(others)}` : null}
                   </td>
-                  <td>{`${String(receipt.lines.length)}/${String(receipt.target.lineCount)}`}</td>
+                  <td>{`${String(settled + receipt.lines.length)}/${String(settled + receipt.target.lineCount)}`}</td>
                 </tr>
               );
             })}

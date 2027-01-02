@@ -63,7 +63,7 @@ export const shopfloorReceipt = {
     noLine: '생산라인 미지정',
     moreLines: (count: number) => `외 ${String(count)}`,
     requestedOn: (date: string) => `요청 ${date}`,
-    partial: '수령 부족',
+    partial: '일부 입고',
     transferFrom: (code: string) => `${code} 재고 이동`.trim(),
   },
   elsewhere: {
@@ -97,7 +97,6 @@ export const shopfloorReceipt = {
     legend: '수령 자재 확인',
     progress: (done: number, total: number) => `품목 ${String(done)}/${String(total)}`,
     title: '출고 품목',
-    titleRemaining: '미수령 품목',
     columns: { item: '품목', received: '수령 수량', check: '확인' },
     done: '확인 완료',
     pending: '확인 전',
@@ -108,6 +107,8 @@ export const shopfloorReceipt = {
     setAside: (from: string, done: number, total: number) =>
       `${from}의 LOT ${String(done)}/${String(total)}개를 저장했습니다`,
     undo: (lotNo: string) => `${lotNo} 확인 취소`,
+    takenElsewhere: (count: number) => `다른 PDA가 먼저 받은 LOT ${String(count)}개를 뺐습니다`,
+    alreadyReceived: '이미 입고한 LOT입니다',
     short: (qty: string) => `${qty} 부족합니다`,
     again: (itemCode: string) => `${itemCode} 이미 확인했습니다`,
   },
@@ -157,6 +158,18 @@ export const shopfloorReceipt = {
       '실물이 출고 수량보다 많으면 출고 전표를 먼저 정정해 주세요. 관리웹 물류 전표 조회·취소에서 전표 취소를 요청하거나, 초과분은 추가 출고 요청으로 새로 발행해 주세요.',
   },
   submit: '입고 확정',
+  split: {
+    submit: (count: number) => `LOT ${String(count)}개만 입고 확정`,
+    title: (count: number) => `LOT ${String(count)}개만 입고합니다`,
+    columns: { item: '품목', now: '이번 입고', total: '누적 LOT' },
+    unchecked: (lots: string, more: number) =>
+      more === 0 ? `확인하지 않은 LOT: ${lots}` : `확인하지 않은 LOT: ${lots} 외 ${String(more)}개`,
+    note: '남은 LOT은 받을 자재 목록에 남습니다. 도착하면 이어서 받을 수 있습니다.',
+    back: '돌아가기',
+    proceed: (count: number) => `LOT ${String(count)}개 입고`,
+    left: (done: number, total: number) =>
+      `누적 LOT ${String(done)}/${String(total)}개, 나머지는 목록에 있습니다`,
+  },
   batch: {
     submit: (count: number) => `확인한 출고 ${String(count)}건 입고 확정`,
     title: (count: number) => `출고 ${String(count)}건을 입고 확정할까요?`,

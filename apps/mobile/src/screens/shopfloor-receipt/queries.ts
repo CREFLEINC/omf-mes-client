@@ -260,6 +260,12 @@ const openIssue = async (
   };
 };
 
+export const useReadIssueLines = () => {
+  const { client } = useApiClient();
+
+  return (goodsIssueId: number): Promise<GoodsIssueLine[]> => linesOf(client, goodsIssueId);
+};
+
 export const scannedIssueKey = ['shopfloor-receipt-issue'] as const;
 
 const scannedIssueQuery = (client: Client, code: string | null, chosenIssueId: number | null) =>
@@ -292,7 +298,7 @@ export const useFindScannedIssue = () => {
 };
 
 export const WAITING_SIZE = 200;
-const REMAINING_REFRESH_MS = 60_000;
+const LINES_REFRESH_MS = 60_000;
 
 type WaitingState = 'awaitingShopfloorReceiptOnly' | 'partiallyReceivedOnly';
 type WaitingIssueQuery = NonNullable<
@@ -327,22 +333,20 @@ export const waitingIssueKeys = {
   list: (scope: number | 'plant') => ['shopfloor-receipt-waiting', scope] as const,
   itemIds: (scope: number | 'plant', goodsIssueIds: readonly number[]) =>
     ['shopfloor-receipt-waiting', scope, 'item-ids', ...goodsIssueIds] as const,
-  remaining: (goodsIssueId: number) =>
-    ['shopfloor-receipt-waiting', 'remaining', goodsIssueId] as const,
+  lines: (goodsIssueId: number) => ['shopfloor-receipt-waiting', 'lines', goodsIssueId] as const,
 };
 
-export const useRemainingLines = (
+export const useIssueLines = (
   goodsIssueIds: readonly number[],
 ): ReadonlyMap<number, GoodsIssueLine[]> => {
   const { client } = useApiClient();
 
   return useQueries({
     queries: goodsIssueIds.map((goodsIssueId) => ({
-      queryKey: waitingIssueKeys.remaining(goodsIssueId),
+      queryKey: waitingIssueKeys.lines(goodsIssueId),
       staleTime: 0,
-      refetchInterval: REMAINING_REFRESH_MS,
-      queryFn: async ({ signal }: { signal: AbortSignal }) =>
-        receivableLinesOf(await linesOf(client, goodsIssueId, signal)),
+      refetchInterval: LINES_REFRESH_MS,
+      queryFn: ({ signal }: { signal: AbortSignal }) => linesOf(client, goodsIssueId, signal),
     })),
     combine: (results) =>
       new Map(

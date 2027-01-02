@@ -13,10 +13,10 @@ import { useItemLabels } from '../../patterns/masters';
 import { plantClock, plantMonthDay } from '../../patterns/plant-time';
 import { rowNumberStyle } from '../../patterns/row-number';
 import type { UnfinishedTransfer, useUnfinishedTransfers } from '../stock-transfer/queries';
-import { useRemainingLines, useWaitingIssues, useWaitingItemIds } from './queries';
+import { useIssueLines, useWaitingIssues, useWaitingItemIds } from './queries';
 import type { ReceiptFailure } from './batch';
 import { LineName } from './line-name';
-import { lineNamesOf, type DemandLine } from './receipt';
+import { lineNamesOf, lotTallyOf, type DemandLine, type GoodsIssueLine } from './receipt';
 import {
   groupWaitingBySource,
   waitingEntriesOf,
@@ -54,7 +54,7 @@ export const WaitingIssueList = ({
 }: {
   warehouseId: number | 'plant';
   isQueued: (goodsIssueId: number) => boolean;
-  confirmedOf: (goodsIssueId: number) => number;
+  confirmedOf: (goodsIssueId: number, lines: readonly GoodsIssueLine[] | undefined) => number;
   failures: readonly ReceiptFailure[];
   arrivals: Pick<
     ReturnType<typeof useUnfinishedTransfers>,
@@ -79,7 +79,7 @@ export const WaitingIssueList = ({
     waiting.data?.partialIds ?? new Set(),
     waiting.isPending ? [] : transfers,
   );
-  const remaining = useRemainingLines([...(waiting.data?.partialIds ?? [])]);
+  const partialLines = useIssueLines([...(waiting.data?.partialIds ?? [])]);
   const itemIds = useWaitingItemIds(
     warehouseId,
     all.flatMap((entry) =>
@@ -92,14 +92,12 @@ export const WaitingIssueList = ({
   const itemIdsOf = (entry: WaitingEntry): number[] =>
     entry.kind === 'transfer'
       ? entry.found.lines.map((line) => line.itemId)
-      : (remaining.get(entry.issue.goodsIssueId)?.map((line) => line.itemId) ??
+      : (partialLines.get(entry.issue.goodsIssueId)?.map((line) => line.itemId) ??
         itemIds.data?.get(entry.issue.goodsIssueId) ??
         []);
   const items = useItemLabels(
     needle === ''
-      ? [...transfers.map((each) => each.lines), ...remaining.values()].flatMap((lines) =>
-          lines.slice(0, 1).map((line) => line.itemId),
-        )
+      ? transfers.flatMap((each) => each.lines.slice(0, 1).map((line) => line.itemId))
       : all.flatMap(itemIdsOf),
   );
   const matches = (entry: WaitingEntry): boolean =>
@@ -111,9 +109,8 @@ export const WaitingIssueList = ({
       ...(entry.kind === 'transfer'
         ? [t.transferFrom(warehouseCodeOf(entry.found.transfer.fromWarehouseId) ?? '')]
         : [
-            ...(entry.partial
-              ? []
-              : [entry.issue.leadItem?.itemCode, entry.issue.leadItem?.itemName]),
+            entry.issue.leadItem?.itemCode,
+            entry.issue.leadItem?.itemName,
             ...lineNamesOf(entry.issue),
           ]),
     ].some((text) => (text ?? '').toLowerCase().includes(needle));
@@ -136,22 +133,18 @@ export const WaitingIssueList = ({
 
   const factsOf = (
     entry: WaitingEntry,
-  ): { no: string; code: string; more: number; lots: number | undefined } => {
+  ): { no: string; code: string; more: number; done: number; lots: number | undefined } => {
     if (entry.kind === 'issue') {
       const { goodsIssueId, goodsIssueNo, leadItem, itemCount, lotCount } = entry.issue;
-      const left = remaining.get(goodsIssueId);
-
-      if (left !== undefined && left.length > 0) {
-        const lead = leadOf(left);
-
-        return { ...lead, no: goodsIssueNo, code: lead.code ?? goodsIssueNo };
-      }
+      const lines = partialLines.get(goodsIssueId);
+      const tally = lines === undefined ? null : lotTallyOf(lines);
 
       return {
         no: goodsIssueNo,
         code: leadItem?.itemCode ?? goodsIssueNo,
         more: leadItem ? Math.max(0, (itemCount ?? 0) - 1) : 0,
-        lots: lotCount,
+        done: (tally?.done ?? 0) + confirmedOf(goodsIssueId, lines),
+        lots: tally?.total ?? lotCount,
       };
     }
 
@@ -162,6 +155,7 @@ export const WaitingIssueList = ({
       ...lead,
       no: transfer.stockTransferNo,
       code: lead.code ?? transfer.stockTransferNo,
+      done: 0,
     };
   };
   const lineOf = (source: WaitingSource): DemandLine =>
@@ -254,14 +248,12 @@ export const WaitingIssueList = ({
                       </th>
                     </tr>
                     {group.entries.map((entry, index) => {
-                      const { no, code, more, lots } = factsOf(entry);
+                      const { no, code, more, done, lots } = factsOf(entry);
                       const partial = entry.kind === 'issue' && entry.partial;
                       const failure =
                         entry.kind === 'issue'
                           ? failures.find((each) => each.goodsIssueId === entry.issue.goodsIssueId)
                           : undefined;
-                      const confirmed =
-                        entry.kind === 'issue' ? confirmedOf(entry.issue.goodsIssueId) : 0;
 
                       return (
                         <tr
@@ -297,10 +289,10 @@ export const WaitingIssueList = ({
                           <td className="shopfloor-receipt__num">
                             {lots === undefined ? (
                               '—'
-                            ) : confirmed === 0 ? (
-                              t.lotCount(lots)
+                            ) : done === 0 ? (
+                              `0/${String(lots)}`
                             ) : (
-                              <LotProgress done={Math.min(confirmed, lots)} total={lots} />
+                              <LotProgress done={Math.min(done, lots)} total={lots} />
                             )}
                           </td>
                           <td className="shopfloor-receipt__at">

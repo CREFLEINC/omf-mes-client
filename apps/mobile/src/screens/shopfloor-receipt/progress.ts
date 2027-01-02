@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { readLocal, removeLocal, writeLocal } from '../../patterns/local-store';
 import { NO_PLACES, type LinePlace, type LinePlaces } from './placing';
-import { isBlank, type DraftLine } from './receipt';
+import { isBlank, remainingOf, type DraftLine, type GoodsIssueLine } from './receipt';
 
 export const PROGRESS_KEY = 'shopfloor-receipt-progress';
 
@@ -12,6 +12,7 @@ export interface ReceiptTarget {
   workOrderId: number | null;
   destinationLocationId: number | null;
   lineCount: number;
+  settledLots?: number;
   placeable: boolean;
 }
 
@@ -23,6 +24,7 @@ export interface ReceiptProgress {
   editedIds: number[];
   places: [number, LinePlace][];
   target?: ReceiptTarget;
+  queuedKey?: string;
 }
 
 const isProgress = (value: unknown): value is ReceiptProgress => {
@@ -55,8 +57,19 @@ const readProgress = async (): Promise<ReceiptProgress[]> => {
 const isSameWork = (a: ReceiptProgress, b: ReceiptProgress): boolean =>
   a.goodsIssueId === b.goodsIssueId && a.workerNo === b.workerNo;
 
-export const confirmedCountOf = (progress: ReceiptProgress): number =>
-  progress.lines.filter((line) => !isBlank(line)).length;
+export const confirmedCountOf = (
+  progress: ReceiptProgress,
+  issueLines?: readonly GoodsIssueLine[],
+): number =>
+  progress.lines.filter(
+    (line) =>
+      !isBlank(line) &&
+      (issueLines === undefined ||
+        issueLines.some(
+          (each) =>
+            each.goodsIssueLineId === line.goodsIssueLineId && remainingOf(each) === line.issuedQty,
+        )),
+  ).length;
 
 export const useSavedProgress = () => {
   const [saved, setSaved] = useState<readonly ReceiptProgress[]>([]);
@@ -107,10 +120,26 @@ export const useSavedProgress = () => {
   const keep = useCallback(
     (progress: ReceiptProgress) => {
       forgotten.current.delete(progress.goodsIssueId);
+      const queuedKey = latest.current.find((each) => isSameWork(each, progress))?.queuedKey;
       store(
-        [...latest.current.filter((each) => !isSameWork(each, progress)), progress].slice(
-          -MAX_SAVED,
-        ),
+        [
+          ...latest.current.filter((each) => !isSameWork(each, progress)),
+          queuedKey === undefined ? progress : { ...progress, queuedKey },
+        ].slice(-MAX_SAVED),
+      );
+    },
+    [store],
+  );
+
+  const markQueued = useCallback(
+    (goodsIssueId: number, workerNo: string, queuedKey: string | null) => {
+      store(
+        latest.current.map(({ queuedKey: before, ...each }) => {
+          const key =
+            each.goodsIssueId === goodsIssueId && each.workerNo === workerNo ? queuedKey : before;
+
+          return key === null || key === undefined ? each : { ...each, queuedKey: key };
+        }),
       );
     },
     [store],
@@ -124,15 +153,21 @@ export const useSavedProgress = () => {
     [store],
   );
 
-  return { saved, find, keep, forget };
+  return { saved, find, keep, markQueued, forget };
 };
 
 export const resumeLines = (
   progress: ReceiptProgress | null,
   lines: DraftLine[],
-): { lines: DraftLine[]; confirmedIds: number[]; editedIds: number[]; places: LinePlaces } => {
+): {
+  lines: DraftLine[];
+  confirmedIds: number[];
+  editedIds: number[];
+  places: LinePlaces;
+  dropped: number;
+} => {
   if (progress === null) {
-    return { lines, confirmedIds: [], editedIds: [], places: NO_PLACES };
+    return { lines, confirmedIds: [], editedIds: [], places: NO_PLACES, dropped: 0 };
   }
 
   const resumed = new Map<number, DraftLine>();
@@ -151,5 +186,6 @@ export const resumeLines = (
     confirmedIds: progress.confirmedIds.filter((id) => resumed.has(id)),
     editedIds: progress.editedIds.filter((id) => resumed.has(id)),
     places: new Map(progress.places.filter(([id]) => resumed.has(id))),
+    dropped: progress.queuedKey === undefined ? progress.lines.length - resumed.size : 0,
   };
 };
