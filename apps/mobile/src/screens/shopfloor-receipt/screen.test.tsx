@@ -430,28 +430,58 @@ const scan = (code: string) => {
   field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
 };
 
+const closeLots = () => {
+  screen.queryByRole('button', { name: 'LOT 팝업 닫기' })?.click();
+};
+
 const openItem = async (item = /RM-1001/) => {
   const rows = await screen.findAllByRole('button', { name: /수령 수량 보기$/ });
   const row = rows.find((each) => item.test(each.getAttribute('aria-label') ?? '')) ?? rows[0];
-  if (row?.getAttribute('aria-expanded') === 'false') row.click();
+  row?.click();
+  await screen.findByRole('dialog');
 };
 
 const showLot = async (lotNo: string, item?: RegExp) => {
+  const label = new RegExp(`${lotNo} 수령 수량`);
+  const shown = screen.queryByLabelText(label);
+  if (shown !== null) return shown;
+
+  closeLots();
   await openItem(item);
-  return screen.findByLabelText(new RegExp(`${lotNo} 수령 수량`));
+  const inPopup = () => document.querySelector(`.lot-popup [data-full-lot$="${lotNo}"]`);
+  if (inPopup() === null) {
+    const other = screen
+      .getAllByRole('button', { name: /^(스캔|남음) \d+$/ })
+      .find((each) => each.getAttribute('aria-pressed') === 'false');
+    act(() => {
+      other?.click();
+    });
+  }
+  await waitFor(() => {
+    expect(inPopup()).not.toBeNull();
+  });
+  return screen.queryByLabelText(label);
 };
 
-const receivedField = async (): Promise<HTMLElement> => {
-  const open = screen.queryByLabelText(/RM-1001 · FLOT-2026-01000 수령 수량/);
-  if (open !== null) return open;
+const receivedField = async (lotNo = 'FLOT-2026-01000'): Promise<HTMLElement> => {
+  const shown = await showLot(lotNo);
+  if (shown !== null) return shown;
 
-  await openItem();
-
-  return screen.findByLabelText(/RM-1001 · FLOT-2026-01000 수령 수량/);
+  scan(lotNo);
+  await waitFor(() => {
+    expect(
+      screen.queryByRole('dialog') === null ||
+        screen.queryByLabelText(new RegExp(`${lotNo} 수령 수량`)) !== null,
+    ).toBe(true);
+  });
+  const field = await showLot(lotNo);
+  if (field === null) throw new Error(`${lotNo} 수령 수량 칸이 없습니다`);
+  return field;
 };
 
 const confirmByLabel = async (lotNo = 'FLOT-2026-01000') => {
   await showLot(lotNo);
+  closeLots();
   scan(lotNo);
   await screen.findByText(/확인했습니다$/);
 };
@@ -460,6 +490,7 @@ const typeReceived = async (user: ReturnType<typeof userEvent.setup>, value: str
   const field = await receivedField();
   await user.clear(field);
   await user.type(field, value);
+  closeLots();
 };
 
 beforeEach(() => {
@@ -1135,7 +1166,7 @@ describe('자재 입고 화면', () => {
         await scanIn(500, 'BOX-1000', 'BOX-1001');
         await scanIn(501, 'BOX-2000');
         await screen.findByRole('button', { name: '일괄 입고 스캔 완료 2건' });
-        const field = await showLot('BOX-2000');
+        const field = await receivedField('BOX-2000');
         await user.clear(field);
         await user.type(field, '4');
 
@@ -2229,8 +2260,9 @@ describe('자재 입고 화면', () => {
       scan('FLOT-2026-01001');
       expect(await screen.findByText('품목 1/1')).toBeTruthy();
 
-      const field = await showLot('FLOT-2026-01001');
+      const field = await receivedField('FLOT-2026-01001');
       await user.clear(field);
+      closeLots();
       return field;
     };
 
@@ -2264,9 +2296,9 @@ describe('자재 입고 화면', () => {
     it('0 과 차이 사유를 넣으면 두 줄을 모두 보낸다', async () => {
       const user = userEvent.setup();
       const seen: Request[] = [];
-      const field = await openWithSecondCleared(user, { seen });
+      await openWithSecondCleared(user, { seen });
 
-      await user.type(field, '0');
+      await user.type(await receivedField('FLOT-2026-01001'), '0');
       expect(screen.queryByText(/RM-1001 수령 수량을 입력해 주세요/)).toBeNull();
       await user.click(screen.getByRole('combobox', { name: /차이 사유/ }));
       await user.click(screen.getByRole('option', { name: '운반 중 파손' }));
@@ -2894,16 +2926,64 @@ describe('자재 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('품목을 펼치면 아직 찍지 않은 LOT을 먼저 보인다', async () => {
+  const shownLots = () =>
+    within(screen.getByRole('dialog', { name: 'RM-1001' }))
+      .getAllByRole('row')
+      .flatMap((row) => row.querySelector('[data-full-lot]')?.getAttribute('data-full-lot') ?? []);
+
+  it('품목을 누르면 LOT 팝업이 열리고, 스캔한 LOT과 남은 LOT을 나눠 보인다', async () => {
+    const user = userEvent.setup();
     mount(threeLots);
     await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan('BOX-1000');
     await screen.findByText(/확인했습니다$/);
-    await showLot('BOX-1000');
+    await openItem();
 
+    expect(screen.getByRole('button', { name: '스캔 1' })).toHaveAttribute('aria-pressed', 'true');
+    expect(shownLots()).toEqual(['BOX-1000']);
+
+    await user.click(screen.getByRole('button', { name: '남음 2' }));
+    expect(shownLots()).toEqual(['BOX-1001', 'BOX-1002']);
+
+    act(() => {
+      runBackStep();
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('region', { name: ISSUE_NO })).toBeTruthy();
+  });
+
+  it('LOT 팝업을 연 채 스캔하면 방금 스캔한 LOT이 맨 위에 보이고, 목록에 없는 라벨이면 팝업을 닫고 알린다', async () => {
+    mount(threeLots);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
+    scan('BOX-1000');
+    await screen.findByText(/확인했습니다$/);
+    await openItem();
+
+    scan('BOX-1002');
+    expect(await screen.findByRole('button', { name: '스캔 2' })).toBeTruthy();
+    expect(shownLots()).toEqual(['BOX-1002', 'BOX-1000']);
+
+    scan('BOX-1002');
     expect(
-      screen.getAllByLabelText(/BOX-\d+ 수령 수량$/).map((each) => each.getAttribute('aria-label')),
-    ).toEqual(['BOX-1001', 'BOX-1002', 'BOX-1000'].map((no) => `RM-1001 · ${no} 수령 수량`));
+      await within(screen.getByRole('dialog')).findByText('RM-1001 이미 확인했습니다'),
+    ).toBeTruthy();
+
+    scan('NO-SUCH-LABEL');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
+  it('스캔하지 않은 LOT은 수량만 보이고 고칠 수 없다', async () => {
+    mount(threeLots);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
+    scan('BOX-1000');
+    await screen.findByText(/확인했습니다$/);
+
+    expect(await showLot('BOX-1001')).toBeNull();
+    const popup = within(screen.getByRole('dialog', { name: 'RM-1001' }));
+    expect(popup.queryByRole('textbox')).toBeNull();
+    expect(popup.getAllByRole('cell', { name: '300 EA' })).toHaveLength(2);
   });
 
   it('앱이 꺼졌다 켜져도 같은 출고를 다시 열면 확인한 LOT과 고친 수량이 이어진다', async () => {
@@ -2911,9 +2991,10 @@ describe('자재 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () => {
     const first = mount(threeLots);
     await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan('BOX-1000');
-    const field = await showLot('BOX-1000');
+    const field = await receivedField('BOX-1000');
     await user.clear(field);
     await user.type(field, '200');
+    closeLots();
     first.unmount();
 
     mount(threeLots);
@@ -2922,7 +3003,9 @@ describe('자재 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () => {
     await screen.findByText(/확인했습니다$/);
 
     expect(await showLot('BOX-1000')).toHaveValue('200');
-    expect(doneRows()).toHaveLength(2);
+    await openItem();
+    expect(shownLots()).toEqual(['BOX-1001', 'BOX-1000']);
+    closeLots();
     scan('BOX-1002');
     expect(await screen.findByText('품목 1/1')).toBeTruthy();
     expect(screen.getByText('100 EA 부족합니다')).toBeTruthy();
@@ -2984,6 +3067,7 @@ describe('자재 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () => {
     scan('BOX-1000');
     await screen.findByText(/확인했습니다$/);
     await showLot('BOX-1001');
+    closeLots();
     scan('BOX-1001');
     await waitFor(() => {
       expect(within(screen.getByRole('table')).getByText('600/900')).toBeTruthy();
@@ -3075,7 +3159,7 @@ describe('자재 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () => {
     mount(threeLots);
     await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan('BOX-1000');
-    const field = await showLot('BOX-1000');
+    const field = await receivedField('BOX-1000');
     await user.clear(field);
     await user.type(field, '200');
     await waitFor(() => {
@@ -3085,7 +3169,8 @@ describe('자재 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () => {
     await user.click(screen.getByRole('button', { name: 'BOX-1000 확인 취소' }));
 
     expect(doneRows()).toHaveLength(0);
-    expect(await showLot('BOX-1000')).toHaveValue('300');
+    expect(await showLot('BOX-1000')).toBeNull();
+    expect(screen.getByRole('button', { name: '남음 3' })).toBeTruthy();
     await waitFor(() => {
       expect(store.has(PROGRESS_KEY)).toBe(false);
     });
@@ -3318,9 +3403,10 @@ describe('자재 입고 — 묶음 라벨', () => {
   it('작업자가 고친 수량은 묶음 라벨로 덮어쓰지 않는다', async () => {
     const user = userEvent.setup();
     await start(itemA, ISSUE_NO);
-    const field = await showLot('FLOT-2026-01002');
+    const field = await receivedField('FLOT-2026-01002');
     await user.clear(field);
     await user.type(field, '4');
+    closeLots();
 
     scan(LABEL_A);
 
@@ -3618,6 +3704,7 @@ describe('자재 입고 — 확인한 LOT만 먼저 입고', () => {
   };
   const confirmLot = async (no: number, tally: string) => {
     await showLot(lotNo(no));
+    closeLots();
     scan(lotNo(no));
     await screen.findAllByText(tally);
   };
@@ -3700,7 +3787,7 @@ describe('자재 입고 — 확인한 LOT만 먼저 입고', () => {
     const user = userEvent.setup();
     mount({ linesById: { 500: [lot(1), lot(2)] }, extra: [inTransitIssue] });
     await openIssue();
-    const field = await showLot(lotNo(1));
+    const field = await receivedField(lotNo(1));
     await user.clear(field);
     await user.type(field, '0');
     await user.click(screen.getByRole('combobox', { name: /차이 사유/ }));

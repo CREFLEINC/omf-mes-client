@@ -121,6 +121,7 @@ import { LineName } from './line-name';
 import { PlaceMark, placeStatusOf, UndesignatedDialog, UnplacedDialog } from './place-parts';
 import { placeRefusalOf, type LinePlace } from './placing';
 import { confirmedCountOf, resumeLines, useSavedProgress } from './progress';
+import { LotPopup, type LotTab } from './lot-popup';
 import { SplitDialog } from './split-dialog';
 import { usePlacing } from './use-placing';
 import { WaitingIssueList } from './waiting-list';
@@ -178,6 +179,11 @@ export const ShopfloorReceiptScreen = () => {
   const [currentId, setCurrentId] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [openedKey, setOpenedKey] = useState<string | null>(null);
+  const [lotTab, setLotTab] = useState<LotTab>('scanned');
+  const [recentIds, setRecentIds] = useState<readonly number[]>([]);
+  const markRecent = (lineIds: readonly number[]) => {
+    setRecentIds((current) => [...lineIds.filter((id) => !current.includes(id)), ...current]);
+  };
   const [notice, setNotice] = useState<
     { kind: 'ok' | 'again'; lineIds: number[] } | { kind: 'missed'; text: string } | null
   >(null);
@@ -416,7 +422,9 @@ export const ShopfloorReceiptScreen = () => {
     setConfirmedIds((current) => new Set([...current, ...lineIds]));
     setCurrentId(lineIds[0] ?? null);
     setSelectedId(null);
-    setOpenedKey(null);
+    markRecent(lineIds);
+    setLotTab('scanned');
+    if (placeable || !matched.some((line) => openedGroup?.lines.includes(line))) setOpenedKey(null);
     setKeypadFor(null);
     setSetAside(null);
     setNotice({ kind: again ? 'again' : 'ok', lineIds });
@@ -428,6 +436,8 @@ export const ShopfloorReceiptScreen = () => {
   const [lookingUp, setLookingUp] = useState(false);
   const findScanned = useFindScannedIssue();
   const miss = (text: string) => {
+    setOpenedKey(null);
+    setKeypadFor(null);
     setNotice({ kind: 'missed', text });
     signal('reject');
   };
@@ -737,6 +747,7 @@ export const ShopfloorReceiptScreen = () => {
     );
     setConfirmedIds((current) => new Set([...current].filter(isOther)));
     setEditedIds((current) => new Set([...current].filter(isOther)));
+    setRecentIds((current) => current.filter(isOther));
     placing.dropLots([goodsIssueLineId]);
     setNotice(null);
     setSetAside(null);
@@ -753,6 +764,7 @@ export const ShopfloorReceiptScreen = () => {
       ),
     );
     setEditedIds((current) => new Set([...current, goodsIssueLineId]));
+    markRecent([goodsIssueLineId]);
   };
 
   const itemCodeOf = (line: DraftLine): string => referenceLabel(itemCode(line.itemId));
@@ -1134,12 +1146,13 @@ export const ShopfloorReceiptScreen = () => {
           all.findIndex((each) => each?.location.locationId === place?.location.locationId) ===
           index,
       );
-  const isOpened = (group: ReceiptGroup): boolean =>
-    group.key === openedKey ||
-    group.lines.some(
-      (line) => isBlank(line) || qtyProblemOf(line) !== null || (touched(line) && isShort(line)),
-    ) ||
-    (placeable && placesOf(group).length > 1);
+  const openedGroup = groups.find((group) => group.key === openedKey);
+  const needsAttention = (line: DraftLine): boolean =>
+    isBlank(line) || qtyProblemOf(line) !== null || (touched(line) && isShort(line));
+  const attentionLinesOf = (group: ReceiptGroup): DraftLine[] =>
+    group === openedGroup
+      ? []
+      : group.lines.filter((line) => needsAttention(line) || line.goodsIssueLineId === keypadFor);
   const cardStatus = (group: ReceiptGroup): WorkStatus => {
     const prompt = placeable ? t.place.prompt : t.issue.scanPlaceholder;
     if (saveFailed)
@@ -1194,10 +1207,17 @@ export const ShopfloorReceiptScreen = () => {
     setKeypadFor(null);
     setBatch(checkedReceipts);
   };
-  const unscannedFirst = (group: ReceiptGroup): DraftLine[] => [
-    ...group.lines.filter((line) => !confirmedIds.has(line.goodsIssueLineId)),
-    ...group.lines.filter((line) => confirmedIds.has(line.goodsIssueLineId)),
-  ];
+  const popupRowsOf = (group: ReceiptGroup): DraftLine[] => {
+    if (lotTab === 'waiting') {
+      return group.lines.filter((line) => !touched(line));
+    }
+    const rankOf = new Map(
+      [...new Set([...recentIds, ...[...confirmedIds].reverse()])].map((id, at) => [id, at]),
+    );
+    const rank = (line: DraftLine) => rankOf.get(line.goodsIssueLineId) ?? rankOf.size;
+
+    return group.lines.filter(touched).sort((a, b) => rank(a) - rank(b));
+  };
   const checking = issue !== null && !closed && lines.length > 0;
   const showsList =
     (scanned === null || findingScan) &&
@@ -1207,16 +1227,17 @@ export const ShopfloorReceiptScreen = () => {
   const editLine = (goodsIssueLineId: number) => {
     setSelectedId(goodsIssueLineId);
     setKeypadFor(goodsIssueLineId);
+    if (openedGroup !== undefined) setNotice(null);
   };
   const openGroup = (group: ReceiptGroup) => {
-    const [only, ...others] = group.lines;
     setNotice(null);
     setOpenedKey(group.key);
-    if (only !== undefined && others.length === 0) {
-      editLine(only.goodsIssueLineId);
-      return;
-    }
-    setSelectedId(only?.goodsIssueLineId ?? null);
+    setLotTab(group.lines.some(touched) ? 'scanned' : 'waiting');
+    setSelectedId(group.lines[0]?.goodsIssueLineId ?? null);
+    setKeypadFor(null);
+  };
+  const closeGroup = () => {
+    setOpenedKey(null);
     setKeypadFor(null);
   };
   const hasOpenLines = issue !== null && !closed && receivableLinesOf(issue.lines).length > 0;
@@ -1252,7 +1273,7 @@ export const ShopfloorReceiptScreen = () => {
       <Fragment key={line.goodsIssueLineId}>
         <tr
           className="shopfloor-receipt__lot-row"
-          data-selected={line.goodsIssueLineId === selectedId}
+          data-selected={line.goodsIssueLineId === keypadFor}
           data-done={done}
           data-short={short}
         >
@@ -1271,28 +1292,34 @@ export const ShopfloorReceiptScreen = () => {
             )}
           </td>
           <td className="shopfloor-receipt__received">
-            <label className="pda-table__field">
-              <input
-                id={receivedFieldId(line.goodsIssueLineId)}
-                aria-label={t.lines.receivedLabel(nameOf(line))}
-                aria-invalid={problem === null ? undefined : true}
-                inputMode="none"
-                autoComplete="off"
-                value={line.receivedQty}
-                onChange={(event) => {
-                  setReceived(line.goodsIssueLineId, event.target.value);
-                }}
-                onFocus={() => {
-                  editLine(line.goodsIssueLineId);
-                }}
-                onClick={() => {
-                  editLine(line.goodsIssueLineId);
-                }}
-              />
-              <small>
-                /{formatPackQty(line.issuedQty)} {uomOf(line.uomId)}
-              </small>
-            </label>
+            {touched(line) ? (
+              <label className="pda-table__field">
+                <input
+                  id={receivedFieldId(line.goodsIssueLineId)}
+                  aria-label={t.lines.receivedLabel(nameOf(line))}
+                  aria-invalid={problem === null ? undefined : true}
+                  inputMode="none"
+                  autoComplete="off"
+                  value={line.receivedQty}
+                  onChange={(event) => {
+                    setReceived(line.goodsIssueLineId, event.target.value);
+                  }}
+                  onFocus={() => {
+                    editLine(line.goodsIssueLineId);
+                  }}
+                  onClick={() => {
+                    editLine(line.goodsIssueLineId);
+                  }}
+                />
+                <small>
+                  /{formatPackQty(line.issuedQty)} {uomOf(line.uomId)}
+                </small>
+              </label>
+            ) : (
+              <span className="shopfloor-receipt__issued-qty">
+                {formatPackQty(line.issuedQty)} <small>{uomOf(line.uomId)}</small>
+              </span>
+            )}
           </td>
           {placeable ? (
             <td className="shopfloor-receipt__mark">
@@ -1575,7 +1602,6 @@ export const ShopfloorReceiptScreen = () => {
                 <tbody>
                   {groups.map((group) => {
                     const done = group.lines.every(resolved);
-                    const opened = isOpened(group);
                     const places = placesOf(group);
 
                     return (
@@ -1594,13 +1620,10 @@ export const ShopfloorReceiptScreen = () => {
                               type="button"
                               className="shopfloor-receipt__open"
                               disabled={group.lines.length === 0}
-                              aria-expanded={opened}
+                              aria-haspopup="dialog"
                               aria-label={t.check.openItem(codeOf(group))}
                               onClick={() => {
-                                if (group.key === openedKey) {
-                                  setOpenedKey(null);
-                                  setKeypadFor(null);
-                                } else openGroup(group);
+                                openGroup(group);
                               }}
                             >
                               <span className="shopfloor-receipt__code">{codeOf(group)}</span>
@@ -1624,7 +1647,7 @@ export const ShopfloorReceiptScreen = () => {
                             </td>
                           ) : null}
                         </tr>
-                        {opened ? unscannedFirst(group).map(renderLotRows) : null}
+                        {attentionLinesOf(group).map(renderLotRows)}
                       </Fragment>
                     );
                   })}
@@ -1674,6 +1697,31 @@ export const ShopfloorReceiptScreen = () => {
         </>
       )}
 
+      {openedGroup === undefined ? null : (
+        <LotPopup
+          key={openedGroup.key}
+          title={codeOf(openedGroup)}
+          tab={lotTab}
+          counts={{
+            scanned: openedGroup.lines.filter(touched).length,
+            waiting: openedGroup.lines.filter((line) => !touched(line)).length,
+          }}
+          rows={popupRowsOf(openedGroup)}
+          warning={
+            notice?.kind === 'again' && !openedGroup.lines.some(isBlank)
+              ? t.check.again(codeOf(openedGroup))
+              : null
+          }
+          placeable={placeable}
+          renderRow={renderLotRows}
+          onTab={(next) => {
+            setLotTab(next);
+            setNotice(null);
+            setKeypadFor(null);
+          }}
+          onClose={closeGroup}
+        />
+      )}
       <UndesignatedDialog
         placing={placing}
         itemCodeOf={(itemId) => referenceLabel(itemCode(itemId))}

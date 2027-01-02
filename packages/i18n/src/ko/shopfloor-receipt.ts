@@ -161,6 +161,14 @@ export const shopfloorReceipt = {
       '실물이 출고 수량보다 많으면 출고 전표를 먼저 정정해 주세요. 관리웹 물류 전표 조회·취소에서 전표 취소를 요청하거나, 초과분은 추가 출고 요청으로 새로 발행해 주세요.',
   },
   submit: '입고 확정',
+  lotPopup: {
+    dismiss: 'LOT 팝업 닫기',
+    tabs: {
+      scanned: (count: number) => `스캔 ${String(count)}`,
+      waiting: (count: number) => `남음 ${String(count)}`,
+    },
+    empty: { scanned: '스캔한 LOT이 없습니다', waiting: '남은 LOT이 없습니다' },
+  },
   split: {
     lots: (count: number, total: number) => `LOT ${String(count)}/${String(total)}`,
     proceed: '입고 확정',
