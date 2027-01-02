@@ -852,6 +852,15 @@
   flex: 1 1 0;
 }
 
+.pick-table__title > .pick-table__fold {
+  width: auto;
+  font-size: 13px;
+}
+
+.pick-table__fold--no-stock {
+  color: var(--semantic-error-text);
+}
+
 .pick-table--items thead th {
   height: 28px;
 }

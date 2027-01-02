@@ -657,6 +657,12 @@ beforeEach(() => {
   store.clear();
 });
 
+const toggleNoStock = async (count: number, open: boolean) => {
+  await userEvent.click(
+    await screen.findByRole('button', { name: new RegExp(t.lines.noStockToggle(count, open)) }),
+  );
+};
+
 describe('품목 단위 지시서 피킹', () => {
   it('피킹한 LOT이 없어도 품목마다 위치와 남은 수량을 보인다', async () => {
     mount({ items: [PIN, BUSH] });
@@ -684,6 +690,10 @@ describe('품목 단위 지시서 피킹', () => {
     mount({ items: [PIN, BUSH], lots: [] });
     await openOrder();
 
+    await rowOf('BUSH');
+    await toggleNoStock(1, true);
+    expect(screen.queryByRole('button', { name: t.lines.open('BUSH') })).not.toBeInTheDocument();
+    await toggleNoStock(1, false);
     const bush = await rowOf('BUSH');
     expect(bush).toHaveAttribute('data-out-of-stock', 'true');
     expect(bush).toHaveTextContent(t.lines.noStock);

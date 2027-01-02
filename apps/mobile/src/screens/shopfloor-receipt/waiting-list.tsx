@@ -10,6 +10,7 @@ import { FailureBanner } from '../../patterns/failure-banner';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { useListRefresh } from '../../patterns/list-refresh';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { useOnlineStatus } from '../../patterns/online-status';
 import { useItemLabels } from '../../patterns/masters';
 import { leadNameOf, matchesOrder, OrderTable, ProgressBar } from '../material-picking/order-list';
 import type { PickingOrder } from '../material-picking/picking';
@@ -133,7 +134,9 @@ export const WaitingIssueList = ({
   const searching = needle !== '' && itemIds.isLoading;
   const loading = waiting.isPending || (orders.isPending && orders.failureCount === 0);
   const refreshing = !quiet && waiting.isFetching;
+  const online = useOnlineStatus();
   const error = waiting.error;
+  const shownError = !online && waiting.data !== undefined ? null : error;
   const opened = split.requests.find(({ order }) => order.pickingOrderId === openedOrderId);
   const openedGone = openedOrderId !== null && opened === undefined && !loading;
   useEffect(() => {
@@ -176,8 +179,8 @@ export const WaitingIssueList = ({
     return (
       <section className="shopfloor-receipt__waiting" aria-label={leadNameOf(opened.order)}>
         <RequestHead order={opened.order} />
-        {error === null ? null : (
-          <FailureBanner variant="error" title={failureText(error, t.loadFailed)} />
+        {shownError === null ? null : (
+          <FailureBanner variant="error" title={failureText(shownError, t.loadFailed)} />
         )}
         <EntryTable {...entryTable} groups={groupWaitingBySource(opened.entries)} grouped={false} />
       </section>
@@ -216,8 +219,8 @@ export const WaitingIssueList = ({
             label={t.search}
           />
         )}
-        {error === null ? null : (
-          <FailureBanner variant="error" title={failureText(error, t.loadFailed)} />
+        {shownError === null ? null : (
+          <FailureBanner variant="error" title={failureText(shownError, t.loadFailed)} />
         )}
         {!loading && error === null && all.length === 0 ? (
           <EmptyList text={refreshing ? t.loading : t.none} />

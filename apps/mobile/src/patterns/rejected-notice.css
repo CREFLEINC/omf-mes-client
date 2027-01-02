@@ -17,3 +17,8 @@
   letter-spacing: var(--type-label-lg-tracking);
   font-weight: 600;
 }
+
+.rejected-notice__reason {
+  display: block;
+  font: var(--type-body-sm);
+}

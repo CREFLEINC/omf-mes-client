@@ -82,6 +82,8 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     columns: { item: 'Hàng', place: 'Vị trí tồn', left: 'Đã lấy' },
     search: 'Tìm hàng, vị trí',
     noStock: 'Hết tồn',
+    noStockToggle: (count: number, open: boolean) =>
+      `Hết tồn ${String(count)} mã ${open ? '(thu gọn)' : '(xem)'}`,
     doneOnly: 'Xong',
     noneDone: 'Chưa có vật tư nào lấy xong',
     morePlaces: (count: number) => `+${String(count)} vị trí`,

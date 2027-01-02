@@ -585,11 +585,17 @@ export const MaterialIssueScreen = () => {
 
       const result = await flush().catch(() => null);
       const keyOf = (job: IssueJob) => job.draft.idempotencyKey;
+      const destination = destinationOf(now.order, t.orders.toWorkOrder);
       const whatOf = (some: IssueJob[]) =>
-        sendingOf(
-          some.reduce((sum, job) => sum + job.carts.length, 0),
-          some.reduce((sum, job) => sum + job.bags.length, 0),
-        );
+        [
+          destination === NOT_SET ? '' : destination,
+          sendingOf(
+            some.reduce((sum, job) => sum + job.carts.length, 0),
+            some.reduce((sum, job) => sum + job.bags.length, 0),
+          ),
+        ]
+          .filter(Boolean)
+          .join(' ');
       const savedKeys = new Set(
         saved.flatMap((job) => [
           ...job.carts.map((cart) => cartKeyOf(cart.id)),
@@ -711,15 +717,12 @@ export const MaterialIssueScreen = () => {
         return;
       }
 
-      const destination = destinationOf(now.order, t.orders.toWorkOrder);
       const stays =
         chosenCarts.length > 0 &&
         (saved.length < jobs.length ||
           nowCarts.length > chosenCarts.length ||
           nowOpen.some((bag) => bag.lot.cart == null && !savedKeys.has(bag.key)));
-      const what = [stays || destination === NOT_SET ? '' : destination, whatOf(saved)]
-        .filter(Boolean)
-        .join(' ');
+      const what = whatOf(saved);
       if (stays) setIssuedOrderId(order.pickingOrderId);
       else openOrder(null);
       workResult.show(
