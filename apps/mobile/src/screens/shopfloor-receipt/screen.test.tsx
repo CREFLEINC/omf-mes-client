@@ -976,7 +976,7 @@ describe('자재 입고 화면', () => {
         const row = (await screen.findByRole('button', { name: `${numberOf(500)} 수령` })).closest(
           'tr',
         ) as HTMLElement;
-        expect(row).toHaveTextContent(`1번 대차 · ${reason}`);
+        expect(row).toHaveTextContent(`1번 대차: ${reason}`);
         expect(row).toHaveTextContent('2/2');
         expect(screen.queryByRole('button', { name: /^확인한 출고/ })).toBeNull();
       });

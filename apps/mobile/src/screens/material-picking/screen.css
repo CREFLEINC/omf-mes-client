@@ -1158,7 +1158,7 @@
 .issue-filter .period-bar__open.period-bar__open,
 .issue-filter__line.issue-filter__line,
 .issue-filter .item-filter__search input {
-  font: var(--type-body-md);
+  font: inherit;
   font-size: 15px;
 }
 

@@ -288,8 +288,8 @@ export const WaitingIssueList = ({
                                 </span>
                               ) : null}
                               {failure === undefined ? null : (
-                                <span className="shopfloor-receipt__failure">
-                                  {`${failure.name} · ${failure.reason}`}
+                                <span className="shopfloor-receipt__refused">
+                                  {`${failure.name}: ${failure.reason}`}
                                 </span>
                               )}
                             </button>
