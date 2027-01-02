@@ -96,7 +96,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
   },
   check: {
     legend: 'Xác nhận vật tư nhận',
-    progress: (done: number, total: number) => `Đã xác nhận ${String(done)}/${String(total)}`,
+    progress: (done: number, total: number) => `Mặt hàng ${String(done)}/${String(total)}`,
     title: 'Hàng đã xuất',
     titleRemaining: 'Hàng chưa nhận',
     columns: { item: 'Mặt hàng', received: 'SL nhận', check: 'Xác nhận' },

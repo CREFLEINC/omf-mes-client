@@ -94,7 +94,7 @@ export const shopfloorReceipt = {
   },
   check: {
     legend: '수령 자재 확인',
-    progress: (done: number, total: number) => `확인 ${String(done)}/${String(total)}`,
+    progress: (done: number, total: number) => `품목 ${String(done)}/${String(total)}`,
     title: '출고 품목',
     titleRemaining: '미수령 품목',
     columns: { item: '품목', received: '수령 수량', check: '확인' },
