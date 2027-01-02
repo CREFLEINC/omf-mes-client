@@ -622,6 +622,30 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     expect(storedPending()).toHaveLength(0);
   });
 
+  it('같은 LOT 의 등록 완료 줄에는 「등록 실패」를 붙이지 않는다', async () => {
+    const user = userEvent.setup();
+    const reject: StubRoute = {
+      match: (request) => isPost(request, CONSUMPTIONS_PATH),
+      respond: () =>
+        jsonResponse(
+          { errors: [{ scope: 'field', field: 'lotId', code: 'INVALID', message: '합성 거절' }] },
+          { status: 400 },
+        ),
+    };
+    renderScreen([lot()], reject, [recordedRoute([consumption(7301, { inputQty: 12 })])]);
+    await waitFor(() => {
+      expect(enteredRow('SAMPLE-LOT-0001')).toBeTruthy();
+    });
+
+    await prepare(user, [['SAMPLE-LOT-0001', '30']]);
+    expect(await screen.findByText('합성 거절')).toBeTruthy();
+
+    const marks = within(scannedList()).getAllByText(t.entered.failedMark);
+    expect(marks).toHaveLength(1);
+    expect(marks[0]?.closest('tr')).toBe(editor());
+    expect(within(scannedList()).getByText('12 EA')).toBeTruthy();
+  });
+
   it('[취소]는 창의 투입을 보내지 않고 버린다', async () => {
     const user = userEvent.setup();
     const sent = renderScreen([lot()], okRoute([consumption(7301)]), [recordedRoute([])]);
