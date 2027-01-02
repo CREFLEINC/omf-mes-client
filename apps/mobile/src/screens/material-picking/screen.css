@@ -1045,6 +1045,14 @@
   font: var(--type-label-sm);
 }
 
+.pick-table__worker {
+  overflow: hidden;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .pick-table .pick-table__row-open[data-cancelled] > td {
   color: var(--on-surface-muted);
 }

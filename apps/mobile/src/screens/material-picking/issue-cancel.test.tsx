@@ -45,6 +45,7 @@ interface Options {
   statusCode?: string;
   issuedAt?: string;
   onCart?: boolean;
+  issuedWith?: Record<string, unknown>;
   answers?: ('offline' | { status: number; code: string; message: string })[];
 }
 
@@ -122,6 +123,7 @@ const mount = (options: Options = {}) => {
                   lotCount: 1,
                   workOrderNo: null,
                   bundled: options.bundled ?? false,
+                  ...options.issuedWith,
                   ...(searchParams.has('withLines')
                     ? {
                         lines: [
@@ -315,6 +317,36 @@ describe('출고 취소', () => {
 
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.submit })).toBeNull();
+  });
+
+  it('목록과 검색 결과, 상세에 대차 번호와 출고한 작업자를 보인다', async () => {
+    const user = userEvent.setup();
+    mount({
+      onCart: true,
+      issuedWith: { pickingCart: { pickingCartId: 501, cartNo: 2 }, issuedByName: '김출고' },
+    });
+    const cart = messages.materialPicking.cart.name(2);
+
+    await user.click(await screen.findByRole('button', { name: t.open }));
+    expect(await screen.findByText('김출고')).toBeInTheDocument();
+    expect(screen.getByText(cart)).toBeInTheDocument();
+
+    await user.type(screen.getByRole('searchbox'), 'ABC');
+    expect(await screen.findByText(t.columns.qty)).toBeInTheDocument();
+    expect(await screen.findByText('김출고')).toBeInTheDocument();
+    expect(screen.getByText(cart)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: t.view(ISSUE_NO) }));
+    expect((await screen.findByText(t.facts.worker)).nextSibling).toHaveTextContent('김출고');
+  });
+
+  it('대차 번호와 작업자를 주지 않는 서버에서는 그 자리를 비운다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openIssue(user);
+
+    expect(await screen.findByText(t.facts.no)).toBeInTheDocument();
+    expect(screen.queryByText(t.facts.worker)).toBeNull();
   });
 
   it('창고가 지정되지 않은 단말은 목록을 묻지 않는다', async () => {

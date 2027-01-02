@@ -52,6 +52,7 @@ import '../../patterns/list-box.css';
 
 const t = messages.materialPicking.issueCancel;
 const moreItems = messages.materialPicking.orders.moreItems;
+const cartName = messages.materialPicking.cart.name;
 const workOrderColumn = messages.productionIssue.list.columns.workOrder;
 
 const REASONS = ['qty', 'item', 'request', 'other'] as const;
@@ -197,7 +198,13 @@ const IssueTable = ({
                     {!wholeLot && issue.itemCount > 1 ? (
                       <small>{moreItems(issue.itemCount - 1)}</small>
                     ) : null}
+                    {wholeLot || issue.pickingCart == null ? null : (
+                      <small>{cartName(issue.pickingCart.cartNo)}</small>
+                    )}
                   </span>
+                  {wholeLot || issue.issuedByName == null ? null : (
+                    <small className="pick-table__worker">{issue.issuedByName}</small>
+                  )}
                 </button>
               </td>
               {wholeLot ? (
@@ -276,6 +283,14 @@ const IssuedItemTable = ({
                     aria-label={t.view(issue.goodsIssueNo)}
                   >
                     <span className="pick-table__code">{itemCode}</span>
+                    {issue.pickingCart == null ? null : (
+                      <small className="pick-table__worker">
+                        {cartName(issue.pickingCart.cartNo)}
+                      </small>
+                    )}
+                    {issue.issuedByName == null ? null : (
+                      <small className="pick-table__worker">{issue.issuedByName}</small>
+                    )}
                   </button>
                 </td>
                 <td className="pick-table__num">
@@ -568,6 +583,7 @@ const IssueCancelDetail = ({
       ? []
       : [{ label: t.facts.to, value: destinationOf(issue) }]),
     ...(issue.workOrderNo === null ? [] : [{ label: t.facts.workOrder, value: issue.workOrderNo }]),
+    ...(issue.issuedByName == null ? [] : [{ label: t.facts.worker, value: issue.issuedByName }]),
   ];
 
   return (
@@ -580,7 +596,7 @@ const IssueCancelDetail = ({
           </div>
         ))}
         {cart !== null ? (
-          <strong>{messages.materialPicking.cart.name(cart.cartNo)}</strong>
+          <strong>{cartName(cart.cartNo)}</strong>
         ) : issue.bundled === true ? (
           <strong>{t.bundled}</strong>
         ) : null}
