@@ -512,7 +512,7 @@
 }
 
 .shopfloor-receipt__col-received {
-  width: 104px;
+  width: 128px;
 }
 
 .shopfloor-receipt__table--items td {
@@ -557,13 +557,34 @@
   background: var(--semantic-info-container);
 }
 
+.shopfloor-receipt__lot-row > td {
+  height: 44px;
+  background: var(--surface);
+}
+
+.shopfloor-receipt__table--items tr[data-done='true'] > td {
+  background: var(--semantic-success-container);
+}
+
 .shopfloor-receipt__table--items tr[data-short='true'] > td {
   background: var(--semantic-warning-container);
 }
 
-.shopfloor-receipt__lot-row > td {
-  height: 44px;
-  background: var(--surface);
+.shopfloor-receipt__table--items .shopfloor-receipt__lot-row > td:first-child {
+  position: relative;
+}
+
+.shopfloor-receipt__table--items
+  .shopfloor-receipt__lot-row
+  > td:first-child:has(> .shopfloor-receipt__undo) {
+  padding-inline-end: 40px;
+}
+
+.shopfloor-receipt__lot-row > td:first-child > .shopfloor-receipt__undo {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 40px;
 }
 
 .shopfloor-receipt__table--items .shopfloor-receipt__lot-row > td:first-child {
