@@ -161,11 +161,9 @@ export const shopfloorReceipt = {
   split: {
     lots: (count: number, total: number) => `LOT ${String(count)}/${String(total)}`,
     proceed: '입고 확정',
-    title: (count: number) => `LOT ${String(count)}개만 입고합니다`,
-    columns: { item: '품목', now: '이번 입고', total: '누적 LOT' },
-    unchecked: (lots: string, more: number) =>
-      more === 0 ? `확인하지 않은 LOT: ${lots}` : `확인하지 않은 LOT: ${lots} 외 ${String(more)}개`,
-    note: '남은 LOT은 받을 자재 목록에 남습니다. 도착하면 이어서 받을 수 있습니다.',
+    title: '스캔한 자재만 입고합니다',
+    receiving: (count: number) => `이번에 입고 ${String(count)}종`,
+    staying: (count: number) => `목록에 남음 ${String(count)}종`,
     back: '돌아가기',
     left: (done: number, total: number) =>
       `누적 LOT ${String(done)}/${String(total)}개, 나머지는 목록에 있습니다`,

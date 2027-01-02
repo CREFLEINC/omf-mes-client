@@ -3414,6 +3414,37 @@ describe('자재 입고 — 확인한 LOT만 먼저 입고', () => {
       (line) => line.goodsIssueLineId,
     );
 
+  it('일부만 입고하는 확인 창은 목록과 같은 포장 단위로 보인다', async () => {
+    const user = userEvent.setup();
+    const packedLot: StubRoute = {
+      match: (req) => /^\/trace\/lots\/\d+$/.test(new URL(req.url).pathname),
+      respond: (req) => {
+        const id = Number(new URL(req.url).pathname.split('/').pop());
+
+        return jsonResponse({
+          lot: {
+            lotId: id,
+            lotNo: lotNo(id - 1000),
+            package: { uomId: 2, uomCode: 'BAG', uomName: 'BAG', count: 1, qtyPerPackage: 5 },
+          },
+        });
+      },
+    };
+    mount({
+      linesById: { 500: [lot(1), lot(2), lot(3)] },
+      extra: [inTransitIssue, packedLot],
+    });
+    await openIssue();
+    expect(await screen.findByRole('cell', { name: '0/3 BAG' })).toBeTruthy();
+
+    await confirmLot(1, '1/3');
+    await user.click(screen.getByRole('button', { name: '입고 확정 LOT 1/3' }));
+
+    const dialog = await screen.findByRole('dialog', { name: '스캔한 자재만 입고합니다' });
+    expect(within(dialog).getByRole('cell', { name: '1 BAG' })).toBeTruthy();
+    expect(within(dialog).getByRole('cell', { name: '2 BAG' })).toBeTruthy();
+  });
+
   it('일부만 확인하면 남는 LOT을 알리고, 확인한 LOT만 보낸다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -3426,10 +3457,11 @@ describe('자재 입고 — 확인한 LOT만 먼저 입고', () => {
     await confirmLot(2, '10/15');
     await user.click(screen.getByRole('button', { name: '입고 확정 LOT 1/2' }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'LOT 1개만 입고합니다' });
-    expect(within(dialog).getByRole('cell', { name: '5 EA' })).toBeTruthy();
-    expect(within(dialog).getByRole('cell', { name: '2/3' })).toBeTruthy();
-    expect(within(dialog).getByText(/^확인하지 않은 LOT: \S*1003$/)).toBeTruthy();
+    const dialog = await screen.findByRole('dialog', { name: '스캔한 자재만 입고합니다' });
+    const receiving = within(dialog).getByRole('region', { name: '이번에 입고 1종' });
+    const staying = within(dialog).getByRole('region', { name: '목록에 남음 1종' });
+    expect(within(receiving).getByRole('cell', { name: '5 EA' })).toBeTruthy();
+    expect(within(staying).getByRole('cell', { name: '5 EA' })).toBeTruthy();
     expect(seen).toHaveLength(0);
 
     await user.click(within(dialog).getByRole('button', { name: '입고 확정 LOT 1/2' }));

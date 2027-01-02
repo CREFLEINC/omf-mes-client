@@ -1,40 +1,68 @@
 import { messages } from '@omf-mes/i18n';
 
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
-import { formatPackQty } from '../../patterns/package-qty';
-import type { LotTally } from './receipt';
 
 const t = messages.shopfloorReceipt.split;
-const SHOWN_LOTS = 3;
 
 export interface SplitRow {
   key: string;
   itemCode: string;
-  now: number;
-  uomCode: string;
-  tally: LotTally;
+  itemName: string;
+  qty: string;
+  unitName: string;
 }
+
+const SplitTable = ({
+  title,
+  rows,
+  receiving,
+}: {
+  title: string;
+  rows: readonly SplitRow[];
+  receiving: boolean;
+}) => (
+  <section aria-label={title}>
+    <h3 className="shopfloor-receipt__split-title">{title}</h3>
+    <div className="list-box">
+      <table className="shopfloor-receipt__split-table" data-receiving={receiving}>
+        <tbody>
+          {rows.map(({ key, itemCode, itemName, qty, unitName }) => (
+            <tr key={key}>
+              <td>
+                <b>{itemCode}</b>
+                <span>{itemName}</span>
+              </td>
+              <td>
+                {qty} <small>{unitName}</small>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+);
 
 export const SplitDialog = ({
   count,
   total,
-  rows,
-  uncheckedLots,
+  receiving,
+  staying,
   toStaging,
   onBack,
   onProceed,
 }: {
   count: number;
   total: number;
-  rows: readonly SplitRow[];
-  uncheckedLots: readonly string[];
+  receiving: readonly SplitRow[];
+  staying: readonly SplitRow[];
   toStaging: boolean;
   onBack: () => void;
   onProceed: () => void;
 }) => (
   <ConfirmDialog
     open
-    title={t.title(count)}
+    title={t.title}
     cancelLabel={t.back}
     proceedLabel={t.proceed}
     proceedNote={t.lots(count, total)}
@@ -42,34 +70,9 @@ export const SplitDialog = ({
     onProceed={onProceed}
   >
     <div className="shopfloor-receipt__batch">
-      <table className="shopfloor-receipt__gaps shopfloor-receipt__gaps--split">
-        <thead>
-          <tr>
-            <th scope="col">{t.columns.item}</th>
-            <th scope="col">{t.columns.now}</th>
-            <th scope="col">{t.columns.total}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ key, itemCode, now, uomCode, tally }) => (
-            <tr key={key}>
-              <td>{itemCode}</td>
-              <td data-none={now === 0}>{`${formatPackQty(now)} ${uomCode}`.trim()}</td>
-              <td>{`${String(tally.done)}/${String(tally.total)}`}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <SplitTable title={t.receiving(receiving.length)} rows={receiving} receiving />
+      <SplitTable title={t.staying(staying.length)} rows={staying} receiving={false} />
     </div>
-    <p className="shopfloor-receipt__note">
-      <b>
-        {t.unchecked(
-          uncheckedLots.slice(0, SHOWN_LOTS).join(', '),
-          Math.max(0, uncheckedLots.length - SHOWN_LOTS),
-        )}
-      </b>
-    </p>
-    <p className="shopfloor-receipt__note">{t.note}</p>
     {toStaging ? (
       <p className="shopfloor-receipt__note">{messages.shopfloorReceipt.batch.toStaging}</p>
     ) : null}
