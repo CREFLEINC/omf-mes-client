@@ -526,14 +526,15 @@ describe('재고 이동 화면', () => {
     expect(list?.searchParams.get('toWarehouseId')).toBe('1003');
   });
 
-  it('생산 창고 기기는 받을 이동이 있어도 보내기만 하고, 받을 곳을 자재 입고로 안내한다', async () => {
+  it('생산 창고 기기에서도 받을 자재를 보이고 받을 수 있다', async () => {
     mount({ unfinished: true, myWarehouse: 1003, myWarehouseType: 'PRODUCTION' });
 
     expect(await screen.findByLabelText(SCAN)).toBeTruthy();
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: /받을 자재/ })).toBeNull();
-    });
     expect(screen.getByRole('button', { name: /보낸 자재/ })).toBeTruthy();
+    (await screen.findByRole('button', { name: /받을 자재/ })).click();
+    const arrivals = await screen.findByRole('region', { name: '받을 자재' });
+    (await within(arrivals).findByRole('button', { name: /받기/ })).click();
+    expect(await screen.findByLabelText(/받을 자재 LOT 라벨 스캔/)).toBeTruthy();
   });
 
   it('스캔 칸은 하나이고 탭을 두지 않는다', async () => {
