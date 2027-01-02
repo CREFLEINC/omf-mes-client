@@ -34,6 +34,7 @@ vi.mock('../../patterns/device-token', async (importOriginal) => ({
   currentDeviceToken: () => `x.${btoa(JSON.stringify({ sub: '9001' })).replaceAll('=', '')}.y`,
 }));
 
+const NO_LINE = messages.shopfloorReceipt.waiting.noLine;
 const WAREHOUSE_ID = 11;
 const ISSUE_NO = 'GI-20261225-0001';
 
@@ -45,6 +46,7 @@ interface Options {
   received?: boolean;
   statusCode?: string;
   issuedAt?: string;
+  lineName?: string;
   onCart?: boolean;
   issuedWith?: Record<string, unknown>;
   answers?: ('offline' | { status: number; code: string; message: string })[];
@@ -124,6 +126,15 @@ const mount = (options: Options = {}) => {
                   lotCount: 1,
                   workOrderNo: null,
                   bundled: options.bundled ?? false,
+                  demandWorkOrders:
+                    options.lineName === undefined
+                      ? []
+                      : [
+                          {
+                            workOrderId: 1,
+                            productionLine: { productionLineId: 3, lineName: options.lineName },
+                          },
+                        ],
                   ...options.issuedWith,
                   ...(searchParams.has('withLines')
                     ? {
@@ -232,7 +243,7 @@ const mount = (options: Options = {}) => {
 
 const openIssue = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: t.open }));
-  await user.click(await screen.findByRole('button', { name: t.view(ISSUE_NO) }));
+  await user.click(await screen.findByRole('button', { name: t.view(ISSUE_NO, 'ABC-123') }));
   await screen.findByRole('table');
 };
 
@@ -276,7 +287,9 @@ describe('출고 취소', () => {
 
     expect(await screen.findByText(t.dayNone)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: messages.putawayHistory.prevDay }));
-    expect(await screen.findByRole('button', { name: t.view(ISSUE_NO) })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: t.view(ISSUE_NO, 'ABC-123') }),
+    ).toBeInTheDocument();
   });
 
   it('최근 7일을 고르면 그 기간을 한 번에 묻는다', async () => {
@@ -291,11 +304,51 @@ describe('출고 취소', () => {
     await user.click(screen.getByRole('radio', { name: messages.common.period.presets.week }));
     await user.click(screen.getByRole('button', { name: messages.common.period.submit }));
 
-    expect(await screen.findByRole('button', { name: t.view(ISSUE_NO) })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: t.view(ISSUE_NO, 'ABC-123') }),
+    ).toBeInTheDocument();
     expect(Object.fromEntries(listQueries.at(-1) ?? [])).toMatchObject({
       issuedAtFrom: dayBefore(plantToday(), 7),
       issuedAtTo: plantToday(),
     });
+  });
+
+  it('출고를 품목마다 한 줄로 나누어 수량을 보인다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.click(await screen.findByRole('button', { name: t.open }));
+
+    expect(await screen.findByText(t.dayCount(2))).toBeInTheDocument();
+    expect(screen.getByText('ABC-123').closest('tr')).toHaveTextContent('200');
+    expect(screen.getByText('XYZ-777').closest('tr')).toHaveTextContent('36');
+  });
+
+  it('고른 생산라인은 출고를 보고 돌아와도 남고, 전체로 되돌릴 수 있다', async () => {
+    const user = userEvent.setup();
+    mount({ lineName: '조립 1라인' });
+    await user.click(await screen.findByRole('button', { name: t.open }));
+    await screen.findByText(t.dayCount(2));
+
+    await user.click(screen.getByRole('button', { name: t.filters.openLine(t.filters.allLines) }));
+    expect(screen.queryByRole('radio', { name: new RegExp(NO_LINE) })).toBeNull();
+    await user.type(screen.getByRole('searchbox', { name: t.filters.lineSearch }), '2라인');
+    expect(screen.getByText(t.filters.noLineMatch)).toBeInTheDocument();
+    await user.clear(screen.getByRole('searchbox', { name: t.filters.lineSearch }));
+    await user.click(screen.getByRole('radio', { name: /조립 1라인/ }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText(t.dayCount(2))).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: t.view(ISSUE_NO, 'ABC-123') }));
+    await screen.findByText(ISSUE_NO);
+    act(() => {
+      runBackStep();
+    });
+
+    await user.click(await screen.findByRole('button', { name: t.filters.openLine('조립 1라인') }));
+    await user.click(screen.getByRole('radio', { name: new RegExp(t.filters.allLines) }));
+    expect(
+      screen.getByRole('button', { name: t.filters.openLine(t.filters.allLines) }),
+    ).toBeInTheDocument();
   });
 
   it('대표가 아닌 품목도 찾고 그 품목의 출고 수량만 더해 보인다', async () => {
@@ -333,18 +386,15 @@ describe('출고 취소', () => {
       onCart: true,
       issuedWith: { pickingCart: { pickingCartId: 501, cartNo: 2 }, issuedByName: '김출고' },
     });
-    const cart = messages.materialPicking.cart.name(2);
+    const shippedBy = `${messages.materialPicking.cart.name(2)} · 김출고`;
 
     await user.click(await screen.findByRole('button', { name: t.open }));
-    expect(await screen.findByText('김출고')).toBeInTheDocument();
-    expect(screen.getByText(cart)).toBeInTheDocument();
+    expect(await screen.findAllByText(shippedBy)).toHaveLength(2);
 
     await user.type(screen.getByRole('searchbox'), 'ABC');
-    expect(await screen.findByText(t.columns.qty)).toBeInTheDocument();
-    expect(await screen.findByText('김출고')).toBeInTheDocument();
-    expect(screen.getByText(cart)).toBeInTheDocument();
+    expect(await screen.findByText(shippedBy)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: t.view(ISSUE_NO) }));
+    await user.click(screen.getByRole('button', { name: t.view(ISSUE_NO, 'ABC-123') }));
     expect((await screen.findByText(t.facts.worker)).nextSibling).toHaveTextContent('김출고');
   });
 

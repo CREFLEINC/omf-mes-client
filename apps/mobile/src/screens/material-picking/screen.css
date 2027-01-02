@@ -1021,15 +1021,11 @@
 }
 
 .pick-table__col-clock {
-  width: 44px;
+  width: 42px;
 }
 
 .pick-table__col-dest {
-  width: 60px;
-}
-
-.pick-table__col-state {
-  width: 48px;
+  width: 52px;
 }
 
 .pick-table__lead-line {
@@ -1043,6 +1039,7 @@
   flex: none;
   color: var(--on-surface-muted);
   font: var(--type-label-sm);
+  font-size: 11px;
 }
 
 .pick-table__open:has(.pick-table__worker) {
@@ -1053,6 +1050,7 @@
 .pick-table__worker {
   color: var(--on-surface-muted);
   font: var(--type-label-sm);
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 
@@ -1073,6 +1071,83 @@
   font: var(--type-label-sm);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.issue-filter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+
+.issue-filter > span {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  font-size: 13px;
+}
+
+.issue-filter__line.issue-filter__line {
+  width: 100%;
+  min-width: 0;
+  background: var(--pda-field-surface);
+}
+
+.issue-filter__line[data-chosen] {
+  box-shadow: inset 0 0 0 2px var(--on-surface);
+  font-weight: 700;
+}
+
+.issue-filter .day-stepper {
+  gap: var(--space-1, 4px);
+}
+
+.issue-filter .day-stepper > .period-bar__open {
+  gap: var(--space-1, 4px);
+  padding-inline: 6px;
+}
+
+.issue-filter > div > .period-bar__open,
+.issue-filter__line.issue-filter__line {
+  padding-inline: 12px;
+}
+
+.issue-filter .item-filter__search > div {
+  height: 40px;
+}
+
+.issue-filter__line > span:first-child,
+.issue-filter > div > .period-bar__open > span:nth-child(2) {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: start;
+}
+
+.issue-filter__line-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.issue-filter__lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.issue-filter__lines:focus {
+  outline: none;
+}
+
+.issue-filter__lines .choice-row {
+  gap: 0;
+}
+
+.issue-filter__lines .choice-row__option {
+  min-height: 44px;
+  border: 0;
+  border-bottom: 1px solid var(--surface-container-high);
+  border-radius: 0;
 }
 
 .issue-cancel__facts {
