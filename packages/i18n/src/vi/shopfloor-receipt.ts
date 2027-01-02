@@ -162,7 +162,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     lots: (count: number, total: number) => `LOT ${String(count)}/${String(total)}`,
     proceed: 'Nhập kho',
     title: 'Chỉ nhập vật tư đã quét',
-    receiving: (count: number) => `Nhập lần này: ${String(count)} mã`,
+    receiving: (count: number) => `Nhập đã quét: ${String(count)} mã`,
     staying: (count: number) => `Còn lại trong danh sách: ${String(count)} mã`,
     back: 'Quay lại',
     left: (done: number, total: number) =>

@@ -162,7 +162,7 @@ export const shopfloorReceipt = {
     lots: (count: number, total: number) => `LOT ${String(count)}/${String(total)}`,
     proceed: '입고 확정',
     title: '스캔한 자재만 입고합니다',
-    receiving: (count: number) => `이번에 입고 ${String(count)}종`,
+    receiving: (count: number) => `스캔한 입고 ${String(count)}종`,
     staying: (count: number) => `목록에 남음 ${String(count)}종`,
     back: '돌아가기',
     left: (done: number, total: number) =>

@@ -3458,7 +3458,7 @@ describe('자재 입고 — 확인한 LOT만 먼저 입고', () => {
     await user.click(screen.getByRole('button', { name: '입고 확정 LOT 1/2' }));
 
     const dialog = await screen.findByRole('dialog', { name: '스캔한 자재만 입고합니다' });
-    const receiving = within(dialog).getByRole('region', { name: '이번에 입고 1종' });
+    const receiving = within(dialog).getByRole('region', { name: '스캔한 입고 1종' });
     const staying = within(dialog).getByRole('region', { name: '목록에 남음 1종' });
     expect(within(receiving).getByRole('cell', { name: '5 EA' })).toBeTruthy();
     expect(within(staying).getByRole('cell', { name: '5 EA' })).toBeTruthy();
