@@ -66,7 +66,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     noLine: 'Chưa chỉ định chuyền SX',
     moreLines: (count: number) => `+${String(count)}`,
     requestedOn: (date: string) => `Yêu cầu ${date}`,
-    partial: 'Nhận thiếu',
+    partial: 'Một phần',
     transferFrom: (code: string) => `Chuyển từ ${code}`.trim(),
   },
   elsewhere: {
@@ -99,7 +99,6 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     legend: 'Xác nhận vật tư nhận',
     progress: (done: number, total: number) => `Mặt hàng ${String(done)}/${String(total)}`,
     title: 'Hàng đã xuất',
-    titleRemaining: 'Hàng chưa nhận',
     columns: { item: 'Mặt hàng', received: 'SL nhận', check: 'Xác nhận' },
     done: 'Đã xác nhận',
     pending: 'Chưa xác nhận',
@@ -110,6 +109,8 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     setAside: (from: string, done: number, total: number) =>
       `Đã lưu ${String(done)}/${String(total)} LOT của ${from}`,
     undo: (lotNo: string) => `Bỏ xác nhận ${lotNo}`,
+    takenElsewhere: (count: number) => `Đã bỏ ${String(count)} LOT mà PDA khác nhận trước`,
+    alreadyReceived: 'LOT này đã nhập kho',
     short: (qty: string) => `Thiếu ${qty}`,
     again: (itemCode: string) => `${itemCode} đã được xác nhận`,
   },
@@ -157,6 +158,20 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
       'Nếu hàng thực tế đến nhiều hơn số lượng xuất kho thì phải đính chính phiếu xuất kho trước. Hãy yêu cầu hủy phiếu xuất kho đó tại màn hình Tra cứu · hủy chứng từ logistics trên Web quản trị, hoặc nếu chỉ xử lý riêng phần vượt thì phát hành thêm phiếu xuất bằng Yêu cầu xuất kho bổ sung.',
   },
   submit: 'Xác nhận nhập kho',
+  split: {
+    submit: (count: number) => `Nhập kho ${String(count)} LOT đã xác nhận`,
+    title: (count: number) => `Chỉ nhập kho ${String(count)} LOT`,
+    columns: { item: 'Mặt hàng', now: 'Lần này', total: 'LOT đã nhận' },
+    unchecked: (lots: string, more: number) =>
+      more === 0
+        ? `LOT chưa xác nhận: ${lots}`
+        : `LOT chưa xác nhận: ${lots} và ${String(more)} LOT khác`,
+    note: 'LOT còn lại vẫn ở danh sách cần nhận. Khi hàng đến có thể nhận tiếp.',
+    back: 'Quay lại',
+    proceed: (count: number) => `Nhập ${String(count)} LOT`,
+    left: (done: number, total: number) =>
+      `Đã nhận ${String(done)}/${String(total)} LOT, còn ${String(total - done)} LOT`,
+  },
   batch: {
     submit: (count: number) => `Xác nhận nhập ${String(count)} phiếu`,
     title: (count: number) => `Xác nhận nhập kho ${String(count)} phiếu xuất?`,

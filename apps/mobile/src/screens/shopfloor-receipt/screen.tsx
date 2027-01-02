@@ -67,6 +67,7 @@ import {
   useAlreadyReceived,
   useFindScannedIssue,
   useListedIssueIds,
+  useReadIssueLines,
   useScannedGoodsIssue,
   waitingIssueKeys,
   type IssueCandidate,
@@ -82,7 +83,9 @@ import {
   isBlank,
   isPartlyReceived,
   isShort,
+  isSplittable,
   knowsRemaining,
+  lotTallyOf,
   needsReason,
   qtyProblemOf,
   putawayCountOf,
@@ -92,6 +95,8 @@ import {
   receivedOf,
   receivedQtyText,
   receivesNothing,
+  remainingOf,
+  settlesLot,
   shortLinesOf,
   staysInTransit,
   toDraftLines,
@@ -116,6 +121,7 @@ import { LineName } from './line-name';
 import { PlaceMark, placeStatusOf, UndesignatedDialog, UnplacedDialog } from './place-parts';
 import { placeRefusalOf, type LinePlace } from './placing';
 import { confirmedCountOf, resumeLines, useSavedProgress } from './progress';
+import { SplitDialog } from './split-dialog';
 import { usePlacing } from './use-placing';
 import { WaitingIssueList } from './waiting-list';
 import './screen.css';
@@ -278,21 +284,30 @@ export const ShopfloorReceiptScreen = () => {
   });
   const resetPlacing = placing.reset;
 
+  const splittable = issue !== null && tracksRemaining && isSplittable(issue.issue);
+  const sendLines = splittable ? lines.filter(touched) : lines;
+  const leavesSome = sendLines.length < lines.length;
+  const arrivedCount = sendLines.filter(hasReceived).length;
+  const splits = leavesSome && arrivedCount > 0;
+  const settledBefore = lotTallyOf(issue?.lines ?? []);
+  const nothingArrived = (remainder || leavesSome) && receivesNothing(sendLines);
+
   const ready =
     canConfirm(
       issue?.issue ?? null,
-      lines,
+      sendLines,
       worker !== null,
       nothingLeft || received === 'checking',
       queuedReceipts,
       hasReasonOptions,
-      remainder,
+      remainder || leavesSome,
     ) &&
     issue !== null &&
     receivable(issue) &&
     !placing.checking &&
-    lines.every((line) => resolved(line));
+    sendLines.every((line) => resolved(line));
 
+  const openedWithRefusal = useRef(false);
   useEffect(() => {
     if (issue === null) {
       return;
@@ -320,12 +335,25 @@ export const ShopfloorReceiptScreen = () => {
           ? []
           : [opener];
     const openedIds = opened.map((line) => line.goodsIssueLineId);
+    const settledScan = openLines.length > 0 && scannedLotId !== null && opener === undefined;
+    openedWithRefusal.current = openLines.length > 0 && (settledScan || resumed.dropped > 0);
     setConfirmedIds(new Set([...resumed.confirmedIds, ...openedIds]));
     setEditedIds(new Set(resumed.editedIds));
     setCurrentId(openedIds[0] ?? null);
     setSelectedId(null);
     setOpenedKey(null);
-    setNotice(openedIds.length === 0 ? null : { kind: 'ok', lineIds: openedIds });
+    setNotice(
+      openedIds.length > 0
+        ? { kind: 'ok', lineIds: openedIds }
+        : settledScan
+          ? { kind: 'missed', text: t.check.alreadyReceived }
+          : resumed.dropped > 0
+            ? { kind: 'missed', text: t.check.takenElsewhere(resumed.dropped) }
+            : null,
+    );
+    if (openedIds.length > 0 && resumed.dropped > 0) {
+      setSetAside(t.check.takenElsewhere(resumed.dropped));
+    }
     resetPlacing(
       openedIds.filter((id) => !resumed.places.has(id)),
       resumed.places,
@@ -341,6 +369,8 @@ export const ShopfloorReceiptScreen = () => {
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
   const [shortOpen, setShortOpen] = useState(false);
   const [unplacedOpen, setUnplacedOpen] = useState(false);
+  const [splitOpen, setSplitOpen] = useState(false);
+  const readIssueLines = useReadIssueLines();
   const warehouseFacts = useWarehouseFacts();
 
   const open = (value: string) => {
@@ -429,6 +459,14 @@ export const ShopfloorReceiptScreen = () => {
         return;
       }
       if (
+        next.kind === 'issue' &&
+        next.found.issue.goodsIssueId === from &&
+        next.scannedLotId !== null
+      ) {
+        miss(t.check.alreadyReceived);
+        return;
+      }
+      if (
         (next.kind === 'noneForLot' && !arrives) ||
         (next.kind === 'issue' && next.found.issue.goodsIssueId === from)
       ) {
@@ -442,8 +480,8 @@ export const ShopfloorReceiptScreen = () => {
         setSetAside(
           t.check.setAside(
             demandLine === null ? t.check.thisIssue : lineTextOf(demandLine),
-            done,
-            lines.length,
+            settledBefore.done + done,
+            settledBefore.total,
           ),
         );
       }
@@ -580,7 +618,13 @@ export const ShopfloorReceiptScreen = () => {
 
   useEffect(() => {
     if (scanFoundKind !== null) {
-      signal(cancelled || elsewhere ? 'reject' : scanFoundKind === 'issue' ? 'confirm' : 'warn');
+      signal(
+        cancelled || elsewhere || (scanFoundKind === 'issue' && openedWithRefusal.current)
+          ? 'reject'
+          : scanFoundKind === 'issue'
+            ? 'confirm'
+            : 'warn',
+      );
     }
   }, [cancelled, elsewhere, scanFoundKind, scanSeq]);
 
@@ -602,7 +646,7 @@ export const ShopfloorReceiptScreen = () => {
   const openedIssueId = issue?.issue.goodsIssueId;
   const workerNo = worker?.workerNo;
   const { places } = placing;
-  const { keep: keepProgress, forget: forgetProgress } = progress;
+  const { keep: keepProgress, markQueued, forget: forgetProgress } = progress;
   useEffect(() => {
     if (openedIssueId === undefined) return;
     setFailures((current) => current.filter((each) => each.goodsIssueId !== openedIssueId));
@@ -629,6 +673,7 @@ export const ShopfloorReceiptScreen = () => {
               workOrderId: issue.workOrderId,
               destinationLocationId: issue.destinationLocationId,
               lineCount: lines.length,
+              settledLots: lotTallyOf(issue.lines).done,
               placeable,
             },
           }
@@ -660,6 +705,22 @@ export const ShopfloorReceiptScreen = () => {
   useEffect(() => {
     if (spent !== null) forgetProgress(spent);
   }, [spent, forgetProgress]);
+
+  const leftQueue = loaded
+    ? progress.saved.filter(
+        ({ queuedKey }) =>
+          queuedKey !== undefined &&
+          !pendingOf(RECEIPT_LABEL).some((entry) => entry.idempotencyKey === queuedKey),
+      )
+    : [];
+  useEffect(() => {
+    for (const { goodsIssueId, workerNo: owner, queuedKey } of leftQueue) {
+      if (queuedKey !== undefined && isRejected(queuedKey)) markQueued(goodsIssueId, owner, null);
+      else forgetProgress(goodsIssueId);
+      if (issue?.issue.goodsIssueId === goodsIssueId) open(issue.issue.goodsIssueNo);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 전송 대기를 벗어난 입고가 생겼을 때만 정리한다
+  }, [leftQueue.length]);
 
   const undoLine = (goodsIssueLineId: number) => {
     if (issue === null) return;
@@ -710,7 +771,7 @@ export const ShopfloorReceiptScreen = () => {
   const lineAt = lines.findIndex((line) => line.goodsIssueLineId === keypadFor);
   const linePad = lineAt === -1 ? null : { line: lines[lineAt] as DraftLine };
   const shortLines = shortLinesOf(lines);
-  const putLines = placeable ? lines.filter(hasReceived) : [];
+  const putLines = placeable ? sendLines.filter(hasReceived) : [];
   const placedLines = putLines.filter((line) => placing.places.has(line.goodsIssueLineId));
   const unplacedLines = putLines.filter((line) => !placing.places.has(line.goodsIssueLineId));
   const sourceWarehouse =
@@ -727,6 +788,7 @@ export const ShopfloorReceiptScreen = () => {
 
   const restart = () => {
     setShortOpen(false);
+    setSplitOpen(false);
     setUnplacedOpen(false);
     resetPlacing();
     setScanned(null);
@@ -760,7 +822,7 @@ export const ShopfloorReceiptScreen = () => {
         issue.issue,
         issue.workOrderId,
         issue.destinationLocationId,
-        lines,
+        sendLines,
         new Date(),
         worker.workerNo,
         placing.places,
@@ -781,7 +843,7 @@ export const ShopfloorReceiptScreen = () => {
 
       const rejection = result?.rejected.find((each) => mine(each.entry));
       const refusal =
-        rejection === undefined ? null : placeRefusalOf(rejection.error, lines, placing.places);
+        rejection === undefined ? null : placeRefusalOf(rejection.error, sendLines, placing.places);
 
       if (rejection !== undefined && refusal !== null) {
         await dismissRejected(rejection.entry.id).catch(() => undefined);
@@ -789,7 +851,29 @@ export const ShopfloorReceiptScreen = () => {
         return;
       }
 
-      forgetProgress(issue.issue.goodsIssueId);
+      if (rejection !== undefined && splittable) {
+        const fresh = await readIssueLines(issue.issue.goodsIssueId).catch(() => null);
+        const takenElsewhere =
+          fresh !== null &&
+          sendLines.some((line) =>
+            fresh.some(
+              (each) =>
+                each.goodsIssueLineId === line.goodsIssueLineId &&
+                remainingOf(each) !== line.issuedQty,
+            ),
+          );
+
+        if (takenElsewhere) {
+          await dismissRejected(rejection.entry.id).catch(() => undefined);
+          open(issue.issue.goodsIssueNo);
+          return;
+        }
+      }
+
+      const waiting = rejection === undefined && (result === null || result.remaining.some(mine));
+
+      if (waiting) markQueued(issue.issue.goodsIssueId, worker.workerNo, draft.idempotencyKey);
+      else forgetProgress(issue.issue.goodsIssueId);
 
       if (rejection !== undefined || isRejected(draft.idempotencyKey)) {
         setRejected(true);
@@ -797,10 +881,8 @@ export const ShopfloorReceiptScreen = () => {
         return;
       }
 
-      const waiting = result === null || result.remaining.some(mine);
-
       const what = workedItemsText(
-        lines
+        sendLines
           .filter((line) => Number(line.receivedQty) > 0)
           .map((line) => ({
             itemId: line.itemId,
@@ -810,7 +892,7 @@ export const ShopfloorReceiptScreen = () => {
           })),
       );
       const hasPutaway = putawayCountOf(result?.responses.get(draft.idempotencyKey)) > 0;
-      const done =
+      const done: { title: string; body?: string } =
         placedLines.length === 0
           ? { title: hasPutaway ? wr.staged(what) : wr.received(what) }
           : unplacedLines.length === 0
@@ -820,9 +902,23 @@ export const ShopfloorReceiptScreen = () => {
                 body: t.place.split(placedLines.length, unplacedLines.length),
               };
 
+      const body = [
+        done.body,
+        splits
+          ? t.split.left(
+              settledBefore.done + sendLines.filter(settlesLot).length,
+              settledBefore.total,
+            )
+          : undefined,
+      ].filter((text) => text !== undefined);
+
       if (!waiting) queryClient.removeQueries({ queryKey: waitingIssueKeys.all });
       restart();
-      workResult.show(waiting ? waitingNotice(what) : { tone: 'done', ...done });
+      workResult.show(
+        waiting
+          ? waitingNotice(what)
+          : { tone: 'done', title: done.title, body: body.length === 0 ? null : body.join('\n') },
+      );
     } finally {
       inFlight.current = false;
       setSending(false);
@@ -880,10 +976,10 @@ export const ShopfloorReceiptScreen = () => {
           continue;
         }
 
-        forgetProgress(receipt.goodsIssueId);
         if (result === null || result.remaining.some((each) => each.idempotencyKey === key)) {
           waiting = true;
-        }
+          markQueued(receipt.goodsIssueId, receipt.workerNo, key);
+        } else forgetProgress(receipt.goodsIssueId);
       }
 
       if (settledIds.length > 0) await dismissRejected(...settledIds).catch(() => undefined);
@@ -970,7 +1066,7 @@ export const ShopfloorReceiptScreen = () => {
     void submit();
   };
 
-  const groups = receiptGroupsOf(lines);
+  const groups = receiptGroupsOf(lines, issue?.lines ?? []);
   const demandLine = issue === null ? null : demandLineOf(issue.issue);
   const requestedOn = issue === null ? null : requestDateOf(issue.issue);
   const holdsLine = (group: ReceiptGroup, id: number | null): boolean =>
@@ -988,8 +1084,8 @@ export const ShopfloorReceiptScreen = () => {
     confirmedLinesOf(group).reduce((sum, line) => sum + receivedOf(line), 0);
   const groupProgressOf = (group: ReceiptGroup): Progress =>
     progressOf(
-      receivedSumOf(group),
-      issuedSumOf(group),
+      group.receivedBefore + receivedSumOf(group),
+      group.receivedBefore + issuedSumOf(group),
       uomOf(group.uomId),
       groupUnitOf(group, lotPackages),
     );
@@ -1065,7 +1161,7 @@ export const ShopfloorReceiptScreen = () => {
       ? t.lines.blank(blankItems.join(', '))
       : lines.some((line) => needsReason(line, hasReasonOptions))
         ? t.lines.reasonRequired
-        : remainder && receivesNothing(lines)
+        : nothingArrived
           ? t.lines.nothingReceived
           : undefined;
   const confirmsTogether =
@@ -1252,11 +1348,11 @@ export const ShopfloorReceiptScreen = () => {
         <WaitingIssueList
           warehouseId={terminalWarehouseId}
           isQueued={(goodsIssueId) => queuedReceiptsFor(pendingOf(RECEIPT_LABEL), goodsIssueId) > 0}
-          confirmedOf={(goodsIssueId) => {
+          confirmedOf={(goodsIssueId, issueLines) => {
             const mine = progress.saved.find(
               (each) => each.goodsIssueId === goodsIssueId && each.workerNo === workerNo,
             );
-            return mine === undefined ? 0 : confirmedCountOf(mine);
+            return mine === undefined ? 0 : confirmedCountOf(mine, issueLines);
           }}
           failures={failures}
           arrivals={takesTransfers ? arrivals : null}
@@ -1409,7 +1505,7 @@ export const ShopfloorReceiptScreen = () => {
             >
               <QtyTotal
                 progress={groupProgressOf(focus)}
-                idle={confirmedLinesOf(focus).length === 0}
+                idle={focus.receivedBefore === 0 && confirmedLinesOf(focus).length === 0}
               />
             </WorkCard>
           )}
@@ -1418,13 +1514,7 @@ export const ShopfloorReceiptScreen = () => {
             aria-label={issue?.issue.goodsIssueNo ?? t.lines.legend}
           >
             <h2 className="shopfloor-receipt__check-title">
-              <LineName
-                line={
-                  remainder
-                    ? { name: t.check.titleRemaining, more: '' }
-                    : (demandLine ?? { name: t.check.title, more: '' })
-                }
-              />
+              <LineName line={demandLine ?? { name: t.check.title, more: '' }} />
               <span className="shopfloor-receipt__check-meta">
                 {requestedOn === null ? null : <small>{t.waiting.requestedOn(requestedOn)}</small>}
                 <span>{t.check.progress(doneCount, groups.length)}</span>
@@ -1469,6 +1559,7 @@ export const ShopfloorReceiptScreen = () => {
                             <button
                               type="button"
                               className="shopfloor-receipt__open"
+                              disabled={group.lines.length === 0}
                               aria-expanded={opened}
                               aria-label={t.check.openItem(codeOf(group))}
                               onClick={() => {
@@ -1524,11 +1615,15 @@ export const ShopfloorReceiptScreen = () => {
                     onClick: openBatch,
                   }
                 : {
-                    label: t.submit,
+                    label: splits ? t.split.submit(arrivedCount) : t.submit,
                     disabled: !ready,
                     ...(lockReason === undefined ? {} : { lockReason }),
                     onClick: () => {
                       setKeypadFor(null);
+                      if (splits) {
+                        setSplitOpen(true);
+                        return;
+                      }
                       if (placedLines.length > 0 && unplacedLines.length > 0) {
                         setUnplacedOpen(true);
                         return;
@@ -1560,6 +1655,36 @@ export const ShopfloorReceiptScreen = () => {
           submitUnlessShort();
         }}
       />
+
+      {splitOpen ? (
+        <SplitDialog
+          count={arrivedCount}
+          rows={groups.map((group) => {
+            const sent = group.lines.filter((line) => sendLines.includes(line));
+
+            return {
+              key: group.key,
+              itemCode: codeOf(group),
+              now: sent.filter(hasReceived).length,
+              tally: {
+                done: group.tally.done + sent.filter(settlesLot).length,
+                total: group.tally.total,
+              },
+            };
+          })}
+          uncheckedLots={lines
+            .filter((line) => !sendLines.includes(line))
+            .map((line) => lotTailOf(line) ?? lotNoOf(line))}
+          toStaging={placedLines.length > 0 && unplacedLines.length > 0}
+          onBack={() => {
+            setSplitOpen(false);
+          }}
+          onProceed={() => {
+            setSplitOpen(false);
+            submitUnlessShort();
+          }}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={shortOpen}

@@ -338,8 +338,14 @@
   overflow-y: auto;
 }
 
-.shopfloor-receipt__batch .shopfloor-receipt__gaps :is(th, td):nth-child(2) {
+.shopfloor-receipt__batch
+  .shopfloor-receipt__gaps:not(.shopfloor-receipt__gaps--split)
+  :is(th, td):nth-child(2) {
   text-align: start;
+}
+
+.shopfloor-receipt__gaps--split td[data-none='true'] {
+  color: var(--on-surface-muted);
 }
 
 .shopfloor-receipt__partial {
