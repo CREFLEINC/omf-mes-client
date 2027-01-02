@@ -515,22 +515,21 @@ export const ShopfloorReceiptScreen = () => {
     if (found.isError) dropWaitingScans();
   }, [found.isError, dropWaitingScans]);
 
-  const scanField = useScanField({
-    onScan: (raw) => {
-      if (placing.checking || placing.asked !== null) {
-        signal('reject');
-        return;
-      }
+  const receiveScan = (raw: string) => {
+    if (placing.checking || placing.asked !== null) {
+      signal('reject');
+      return;
+    }
 
-      if (choosingIssue) {
-        dropWaitingScans();
-        open(raw.trim());
-        return;
-      }
+    if (choosingIssue) {
+      dropWaitingScans();
+      open(raw.trim());
+      return;
+    }
 
-      scans.add(raw.trim());
-    },
-  });
+    scans.add(raw.trim());
+  };
+  const scanField = useScanField({ onScan: receiveScan });
 
   const scanMissed =
     scanned !== null &&
@@ -1123,6 +1122,10 @@ export const ShopfloorReceiptScreen = () => {
           onCancelReceipt={() => {
             workResult.clear();
             setCancellingReceipt(true);
+          }}
+          onScan={(code) => {
+            receiveScan(code);
+            scanField.focus({ preventScroll: true });
           }}
         />
       ) : null}

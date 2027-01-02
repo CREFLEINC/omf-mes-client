@@ -15,6 +15,9 @@ export const toPlantParts = (value: string | Date | null | undefined): PlantDate
 export const plantClock = (value: string | null | undefined): string =>
   toPlantParts(value)?.time ?? '';
 
+export const plantMonthDay = (value: string | null | undefined): string =>
+  toPlantParts(value)?.date.slice(5) ?? '';
+
 export const plantShortDateTime = (value: string | null | undefined): string => {
   const parts = toPlantParts(value);
 

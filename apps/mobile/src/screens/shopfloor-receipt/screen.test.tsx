@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createStubFetch,
+  itemTextsRoute,
   jsonResponse,
   renderWithProviders,
   type StubRoute,
@@ -694,6 +695,92 @@ describe('자재 입고 화면', () => {
 
       expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
       expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
+    });
+
+    describe('필터', () => {
+      const LINE = (lineName: string) => [
+        {
+          workOrderId: 1,
+          workOrderNo: 'WO-1',
+          productionLine: { productionLineId: 1, lineCode: 'L1', lineName, nameVi: null },
+        },
+      ];
+      const openList = async (asked: URLSearchParams[] = []) => {
+        token.value = tokenFor(55);
+        const first = waitingIssue({ demandWorkOrders: LINE('FS-54x') });
+        const second = { ...WO_DIRECT, demandWorkOrders: LINE('RU-514') };
+        const list: StubRoute = {
+          match: waitingRoute([]).match,
+          respond: (req) => {
+            const query = new URL(req.url).searchParams;
+            asked.push(query);
+            const items = query.has('withLines')
+              ? [
+                  { ...first, lines: [{ itemId: 100 }, { itemId: 777 }] },
+                  { ...second, lines: [{ itemId: 101 }] },
+                ]
+              : [first, second];
+            return jsonResponse({ items, page: { ...page, total: 2 } });
+          },
+        };
+        const names = itemTextsRoute((itemId) =>
+          itemId === 777
+            ? { itemId, itemCode: 'PIPE-777', itemName: '배관' }
+            : { itemId, itemCode: `RM-${String(itemId)}`, itemName: '원자재' },
+        );
+        mount({ extra: [terminalRoute(51), names, list] });
+        await screen.findByRole('button', { name: `${ISSUE_NO} 수령` });
+      };
+      const shown = () =>
+        screen.queryAllByRole('button', { name: /^GI-.* 수령$/ }).map((each) => each.ariaLabel);
+      const search = async (text: string) => {
+        const user = userEvent.setup();
+        await user.click(screen.getByRole('button', { name: '필터' }));
+        await user.type(screen.getByRole('searchbox'), text);
+      };
+
+      it('생산라인 이름으로 찾고, 필터를 닫으면 모두 보인다', async () => {
+        await openList();
+        await search('ru-5');
+
+        expect(shown()).toEqual(['GI-2026-000501 수령']);
+
+        await userEvent.setup().click(screen.getByRole('button', { name: '필터' }));
+        expect(shown()).toHaveLength(2);
+      });
+
+      it('목록에 이름이 나오지 않은 둘째 품목으로도 찾고, 검색하기 전에는 줄을 조회하지 않는다', async () => {
+        const asked: URLSearchParams[] = [];
+        await openList(asked);
+        expect(asked.some((query) => query.has('withLines'))).toBe(false);
+
+        await search('PIPE');
+
+        await waitFor(() => {
+          expect(shown()).toEqual([`${ISSUE_NO} 수령`]);
+        });
+      });
+
+      it('검색 칸에 들어온 자재 라벨은 검색어로 쓰지 않고 스캔으로 처리한다', async () => {
+        await openList();
+        const user = userEvent.setup();
+        await user.click(screen.getByRole('button', { name: '필터' }));
+        await user.click(screen.getByRole('searchbox'));
+        const label = 'RM-1001|300|261117|100330|0001';
+        await user.paste(label);
+
+        expect(
+          await screen.findByText(`자재 라벨 또는 출고 전표를 찾을 수 없습니다 (${label})`),
+        ).toBeTruthy();
+      });
+
+      it('맞는 자재가 없으면 없다고 알리고 필터는 남는다', async () => {
+        await openList();
+        await search('ZZZ');
+
+        expect(await screen.findByText('검색된 품목이 없습니다')).toBeTruthy();
+        expect(screen.getByRole('button', { name: '필터' })).toBeTruthy();
+      });
     });
 
     it('연결이 끊긴 채 받은 출고는 전송 대기로 알리고, 전송된 뒤에도 받을 자재 목록에 다시 나오지 않는다', async () => {

@@ -1,4 +1,6 @@
+import type { paths } from '@omf-mes/api-client';
 import {
+  keepPreviousData,
   queryOptions,
   useQueries,
   useQuery,
@@ -291,6 +293,18 @@ export const useFindScannedIssue = () => {
 export const WAITING_SIZE = 200;
 const REMAINING_REFRESH_MS = 60_000;
 
+type WaitingState = 'awaitingShopfloorReceiptOnly' | 'partiallyReceivedOnly';
+type WaitingIssueQuery = NonNullable<
+  paths['/logistics/goods-issues']['get']['parameters']['query']
+> & { withLines?: boolean };
+
+const waitingIssueQuery = (scope: number | 'plant', state: WaitingState): WaitingIssueQuery => ({
+  [state]: true,
+  ...(scope === 'plant' ? {} : { destinationWarehouseId: scope }),
+  sort: 'issuedAt,asc',
+  size: WAITING_SIZE,
+});
+
 const mergeIssues = (
   waiting: readonly GoodsIssue[],
   partial: readonly GoodsIssue[],
@@ -310,6 +324,8 @@ export interface WaitingIssues {
 export const waitingIssueKeys = {
   all: ['shopfloor-receipt-waiting'] as const,
   list: (scope: number | 'plant') => ['shopfloor-receipt-waiting', scope] as const,
+  itemIds: (scope: number | 'plant', goodsIssueIds: readonly number[]) =>
+    ['shopfloor-receipt-waiting', scope, 'item-ids', ...goodsIssueIds] as const,
   remaining: (goodsIssueId: number) =>
     ['shopfloor-receipt-waiting', 'remaining', goodsIssueId] as const,
 };
@@ -354,17 +370,10 @@ export const useWaitingIssues = (scope: number | 'plant' | null): UseQueryResult
         throw new Error('단말 창고를 알기 전에는 받을 출고를 조회하지 않습니다.');
       }
 
-      const listOf = (state: 'awaitingShopfloorReceiptOnly' | 'partiallyReceivedOnly') =>
+      const listOf = (state: WaitingState) =>
         runRequest(() =>
           client.GET('/logistics/goods-issues', {
-            params: {
-              query: {
-                [state]: true,
-                ...(scope === 'plant' ? {} : { destinationWarehouseId: scope }),
-                sort: 'issuedAt,asc',
-                size: WAITING_SIZE,
-              },
-            },
+            params: { query: waitingIssueQuery(scope, state) },
             signal,
           }),
         );
@@ -388,6 +397,36 @@ export const useWaitingIssues = (scope: number | 'plant' | null): UseQueryResult
             .filter((goodsIssueId) => !waitingIds.has(goodsIssueId)),
         ),
       };
+    },
+  });
+};
+
+export const useWaitingItemIds = (
+  scope: number | 'plant',
+  goodsIssueIds: readonly number[],
+  enabled: boolean,
+): UseQueryResult<ReadonlyMap<number, number[]>> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: waitingIssueKeys.itemIds(scope, goodsIssueIds),
+    enabled: enabled && goodsIssueIds.length > 0,
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }) => {
+      const query: WaitingIssueQuery = {
+        ...waitingIssueQuery(scope, 'awaitingShopfloorReceiptOnly'),
+        withLines: true,
+      };
+      const { items } = await runRequest(() =>
+        client.GET('/logistics/goods-issues', { params: { query }, signal }),
+      );
+
+      return new Map(
+        items.map((issue) => [
+          issue.goodsIssueId,
+          [...new Set((issue.lines ?? []).map((line) => line.itemId))],
+        ]),
+      );
     },
   });
 };

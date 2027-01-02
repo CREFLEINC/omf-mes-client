@@ -1,19 +1,21 @@
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useState } from 'react';
 
 import { Button } from '../../patterns/button';
 import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
+import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { useListRefresh } from '../../patterns/list-refresh';
 import { LoadingRows } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useItemLabels } from '../../patterns/masters';
-import { plantShortDateTime } from '../../patterns/plant-time';
+import { plantClock, plantMonthDay } from '../../patterns/plant-time';
 import { rowNumberStyle } from '../../patterns/row-number';
 import type { UnfinishedTransfer, useUnfinishedTransfers } from '../stock-transfer/queries';
-import { useRemainingLines, useWaitingIssues } from './queries';
+import { useRemainingLines, useWaitingIssues, useWaitingItemIds } from './queries';
 import { LineName } from './line-name';
-import type { DemandLine } from './receipt';
+import { lineNamesOf, type DemandLine } from './receipt';
 import {
   groupWaitingBySource,
   waitingEntriesOf,
@@ -46,6 +48,7 @@ export const WaitingIssueList = ({
   warehouseCodeOf,
   onOpen,
   onCancelReceipt,
+  onScan,
 }: {
   warehouseId: number | 'plant';
   isQueued: (goodsIssueId: number) => boolean;
@@ -58,26 +61,63 @@ export const WaitingIssueList = ({
   warehouseCodeOf: (warehouseId: number) => string | undefined;
   onOpen: (entry: WaitingEntry) => void;
   onCancelReceipt: () => void;
+  onScan: (code: string) => void;
 }) => {
+  const [term, setTerm] = useState<string | null>(null);
+  const needle = term?.trim().toLowerCase() ?? '';
   const failureText = useLoadFailure();
   const waiting = useWaitingIssues(warehouseId);
   const quiet = useListRefresh({
     isPending: waiting.isPending,
     refetch: (options) => Promise.all([waiting.refetch(options), arrivals?.refetch(options)]),
   });
-  const list = waitingEntriesOf(
+  const all = waitingEntriesOf(
     (waiting.data?.issues ?? []).filter((issue) => !isQueued(issue.goodsIssueId)),
     waiting.data?.partialIds ?? new Set(),
     waiting.isPending ? [] : transfers,
   );
   const remaining = useRemainingLines([...(waiting.data?.partialIds ?? [])]);
-  const leadItems = useItemLabels(
-    [...transfers.map((each) => each.lines), ...remaining.values()].flatMap((lines) =>
-      lines.slice(0, 1).map((line) => line.itemId),
+  const itemIds = useWaitingItemIds(
+    warehouseId,
+    all.flatMap((entry) =>
+      entry.kind === 'issue' && !entry.partial && (entry.issue.itemCount ?? 0) > 1
+        ? [entry.issue.goodsIssueId]
+        : [],
     ),
+    needle !== '',
   );
+  const itemIdsOf = (entry: WaitingEntry): number[] =>
+    entry.kind === 'transfer'
+      ? entry.found.lines.map((line) => line.itemId)
+      : (remaining.get(entry.issue.goodsIssueId)?.map((line) => line.itemId) ??
+        itemIds.data?.get(entry.issue.goodsIssueId) ??
+        []);
+  const items = useItemLabels(
+    needle === ''
+      ? [...transfers.map((each) => each.lines), ...remaining.values()].flatMap((lines) =>
+          lines.slice(0, 1).map((line) => line.itemId),
+        )
+      : all.flatMap(itemIdsOf),
+  );
+  const matches = (entry: WaitingEntry): boolean =>
+    [
+      ...itemIdsOf(entry).flatMap((itemId) => {
+        const item = items.get(itemId);
+        return [item?.itemCode, item?.itemName];
+      }),
+      ...(entry.kind === 'transfer'
+        ? [t.transferFrom(warehouseCodeOf(entry.found.transfer.fromWarehouseId) ?? '')]
+        : [
+            ...(entry.partial
+              ? []
+              : [entry.issue.leadItem?.itemCode, entry.issue.leadItem?.itemName]),
+            ...lineNamesOf(entry.issue),
+          ]),
+    ].some((text) => (text ?? '').toLowerCase().includes(needle));
+  const list = needle === '' ? all : all.filter(matches);
+  const searching = needle !== '' && itemIds.isLoading;
   const leadOf = (lines: readonly { itemId: number }[]) => ({
-    code: lines[0] === undefined ? undefined : leadItems.get(lines[0].itemId)?.itemCode,
+    code: lines[0] === undefined ? undefined : items.get(lines[0].itemId)?.itemCode,
     more: Math.max(0, new Set(lines.map((line) => line.itemId)).size - 1),
     lots: lines.length,
   });
@@ -132,22 +172,40 @@ export const WaitingIssueList = ({
         <div className="shopfloor-receipt__waiting-head">
           <h2 className="shopfloor-receipt__waiting-title">
             {t.title}
-            {list.length === 0 || waiting.data === undefined ? null : <span>{list.length}</span>}
+            {all.length === 0 || waiting.data === undefined ? null : <span>{list.length}</span>}
           </h2>
-          <Button
-            variant="outlined"
-            size="sm"
-            trailingIcon={<Icon name="chevron_right" size={18} />}
-            onClick={onCancelReceipt}
-          >
-            {messages.shopfloorReceipt.receiptCancel.open}
-          </Button>
+          <span className="shopfloor-receipt__waiting-actions">
+            <Button
+              variant="outlined"
+              size="sm"
+              trailingIcon={<Icon name="chevron_right" size={18} />}
+              onClick={onCancelReceipt}
+            >
+              {messages.shopfloorReceipt.receiptCancel.open}
+            </Button>
+            {all.length === 0 && term === null ? null : (
+              <ItemFilterButton iconOnly term={term} onTerm={setTerm} />
+            )}
+          </span>
         </div>
+        {term === null ? null : (
+          <ItemSearch
+            term={term}
+            onTerm={setTerm}
+            onScan={onScan}
+            autoFocus={false}
+            placeholder={t.search}
+            label={t.search}
+          />
+        )}
         {error === null ? null : (
           <FailureBanner variant="error" title={failureText(error, t.loadFailed)} />
         )}
-        {!loading && error === null && list.length === 0 ? (
+        {!loading && error === null && all.length === 0 ? (
           <EmptyList text={refreshing ? t.loading : t.none} />
+        ) : null}
+        {all.length > 0 && list.length === 0 ? (
+          <EmptyList compact text={searching ? t.loading : messages.common.itemFilter.noMatch} />
         ) : null}
         {list.length === 0 && !loading ? null : (
           <div className="list-box">
@@ -233,7 +291,10 @@ export const WaitingIssueList = ({
                               <LotProgress done={Math.min(confirmed, lots)} total={lots} />
                             )}
                           </td>
-                          <td className="shopfloor-receipt__at">{plantShortDateTime(entry.at)}</td>
+                          <td className="shopfloor-receipt__at">
+                            <span>{plantMonthDay(entry.at)}</span>
+                            <span>{plantClock(entry.at)}</span>
+                          </td>
                           <td className="shopfloor-receipt__go">
                             <Icon name="chevron_right" size={20} />
                           </td>
@@ -247,7 +308,7 @@ export const WaitingIssueList = ({
           </div>
         )}
       </section>
-      {!loading && error === null && list.length === 0 ? (
+      {!loading && error === null && all.length === 0 ? (
         <RefreshBar
           refreshing={refreshing}
           onRefresh={() => {

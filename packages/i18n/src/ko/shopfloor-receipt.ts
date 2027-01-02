@@ -49,6 +49,7 @@ export const shopfloorReceipt = {
   },
   waiting: {
     title: '받을 자재',
+    search: '품목, 생산라인 검색',
     loading: '받을 자재를 불러오는 중입니다',
     loadFailed: '받을 자재를 확인할 수 없습니다. 연결을 확인해 주세요.',
     none: '이 창고로 받을 자재가 없습니다',
