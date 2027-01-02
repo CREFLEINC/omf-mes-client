@@ -97,9 +97,12 @@ import {
   varianceOf,
   type DraftLine,
   type ReceiptGroup,
+  demandLineOf,
   lineTextOf,
+  requestDateOf,
 } from './receipt';
 import { ReceiptCancelPanel } from './receipt-cancel-panel';
+import { LineName } from './line-name';
 import { PlaceMark, placeStatusOf, UndesignatedDialog, UnplacedDialog } from './place-parts';
 import { placeRefusalOf, type LinePlace } from './placing';
 import { confirmedCountOf, resumeLines, useSavedProgress } from './progress';
@@ -424,7 +427,7 @@ export const ShopfloorReceiptScreen = () => {
       if (done > 0) {
         setSetAside(
           t.check.setAside(
-            lineTextOf([issue.issue]) ?? issue.issue.issueRequestNo ?? issue.issue.goodsIssueNo,
+            demandLine === null ? t.check.thisIssue : lineTextOf(demandLine),
             done,
             lines.length,
           ),
@@ -829,7 +832,8 @@ export const ShopfloorReceiptScreen = () => {
   };
 
   const groups = receiptGroupsOf(lines);
-  const lineText = issue === null ? null : lineTextOf([issue.issue]);
+  const demandLine = issue === null ? null : demandLineOf(issue.issue);
+  const requestedOn = issue === null ? null : requestDateOf(issue.issue);
   const holdsLine = (group: ReceiptGroup, id: number | null): boolean =>
     group.lines.some((line) => line.goodsIssueLineId === id);
   const focus =
@@ -1239,20 +1243,20 @@ export const ShopfloorReceiptScreen = () => {
             aria-label={issue?.issue.goodsIssueNo ?? t.lines.legend}
           >
             <h2 className="shopfloor-receipt__check-title">
-              <span className="shopfloor-receipt__check-name">
-                <span>{remainder ? t.check.titleRemaining : (lineText ?? t.check.title)}</span>
-                {issue?.issue.issueRequestNo ? <small>{issue.issue.issueRequestNo}</small> : null}
+              <LineName
+                line={
+                  remainder
+                    ? { name: t.check.titleRemaining, more: '' }
+                    : (demandLine ?? { name: t.check.title, more: '' })
+                }
+              />
+              <span className="shopfloor-receipt__check-meta">
+                {requestedOn === null ? null : <small>{t.waiting.requestedOn(requestedOn)}</small>}
+                <span>{t.check.progress(doneCount, groups.length)}</span>
               </span>
-              <span>{t.check.progress(doneCount, groups.length)}</span>
             </h2>
             <div className="list-box">
-              <table
-                className={
-                  placeable
-                    ? 'shopfloor-receipt__table shopfloor-receipt__table--items shopfloor-receipt__table--place'
-                    : 'shopfloor-receipt__table shopfloor-receipt__table--items'
-                }
-              >
+              <table className="shopfloor-receipt__table shopfloor-receipt__table--items">
                 <colgroup>
                   <col />
                   <col className="shopfloor-receipt__col-received" />
