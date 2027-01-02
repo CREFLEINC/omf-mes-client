@@ -981,9 +981,6 @@ const MaterialInputScan = ({ workOrderId }: { workOrderId: number | null }) => {
     const wip = material?.wip ?? null;
 
     return [
-      failReasons[row.lotId] === undefined
-        ? null
-        : { text: t.entered.failedMark, tone: 'bad' as const },
       wip === null
         ? null
         : { text: t.wip.chip(wip.operationSeq, wip.processName), tone: 'idle' as const },
@@ -1034,9 +1031,14 @@ const MaterialInputScan = ({ workOrderId }: { workOrderId: number | null }) => {
       .map((row): InputEntry => {
         const qty = readQty(qtyDrafts, row.lotId);
         const uomId = row.material?.uomId ?? 0;
+        const base = entryBaseOf(row);
 
         return {
-          ...entryBaseOf(row),
+          ...base,
+          notes:
+            failReasons[row.lotId] === undefined
+              ? base.notes
+              : [{ text: t.entered.failedMark, tone: 'bad' }, ...base.notes],
           key: `pending-${String(row.lotId)}`,
           state: 'pending',
           qtyText: qty === '' ? null : qtyWithUnit(qty, uomId),
