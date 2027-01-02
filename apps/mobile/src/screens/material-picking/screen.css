@@ -1045,12 +1045,15 @@
   font: var(--type-label-sm);
 }
 
+.pick-table__open:has(.pick-table__worker) {
+  box-sizing: border-box;
+  padding-block: 4px;
+}
+
 .pick-table__worker {
-  overflow: hidden;
   color: var(--on-surface-muted);
   font: var(--type-label-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .pick-table .pick-table__row-open[data-cancelled] > td {
