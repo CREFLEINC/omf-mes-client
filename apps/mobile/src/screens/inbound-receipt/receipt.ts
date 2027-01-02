@@ -6,6 +6,7 @@ import type {
   InboundLotReceive,
   InboundLotReceiveResult,
 } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 
 import { parseMaterialLotNo } from '../../patterns/material-lot-no';
 import type { OutboxDraft, OutboxEntry } from '../../patterns/outbox';
@@ -13,7 +14,7 @@ import { plantToday } from '../../patterns/plant-time';
 
 export const RECEIVE_PATH = '/logistics/inbound-lots:receive';
 
-export const RECEIVE_LABEL = '입하 등록(박스 받기)';
+export const RECEIVE_LABEL = messages.inboundReceipt.title;
 
 export const businessDateOf = (now: Date): string => plantToday(now);
 

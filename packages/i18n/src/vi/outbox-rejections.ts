@@ -46,5 +46,7 @@ export const outboxRejections: Translated<typeof ko.outboxRejections> = {
     stateLocked: 'Trạng thái hiện tại không cho phép làm việc này.',
     noLeader: 'Bản ghi trước chưa đi nên không có chỗ để gắn vào.',
     unknown: 'Đã gửi nhưng không được đăng ký.',
+    cartIssued: 'Xe đẩy này đã xuất kho rồi.',
+    issueCancelled: 'Phiếu xuất kho này đã hủy hoặc đang yêu cầu hủy.',
   },
 };
