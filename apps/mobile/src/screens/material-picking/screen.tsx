@@ -186,6 +186,7 @@ export const MaterialPickingScreen = () => {
   const opened = useRoute().state as { pickingOrderId?: number; itemCodes?: string[] } | null;
   const [orderId, setOrderId] = useState<number | null>(opened?.pickingOrderId ?? null);
   const [fixItemCodes, setFixItemCodes] = useState<readonly string[]>(opened?.itemCodes ?? []);
+  const [unfinishedOnly, setUnfinishedOnly] = useState(false);
   const [lineId, setLineId] = useState<number | null>(null);
   const [scanned, setScanned] = useState<string | null>(null);
   const [qty, setQty] = useState('');
@@ -1348,6 +1349,8 @@ export const MaterialPickingScreen = () => {
         <WorkResult result={workResult} />
         <PickingOrderList
           orders={orders}
+          unfinishedOnly={unfinishedOnly}
+          onUnfinishedOnly={setUnfinishedOnly}
           onChoose={(pickingOrderId) => {
             workResult.clear();
             setOrderId(pickingOrderId);

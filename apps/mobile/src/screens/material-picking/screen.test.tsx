@@ -2659,6 +2659,45 @@ describe('피킹 요청 목록', () => {
 
     expect(screen.queryByRole('button', { name: /PK-2026-000077/ })).toBeNull();
   });
+
+  it('「미완료」를 켜면 피킹을 모두 마친 요청이 빠지고, 요청에 다녀오거나 필터를 닫아도 켜져 있다', async () => {
+    const user = userEvent.setup();
+    mount({
+      orders: [
+        order({ itemCount: 4, pickedItemCount: 1 }),
+        order({
+          pickingOrderId: 8,
+          pickingOrderNo: 'PK-2026-000078',
+          itemCount: 2,
+          pickedItemCount: 2,
+        }),
+      ],
+    });
+    const finished = () => screen.queryByRole('button', { name: /PK-2026-000078/ });
+    await screen.findByRole('button', { name: /PK-2026-000077/ });
+    expect(finished()).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: '필터' }));
+    await user.click(screen.getByRole('button', { name: '미완료' }));
+    expect(finished()).toBeNull();
+    expect(screen.getByRole('heading', { name: '피킹 요청1' })).toBeTruthy();
+
+    await user.type(screen.getByRole('searchbox'), '000078');
+    expect(screen.getByText('검색된 품목이 없습니다')).toBeTruthy();
+    await user.clear(screen.getByRole('searchbox'));
+
+    await user.click(screen.getByRole('button', { name: '필터' }));
+    expect(screen.getByRole('button', { name: '필터, 미완료' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: /PK-2026-000077/ }));
+    await backToOrders();
+    await screen.findByRole('button', { name: /PK-2026-000077/ });
+    expect(finished()).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: '필터, 미완료' }));
+    await user.click(screen.getByRole('button', { name: '미완료' }));
+    expect(finished()).toBeTruthy();
+  });
 });
 
 describe('자재 목록 필터', () => {
