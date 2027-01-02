@@ -13,7 +13,9 @@ import { pickingKeys } from './queries';
 const LIST_SIZE = 200;
 const LIST_PAGE_LIMIT = 10;
 
-type IssueListQuery = NonNullable<paths['/logistics/goods-issues']['get']['parameters']['query']>;
+type IssueListQuery = NonNullable<
+  paths['/logistics/goods-issues']['get']['parameters']['query']
+> & { withLines?: boolean };
 
 export interface AwaitingIssues {
   issues: GoodsIssue[];
@@ -51,8 +53,8 @@ const issueCancelKeys = {
   issues: ['picking-cancellable-issues'] as const,
   ofWarehouse: (warehouseId: number | undefined) =>
     ['picking-cancellable-issues', warehouseId] as const,
-  ofPeriod: (warehouseId: number | undefined, from: string, to: string, withItems: boolean) =>
-    ['picking-cancellable-issues', warehouseId, 'period', from, to, withItems] as const,
+  ofPeriod: (warehouseId: number | undefined, from: string, to: string) =>
+    ['picking-cancellable-issues', warehouseId, 'period', from, to] as const,
 };
 
 const useCancellableIssuesQuery = <Selected>(
@@ -96,13 +98,12 @@ export const useIssuesOfPeriod = (
   warehouseId: number | undefined,
   from: string,
   to: string,
-  withItems: boolean,
 ): UseQueryResult<PeriodIssues> => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
 
   return useQuery({
-    queryKey: issueCancelKeys.ofPeriod(warehouseId, from, to, withItems),
+    queryKey: issueCancelKeys.ofPeriod(warehouseId, from, to),
     enabled: warehouseId !== undefined,
     staleTime: 0,
     refetchOnMount: 'always',
@@ -116,7 +117,7 @@ export const useIssuesOfPeriod = (
           issuedAtFrom: dayBefore(from, 1),
           issuedAtTo: to,
           sort: 'issuedAt,desc',
-          ...(withItems ? { withLines: true } : {}),
+          withLines: true,
         },
         signal,
       );

@@ -25,9 +25,10 @@ interface PeriodBarProps {
   today: string;
   period: DayPeriod;
   onChange: (period: DayPeriod) => void;
+  withIcon?: boolean;
 }
 
-export const PeriodBar = ({ today, period, onChange }: PeriodBarProps) => {
+export const PeriodBar = ({ today, period, onChange, withIcon = false }: PeriodBarProps) => {
   const [choosing, setChoosing] = useState(false);
   const singleDay = period.from === period.to;
   const label = singleDay
@@ -39,6 +40,7 @@ export const PeriodBar = ({ today, period, onChange }: PeriodBarProps) => {
       size="md"
       className="period-bar__open"
       aria-label={t.open(label)}
+      leadingIcon={withIcon ? <Icon name="calendar_today" size={18} /> : undefined}
       trailingIcon={<Icon name="expand_more" size={20} />}
       onClick={() => {
         setChoosing(true);
