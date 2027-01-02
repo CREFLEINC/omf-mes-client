@@ -267,9 +267,7 @@ describe('소포장 스캔 출고', () => {
     expect(await screen.findByText(bags.other)).toBeInTheDocument();
     await scan('BOX');
     expect(await screen.findByText(bags.box)).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: new RegExp(`^${bags.issueNone}(?! )`) }),
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: new RegExp(`^${bags.issue}(?! )`) })).toBeDisabled();
   });
 
   it('출고를 취소해 피킹이 풀린 소포장은 세지 않고 다시 피킹하라고 알린다', async () => {
@@ -278,9 +276,7 @@ describe('소포장 스캔 출고', () => {
     expect(await screen.findByText(bags.progress(0, 1))).toBeInTheDocument();
     await scan('BOX-S8');
     expect(await screen.findByText(t.unpicked)).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: new RegExp(`^${bags.issueNone}(?! )`) }),
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: new RegExp(`^${bags.issue}(?! )`) })).toBeDisabled();
   });
 
   it('같은 LOT이 여러 피킹에 있으면 고른 피킹에서만 확인한다', async () => {

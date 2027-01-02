@@ -184,7 +184,7 @@ export const BeforePane = ({ work }: { work: Work }) => {
                 {work.isUnsettled
                   ? t.retry
                   : checked.length === 0
-                    ? bags.issueNone
+                    ? bags.issue
                     : t.issue(countTextOf(checked))}
               </PcButton>
             </>
