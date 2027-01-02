@@ -47,7 +47,7 @@ export const WaitingList = ({
 
   return (
     <section className="picking-out__section">
-      <div className="picking-out__title-row">
+      <div className="picking-out__title-row filter-box">
         <h2 className="picking-out__title">
           {t.issueScreen.waitingLegend}
           {waiting.length === 0 ? null : <span className="picking-out__count">{shown.length}</span>}

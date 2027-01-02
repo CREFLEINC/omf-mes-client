@@ -17,6 +17,7 @@ import {
   type ReturnWorkOrder,
   type ReturnWorkOrderLot,
 } from './queries';
+import '../../patterns/filter-box.css';
 import '../../patterns/list-box.css';
 
 const t = messages.materialReturn;
@@ -102,6 +103,7 @@ export const FindByWorkOrder = ({
             label={t.findByWo.search}
             type="search"
             size="xl"
+            containerClassName="filter-box"
             fullWidth
             value={query}
             onChange={(event) => {

@@ -172,7 +172,7 @@ export const WaitingIssueList = ({
   return (
     <>
       <section className="shopfloor-receipt__waiting" aria-label={t.title}>
-        <div className="shopfloor-receipt__waiting-head">
+        <div className="shopfloor-receipt__waiting-head filter-box">
           <h2 className="shopfloor-receipt__waiting-title">
             {t.title}
             {all.length === 0 || waiting.data === undefined ? null : <span>{list.length}</span>}

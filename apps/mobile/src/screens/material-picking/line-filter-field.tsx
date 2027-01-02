@@ -7,6 +7,7 @@ import { Button } from '../../patterns/button';
 import { ChoiceRow } from '../../patterns/choice-row';
 import { FitName } from '../../patterns/fit-name';
 import type { LineChoice, LineFilter } from './issue-cancel';
+import '../../patterns/filter-box.css';
 import './screen.css';
 
 const t = messages.materialPicking.issueCancel;
@@ -58,6 +59,7 @@ const LineDialog = ({
           placeholder={t.filters.lineSearch}
           clearLabel={messages.common.itemFilter.clear}
           size="lg"
+          containerClassName="filter-box"
           fullWidth
           value={term}
           onChange={(event) => {

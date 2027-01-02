@@ -62,7 +62,7 @@
   min-height: 44px;
   padding: 4px 6px;
   border: 1px solid var(--outline-variant);
-  border-radius: 6px;
+  border-radius: var(--pda-card-radius);
   font: var(--type-body-sm);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -132,7 +132,6 @@
   width: 18px;
   height: 14px;
   border: 2px solid var(--semantic-info);
-  border-radius: 4px;
   content: '';
 }
 

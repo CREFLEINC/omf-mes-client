@@ -19,6 +19,7 @@ import {
   type ListScope,
   type PickingOrder,
 } from './model';
+import '../../patterns/filter-box.css';
 import '../../patterns/list-box.css';
 
 const t = messages.productionIssue.list;
@@ -75,7 +76,7 @@ export const OrderList = ({
   return (
     <>
       <section className="pissue__section" aria-label={t.heading}>
-        <div className="pissue__title-row">
+        <div className="pissue__title-row filter-box">
           <h2 className="pissue__title">
             {t.heading}
             {workable === 0 ? null : <span className="pissue__count">{workable}</span>}
@@ -85,20 +86,22 @@ export const OrderList = ({
           </Button>
         </div>
         {scope.kind === 'all' && orders.isSuccess ? (
-          <ChoiceRow
-            label={t.chooseWarehouse}
-            options={[
-              { value: ALL_WAREHOUSES, label: t.all(workable) },
-              ...groups.map((group) => ({
-                value: String(group.warehouseId),
-                label: t.warehouseChip(group.warehouseName, workableOf(group)),
-              })),
-            ]}
-            value={chosenWarehouseId === null ? ALL_WAREHOUSES : String(chosenWarehouseId)}
-            onChange={(value) => {
-              onChooseWarehouse(value === ALL_WAREHOUSES ? null : Number(value));
-            }}
-          />
+          <div className="filter-box">
+            <ChoiceRow
+              label={t.chooseWarehouse}
+              options={[
+                { value: ALL_WAREHOUSES, label: t.all(workable) },
+                ...groups.map((group) => ({
+                  value: String(group.warehouseId),
+                  label: t.warehouseChip(group.warehouseName, workableOf(group)),
+                })),
+              ]}
+              value={chosenWarehouseId === null ? ALL_WAREHOUSES : String(chosenWarehouseId)}
+              onChange={(value) => {
+                onChooseWarehouse(value === ALL_WAREHOUSES ? null : Number(value));
+              }}
+            />
+          </div>
         ) : null}
 
         {loading ? <OrderTable orders={[]} loading onOpen={onOpen} /> : null}

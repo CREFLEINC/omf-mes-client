@@ -34,6 +34,7 @@ import { OtherWarehouses } from './other-warehouses';
 import { useItemBalances, useLotBalances, usePlaceBalances, type Balance } from './queries';
 import { StockCard } from './stock-card';
 import './screen.css';
+import '../../patterns/filter-box.css';
 import '../../patterns/line-field.css';
 import '../../patterns/list-box.css';
 
@@ -388,7 +389,7 @@ export const StockInquiryScreen = () => {
           <>
             <section className="stock-inquiry__section" aria-label={t.items.legend}>
               <StickyListHead term={query}>
-                <form className="stock-inquiry__search" role="search" onSubmit={submit}>
+                <form className="stock-inquiry__search filter-box" role="search" onSubmit={submit}>
                   <label className="line-field">
                     <Icon name="search" size={18} />
                     <input
@@ -416,7 +417,7 @@ export const StockInquiryScreen = () => {
                     )}
                   </label>
                 </form>
-                <div className="stock-inquiry__title-row">
+                <div className="stock-inquiry__title-row filter-box">
                   <h2 className="stock-inquiry__title">
                     {t.items.legend}
                     {loaded ? <span className="stock-inquiry__count">{shown.length}</span> : null}
