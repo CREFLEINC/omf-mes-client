@@ -18,6 +18,7 @@ export interface PrimaryBottomAction extends BottomAction {
 
 export interface SecondaryBottomAction extends BottomAction {
   icon?: string;
+  menuOpen?: boolean;
 }
 
 export interface BottomActionBarProps {
@@ -92,7 +93,14 @@ export const BottomActionBar = ({
         <Button
           variant="outlined"
           size="xl"
-          className="bottom-action-bar__button"
+          className={
+            secondary.menuOpen === undefined
+              ? 'bottom-action-bar__button'
+              : 'bottom-action-bar__button bottom-action-bar__button--menu'
+          }
+          aria-label={secondary.menuOpen === undefined ? undefined : secondary.label}
+          aria-haspopup={secondary.menuOpen === undefined ? undefined : 'menu'}
+          aria-expanded={secondary.menuOpen}
           disabled={secondary.disabled}
           loading={secondary.busy}
           leadingIcon={
@@ -100,7 +108,7 @@ export const BottomActionBar = ({
           }
           onClick={secondary.onClick}
         >
-          {secondary.label}
+          {secondary.menuOpen === undefined ? secondary.label : <Icon name="more_vert" size={28} />}
         </Button>
       )}
       {alternatives === undefined ? null : (

@@ -750,6 +750,14 @@
   grid-template-columns: minmax(96px, max-content) minmax(0, 1fr);
 }
 
+.picking-out--issue .bottom-action-bar:has(.bottom-action-bar__button--menu) {
+  grid-template-columns: 60px minmax(0, 1fr);
+}
+
+.picking-out--issue .bottom-action-bar__button--menu[aria-haspopup='menu'] {
+  border-radius: var(--radius-md);
+}
+
 .picking-out--issue .bottom-action-bar__button:last-child {
   grid-row: 1;
   grid-column: 1;
@@ -1424,44 +1432,6 @@
 .pick-table--items tr[data-out-of-stock='true'] > td.pick-table__place {
   color: var(--on-semantic-error-container);
   font-weight: 700;
-}
-
-.other-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2, 8px);
-}
-
-.other-actions > button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2, 8px);
-  min-height: 56px;
-  padding: 8px 12px;
-  border: 1px solid var(--outline-variant);
-  background: var(--surface);
-  color: var(--on-surface);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.other-actions > button:disabled {
-  color: var(--on-surface-muted);
-  cursor: default;
-  opacity: 0.5;
-}
-
-.other-actions span {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-
-.other-actions small {
-  color: var(--on-surface-muted);
-  font-size: 12px;
 }
 
 .bag-check[data-fixing] .bag-chip[data-state='chosen'] {

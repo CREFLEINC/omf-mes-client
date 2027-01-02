@@ -19,6 +19,18 @@
   box-shadow: var(--elevation-1);
 }
 
+.action-menu--above-bottom-bar {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: calc(
+    var(--bottom-action-bar-height, 0px) +
+      var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
+  );
+  left: calc(var(--space-3) + var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
+  min-width: 208px;
+}
+
 .action-menu__item {
   display: flex;
   align-items: center;
@@ -36,6 +48,16 @@
 
 .action-menu__item + .action-menu__item {
   border-top: 1px solid var(--outline-variant);
+}
+
+.action-menu--above-bottom-bar .action-menu__item {
+  min-height: 56px;
+  padding-inline: var(--space-4);
+}
+
+.action-menu__item:disabled {
+  color: var(--state-disabled-text);
+  cursor: default;
 }
 
 .action-menu__item:focus-visible {

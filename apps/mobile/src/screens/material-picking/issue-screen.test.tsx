@@ -336,7 +336,7 @@ const openMore = async (name: string) => {
   const more = await screen.findByRole('button', { name: t.bags.more });
   await waitFor(() => expect(more).toBeEnabled());
   await userEvent.click(more);
-  await userEvent.click(await screen.findByRole('button', { name }));
+  await userEvent.click(await screen.findByRole('menuitem', { name }));
 };
 
 beforeEach(() => {
@@ -915,6 +915,19 @@ describe('스캔한 소포장 출고', () => {
 
     expect(await screen.findByText(t.sent.bundleTitle)).toBeInTheDocument();
     expect(await issues[0]!.clone().json()).toMatchObject({ bundled: true });
+  });
+
+  it('스캔한 것이 없으면 묶음으로 출고가 꺼져 있고, 메뉴를 연 채 스캔해도 메뉴가 눌리지 않는다', async () => {
+    mount();
+    await userEvent.click(await row(/WH21/));
+    const more = await screen.findByRole('button', { name: t.bags.more });
+    await waitFor(() => expect(more).toBeEnabled());
+    await userEvent.click(more);
+
+    expect(screen.getByRole('menuitem', { name: t.submitBundle })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: t.bags.fix })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('menu', { name: t.bags.more })).toBeInTheDocument();
   });
 
   it('묶음 출고가 전송 대기에 담기면 전송 뒤 묶음 라벨을 인쇄하라고 알린다', async () => {
