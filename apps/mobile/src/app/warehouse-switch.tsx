@@ -43,8 +43,7 @@ const WarehouseSheet = ({ onClose }: { onClose: () => void }) => {
         {managed.map((each, index) => {
           const isCurrent = each.warehouseId === currentId;
           const left = visibleScreens({ typeCode: each.warehouseTypeCode }).reduce(
-            (sum, screen) =>
-              sum + (countOf(screen, counts[index]?.data, each.warehouseTypeCode) ?? 0),
+            (sum, screen) => sum + (countOf(screen, counts[index]?.data) ?? 0),
             0,
           );
 

@@ -58,7 +58,7 @@ export const ShellHome = () => {
   const countAt = (screen: HomeScreen): number | undefined => {
     if (screen.to === INBOUND_RECEIPT) return expectedInbound;
     if (screen.to === MATERIAL_ISSUE) return waitingIssues;
-    return countOf(screen, counts, warehouse?.typeCode);
+    return countOf(screen, counts);
   };
 
   return (

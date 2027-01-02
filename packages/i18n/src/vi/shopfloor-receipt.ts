@@ -70,7 +70,6 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     moreLines: (count: number) => `+${String(count)}`,
     requestedOn: (date: string) => `Yêu cầu ${date}`,
     partial: 'Một phần',
-    transferFrom: (code: string) => `Chuyển từ ${code}`.trim(),
   },
   elsewhere: {
     title: (code: string) => `Vật tư này gửi đến kho ${code}`,
