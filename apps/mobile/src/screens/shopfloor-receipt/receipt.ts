@@ -2,7 +2,7 @@ import { demandLines, type components } from '@omf-mes/api-client';
 import { masterName, messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
-import { formatPackQty, type PackageUnit } from '../../patterns/package-qty';
+import { formatPackQty, withoutSingles, type PackageUnit } from '../../patterns/package-qty';
 import { plantToday } from '../../patterns/plant-time';
 import { NO_PLACES, type LinePlaces } from './placing';
 
@@ -212,7 +212,7 @@ export const groupUnitOf = (
     rest.every(
       (unit) => unit?.unitName === first.unitName && unit.qtyPerPackage === first.qtyPerPackage,
     )
-    ? first
+    ? withoutSingles(first)
     : null;
 };
 

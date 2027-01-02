@@ -88,7 +88,7 @@ export interface QueuedEntry {
 export const isItemPickOf = (entry: QueuedEntry, pickingOrderId: number): boolean =>
   Number(ITEM_PICK_PATH.exec(entry.path)?.[1] ?? Number.NaN) === pickingOrderId;
 
-const isPickOf = (entry: QueuedEntry, pickingOrderId: number): boolean =>
+export const isPickOf = (entry: QueuedEntry, pickingOrderId: number): boolean =>
   Number(PICK_PATH.exec(entry.path)?.[1] ?? Number.NaN) === pickingOrderId ||
   isItemPickOf(entry, pickingOrderId);
 

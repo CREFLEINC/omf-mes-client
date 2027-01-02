@@ -1244,6 +1244,18 @@ describe('자재 입고 화면', () => {
         expect(screen.queryByRole('button', { name: /^일괄 입고/ })).toBeNull();
       });
 
+      it('방금 모두 스캔한 출고를 일부만 스캔한 옛 작업보다 먼저 하던 작업으로 보인다', async () => {
+        await openBatchScreen();
+        await scanIn(502, 'BOX-3000');
+        await scanIn(500, 'BOX-1000', 'BOX-1001');
+        act(() => {
+          runBackStep();
+        });
+
+        const card = await screen.findByRole('region', { name: '하던 작업' });
+        expect(card).toHaveTextContent('확인한 LOT 2/2');
+      });
+
       it('모두 확인한 출고만 함께 입고하고 덜 확인한 출고는 남긴다', async () => {
         const { sent, user } = await openBatchScreen();
         await scanIn(502, 'BOX-3000');
@@ -3820,6 +3832,31 @@ describe('자재 입고 — 확인한 LOT만 먼저 입고', () => {
     const dialog = await screen.findByRole('dialog', { name: '스캔한 자재만 입고합니다' });
     expect(within(dialog).getByRole('cell', { name: '1 BAG' })).toBeTruthy();
     expect(within(dialog).getByRole('cell', { name: '2 BAG' })).toBeTruthy();
+  });
+
+  it('한 포장에 하나씩 든 자재는 피킹 화면처럼 기본 단위로 보인다', async () => {
+    const singleLot: StubRoute = {
+      match: (req) => /^\/trace\/lots\/\d+$/.test(new URL(req.url).pathname),
+      respond: (req) => {
+        const id = Number(new URL(req.url).pathname.split('/').pop());
+
+        return jsonResponse({
+          lot: {
+            lotId: id,
+            lotNo: lotNo(id - 1000),
+            package: { uomId: 2, uomCode: 'BAG', uomName: 'BAG', count: 5, qtyPerPackage: 1 },
+          },
+        });
+      },
+    };
+    mount({
+      linesById: { 500: [lot(1), lot(2), lot(3)] },
+      extra: [inTransitIssue, singleLot],
+    });
+    await openIssue();
+
+    expect(await screen.findByRole('cell', { name: '0/15 EA' })).toBeTruthy();
+    expect(screen.queryByText(/BAG/)).toBeNull();
   });
 
   it('일부만 확인하면 남는 LOT을 알리고, 확인한 LOT만 보낸다', async () => {
