@@ -33,7 +33,7 @@ export const stockTransfer = {
     title: '이동 목록',
     from: '현재 위치',
     added: '이동 목록에 추가했습니다',
-    submit: (count: number) => (count === 0 ? '위치 이동' : `위치 이동 (${String(count)}건)`),
+    submit: '위치 이동',
     problem: {
       otherWarehouse: '이 창고의 위치가 아닙니다',
       otherWarehouseWhy: '다른 창고로 보낼 때는 도착 창고를 선택해 주세요.',
@@ -102,7 +102,8 @@ export const stockTransfer = {
     wholeLotOnly: '다른 공장으로는 LOT 전량만 보낼 수 있습니다',
     wholeLotOnlyWhy: '이동 수량을 재고 수량과 같게 입력해 주세요.',
   },
-  submitShip: (count: number) => (count === 0 ? '보내기' : `보내기 (${String(count)}건)`),
+  submitShip: '보내기',
+  submitCount: (count: number) => `${String(count)}건`,
   submitArrive: '이동 완료',
   noWorker: '사번을 먼저 확인해 주세요',
   noLine: '반출할 LOT을 스캔하고 수량을 입력해 주세요',

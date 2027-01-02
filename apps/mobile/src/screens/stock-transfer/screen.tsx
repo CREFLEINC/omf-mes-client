@@ -1034,7 +1034,8 @@ export const StockTransferScreen = () => {
       {view === 'arrivals' ? null : (
         <BottomActionBar
           primary={{
-            label: inside ? t.inside.submit(lines.length) : t.submitShip(lines.length),
+            label: inside ? t.inside.submit : t.submitShip,
+            note: lines.length === 0 ? undefined : t.submitCount(lines.length),
             disabled: !ready || Boolean(checkingScan) || scans.waiting.length > 0,
             onClick: () => void submit(),
           }}

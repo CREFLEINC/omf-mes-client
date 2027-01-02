@@ -566,7 +566,7 @@ describe('재고 이동 화면', () => {
     scanInto(SCAN, LOT_NO);
 
     expect(await screen.findByText('보낼 목록에 추가했습니다')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '보내기 (1건)' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '보내기 1건' })).toBeDisabled();
   });
 
   it('앞 LOT 을 조회하는 동안 찍은 LOT 도 순서대로 모두 담는다', async () => {
@@ -575,7 +575,7 @@ describe('재고 이동 화면', () => {
 
     scanFast(SCAN, [LOT_NO, OTHER_LOT_NO]);
 
-    expect(await screen.findByRole('button', { name: '보내기 (2건)' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: '보내기 2건' })).toBeTruthy();
   });
 
   it('없는 라벨 뒤에 이어 찍은 LOT 도 담는다', async () => {
@@ -584,7 +584,7 @@ describe('재고 이동 화면', () => {
 
     scanFast(SCAN, [UNKNOWN_CODE, LOT_NO, OTHER_LOT_NO]);
 
-    expect(await screen.findByRole('button', { name: '보내기 (2건)' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: '보내기 2건' })).toBeTruthy();
   });
 
   it('도착 화면이 열리기 전에 이어 찍은 LOT 도 받을 목록에서 확인한다', async () => {

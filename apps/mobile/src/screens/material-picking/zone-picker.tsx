@@ -52,7 +52,8 @@ const ZoneDialog = ({ zones, chosen, others, leftIn, onChoose, onClose }: ZoneDi
       open
       title={t.title}
       cancelLabel={t.cancel}
-      proceedLabel={draft.size === 0 ? t.showAll : t.show(draft.size, leftIn(draft))}
+      proceedLabel={draft.size === 0 ? t.showAll : t.show}
+      proceedNote={draft.size === 0 ? undefined : t.shown(draft.size, leftIn(draft))}
       onCancel={onClose}
       onProceed={() => {
         onChoose(sortedNames(zones, draft));

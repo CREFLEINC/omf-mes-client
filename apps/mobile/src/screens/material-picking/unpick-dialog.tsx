@@ -44,7 +44,8 @@ export const UnpickDialog = ({
         </>
       }
       cancelLabel={t.unpick.back}
-      proceedLabel={picked.length === 0 ? t.unpick.proceed : t.unpick.proceedCount(picked.length)}
+      proceedLabel={t.unpick.proceed}
+      proceedNote={picked.length === 0 ? undefined : t.unpick.count(picked.length)}
       proceedDisabled={picked.length === 0}
       onCancel={onCancel}
       onProceed={() => {

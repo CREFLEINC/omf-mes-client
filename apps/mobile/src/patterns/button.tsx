@@ -1,12 +1,14 @@
-import { Button as DsButton, type ButtonProps } from '@crefle/web-ui';
+import { Button as DsButton, type ButtonProps as DsButtonProps } from '@crefle/web-ui';
 import { forwardRef } from 'react';
 
 import './button.css';
 
-export type { ButtonProps };
+export interface ButtonProps extends DsButtonProps {
+  note?: string | undefined;
+}
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ variant = 'filled', size = 'md', className, ...rest }, ref) => (
+  ({ variant = 'filled', size = 'md', className, note, children, ...rest }, ref) => (
     <DsButton
       ref={ref}
       variant={variant}
@@ -15,7 +17,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         .filter((name) => name !== undefined && name !== '')
         .join(' ')}
       {...rest}
-    />
+    >
+      {note === undefined ? (
+        children
+      ) : (
+        <span className="pda-button__lines">
+          <span>{children}</span> <small>{note}</small>
+        </span>
+      )}
+    </DsButton>
   ),
 );
 

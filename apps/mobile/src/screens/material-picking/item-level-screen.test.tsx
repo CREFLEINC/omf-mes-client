@@ -1024,7 +1024,9 @@ describe('품목 단위 지시서 피킹', () => {
     const choose = async (name: RegExp, items: number) => {
       const dialog = await openZones();
       await userEvent.click(within(dialog).getByRole('button', { name }));
-      await userEvent.click(within(dialog).getByRole('button', { name: t.zones.show(1, items) }));
+      await userEvent.click(
+        within(dialog).getByRole('button', { name: `${t.zones.show} ${t.zones.shown(1, items)}` }),
+      );
     };
     const pickLot = async (code: string) => {
       scanLikeDevice(`LOT-${code}`);
@@ -1063,7 +1065,9 @@ describe('품목 단위 지시서 피킹', () => {
       expect(savedZones).toEqual([]);
 
       await userEvent.click(taken);
-      await userEvent.click(within(dialog).getByRole('button', { name: /^1/ }));
+      await userEvent.click(
+        within(dialog).getByRole('button', { name: `${t.zones.show} ${t.zones.shown(1, 2)}` }),
+      );
 
       await waitFor(() => expect(savedZones).toEqual([['K-45']]));
     });
@@ -1118,7 +1122,9 @@ describe('품목 단위 지시서 피킹', () => {
       fireEvent.click(first);
 
       expect(at).toHaveBeenCalled();
-      expect(within(dialog).getByRole('button', { name: t.zones.show(3, 25) })).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole('button', { name: `${t.zones.show} ${t.zones.shown(3, 25)}` }),
+      ).toBeInTheDocument();
       Reflect.deleteProperty(document, 'elementFromPoint');
     });
 

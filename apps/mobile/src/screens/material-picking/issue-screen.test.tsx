@@ -310,9 +310,14 @@ const label = (n: number) => `${BOX}-S${String(n)}`;
 const row = (name: RegExp) => screen.findByRole('button', { name });
 const orderRow = async (name: RegExp) => (await row(name)).closest('tr');
 const card = () => screen.findByRole('region', { name: t.issueScreen.card });
-const issueButton = (count: number) => screen.findByRole('button', { name: t.bags.issue(count) });
+const issueButton = (count: number) =>
+  screen.findByRole('button', {
+    name: count === 0 ? t.bags.issue : `${t.bags.issue} ${t.bags.count(count)}`,
+  });
 const passPartial = async (count: number) => {
-  const only = screen.queryByRole('button', { name: t.bags.issueOnly(t.bags.count(count)) });
+  const only = screen.queryByRole('button', {
+    name: `${t.bags.issue} ${t.bags.only(t.bags.count(count))}`,
+  });
   if (only !== null) await userEvent.click(only);
 };
 const issueNow = async (count: number) => {
@@ -606,7 +611,9 @@ describe('스캔한 소포장 출고', () => {
     const button = await issueButton(1);
     await waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
-    const only = await screen.findByRole('button', { name: t.bags.issueOnly(t.bags.count(1)) });
+    const only = await screen.findByRole('button', {
+      name: `${t.bags.issue} ${t.bags.only(t.bags.count(1))}`,
+    });
     act(() => {
       only.click();
       only.click();
@@ -660,7 +667,7 @@ describe('스캔한 소포장 출고', () => {
     const { issues } = mount({ issueScans: [scansOf(8, [102])] });
     await userEvent.click(await row(/WH21/));
     await waitFor(() => expect(scanTotal()).toBe('1/3'));
-    expect(screen.getByRole('button', { name: t.bags.issueNone })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.bags.issue })).toBeDisabled();
 
     scanLikeDevice(label(2));
     expect(await screen.findByText(t.bags.again)).toBeInTheDocument();
@@ -936,7 +943,9 @@ describe('스캔한 소포장 출고', () => {
 
       await ask();
       await userEvent.click(
-        await screen.findByRole('button', { name: t.bags.issueOnly(t.bags.count(1)) }),
+        await screen.findByRole('button', {
+          name: `${t.bags.issue} ${t.bags.only(t.bags.count(1))}`,
+        }),
       );
       await waitFor(() => expect(issues).toHaveLength(1));
       expect(await linesOf(issues[0])).toEqual([expect.objectContaining({ lotId: 101 })]);
@@ -987,7 +996,7 @@ describe('대차 출고', () => {
     }
   };
   const issueCarts = async (what: string) => {
-    const button = await screen.findByRole('button', { name: t.cart.issue(what) });
+    const button = await screen.findByRole('button', { name: `${t.bags.issue} ${what}` });
     await waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
   };
@@ -1001,7 +1010,7 @@ describe('대차 출고', () => {
     await open();
 
     await waitFor(() => expect(scanTotal()).toBe('0/3'));
-    expect(await screen.findByRole('button', { name: t.bags.issueNone })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: t.bags.issue })).toBeDisabled();
     await scanCarts(1);
     await issueCarts(t.cart.count(1));
 
@@ -1062,7 +1071,7 @@ describe('대차 출고', () => {
     scanLikeDevice(cartLabel(501));
 
     expect(await screen.findByRole('link', { name: t.cart.toPicking })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.bags.issueNone })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.bags.issue })).toBeDisabled();
   });
 
   it.each([
@@ -1173,9 +1182,13 @@ describe('소포장 수 고치기', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '230007-S1 확인함' }));
     await userEvent.click(screen.getByRole('button', { name: '230007-S3 확인 전' }));
-    await userEvent.click(screen.getByRole('button', { name: t.bags.fixProceed(2) }));
+    await userEvent.click(
+      screen.getByRole('button', { name: `${t.bags.fixSubmit} ${t.bags.fixCount(2)}` }),
+    );
     const dialog = await screen.findByRole('dialog', { name: t.bags.fixTitle(2) });
-    await userEvent.click(within(dialog).getByRole('button', { name: t.bags.fixProceed(2) }));
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: `${t.bags.fixSubmit} ${t.bags.fixCount(2)}` }),
+    );
 
     expect(await screen.findByText(t.bags.fixDone(2))).toBeInTheDocument();
     expect(new URL(unpicks[0]!.url).pathname).toBe(
@@ -1192,8 +1205,10 @@ describe('소포장 수 고치기', () => {
 
     const all = screen.getByRole('button', { name: /전체$/ });
     await userEvent.click(all);
-    expect(screen.getByRole('button', { name: t.bags.fixProceed(2) })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: `${t.bags.fixSubmit} ${t.bags.fixCount(2)}` }),
+    ).toBeInTheDocument();
     await userEvent.click(all);
-    expect(screen.getByRole('button', { name: t.bags.fixNone })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.bags.fixSubmit })).toBeInTheDocument();
   });
 });

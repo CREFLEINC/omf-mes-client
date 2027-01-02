@@ -712,7 +712,8 @@ export const PendingLotPanel = ({
       {(kind === 'confirm' || kind === 'record') && verdict !== null ? (
         <BottomActionBar
           primary={{
-            label: many ? d.confirmCount(lots.length) : d.confirmUndesignated,
+            label: d.confirmUndesignated,
+            note: many ? d.lotCount(lots.length) : undefined,
             disabled: busy,
             onClick: () => void record(verdict, kind === 'confirm'),
           }}
@@ -805,11 +806,12 @@ export const PendingLotPanel = ({
               variant="outlined"
               size="lg"
               disabled={busy || chosen.length === 0}
+              note={chosen.length === 0 ? undefined : d.lotCount(chosen.length)}
               onClick={() => {
                 setUnscanning(true);
               }}
             >
-              {d.unscan(chosen.length)}
+              {d.unscanDialog.proceed}
             </Button>
           </div>
         </Dialog>

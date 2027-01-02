@@ -193,21 +193,23 @@ export const ItemLots = ({
               <Button
                 variant="outlined"
                 disabled={!editable || chosen.length === 0}
+                note={chosen.length === 0 ? undefined : t.lots.count(chosen.length)}
                 onClick={() => {
                   setConfirming(true);
                 }}
               >
-                {t.lots.unregister(chosen.length)}
+                {t.lots.unregister}
               </Button>
               <Button
                 variant="outlined"
                 className="item-lots__close"
                 disabled={closeLock !== null || closing}
                 loading={closing}
+                note={t.lots.count(detail.lotCount)}
                 aria-describedby={closeLock === null ? undefined : lockId}
                 onClick={onCloseItem}
               >
-                {t.close.one(detail.lotCount)}
+                {t.close.one}
               </Button>
             </div>
             {closeLock === null ? null : (

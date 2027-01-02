@@ -342,13 +342,13 @@ describe('이 창고 안에서 이동', () => {
 
     scanInto(SCAN, LOT_NO);
     expect(await screen.findByText('보낼 목록에 추가했습니다')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '보내기 (1건)' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '보내기 1건' })).toBeDisabled();
 
     scanInto(SCAN, TO_CODE);
 
     expect(await screen.findByText(`${TO_NAME} 위치가 도착 위치로 선택되었습니다`)).toBeTruthy();
     expect(screen.getByRole('region', { name: '도착 위치' })).toHaveTextContent(TO_NAME);
-    await user.click(screen.getByRole('button', { name: '위치 이동 (1건)' }));
+    await user.click(screen.getByRole('button', { name: '위치 이동 1건' }));
 
     expect(await screen.findByText(resultTitle('ABC-123 120 EA 이동 완료'))).toBeTruthy();
     expect(seen).toHaveLength(1);
@@ -373,7 +373,7 @@ describe('이 창고 안에서 이동', () => {
     await screen.findByText(`${TO_NAME} 위치가 도착 위치로 선택되었습니다`);
     scanInto(SCAN, LOT_NO);
 
-    expect(await screen.findByRole('button', { name: '위치 이동 (1건)' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: '위치 이동 1건' })).toBeEnabled();
   });
 
   it('이동 목록에 현재 위치 칸을 두어 어디서 빼는지 보인다', async () => {
@@ -477,7 +477,7 @@ describe('이 창고 안에서 이동', () => {
     scanInto(SCAN, TO_CODE);
 
     expect(await screen.findByText('이미 이 위치에 있는 자재입니다 (No 1)')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '보내기 (1건)' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '보내기 1건' })).toBeDisabled();
   });
 
   it('도착 위치를 정한 뒤, 이미 그 위치에 있는 자재를 스캔하면 목록에 넣지 않는다', async () => {
@@ -492,7 +492,7 @@ describe('이 창고 안에서 이동', () => {
     scanInto(SCAN, OTHER_LOT_NO);
 
     expect(await screen.findByText('이미 도착 위치에 있는 자재입니다')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '위치 이동 (1건)' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '위치 이동 1건' })).toBeEnabled();
   });
 
   it('자재를 둘 수 없는 위치 라벨은 도착 위치로 받지 않는다', async () => {

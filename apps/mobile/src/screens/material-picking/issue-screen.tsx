@@ -970,7 +970,8 @@ export const MaterialIssueScreen = () => {
       {fixing ? (
         <BottomActionBar
           primary={{
-            label: chosenBags.size === 0 ? t.bags.fixNone : t.bags.fixProceed(chosenBags.size),
+            label: t.bags.fixSubmit,
+            note: chosenBags.size === 0 ? undefined : t.bags.fixCount(chosenBags.size),
             busy,
             disabled: busy || !loaded || chosenBags.size === 0 || pendingUnpick,
             onClick: () => {
@@ -982,12 +983,8 @@ export const MaterialIssueScreen = () => {
       ) : (
         <BottomActionBar
           primary={{
-            label:
-              chosenCarts.length > 0
-                ? t.cart.issue(sendingText)
-                : scannedLoose.length === 0
-                  ? t.bags.issueNone
-                  : t.bags.issue(scannedLoose.length),
+            label: t.bags.issue,
+            note: chosenCarts.length + scannedLoose.length === 0 ? undefined : sendingText,
             busy: busy && !bundling,
             disabled: issueLocked,
             onClick: () => {
@@ -1014,7 +1011,8 @@ export const MaterialIssueScreen = () => {
       <ConfirmDialog
         open={dialog === 'partial' || dialog === 'partialBundle'}
         title={t.bags.partialTitle(leftText)}
-        cancelLabel={t.bags.issueOnly(sendingText)}
+        cancelLabel={t.bags.issue}
+        cancelNote={t.bags.only(sendingText)}
         proceedLabel={t.bags.keepScanning}
         onCancel={() => {
           setDialog(null);
@@ -1031,7 +1029,8 @@ export const MaterialIssueScreen = () => {
         open={dialog === 'fix'}
         title={t.bags.fixTitle(chosenBags.size)}
         cancelLabel={t.bags.fixCancel}
-        proceedLabel={t.bags.fixProceed(chosenBags.size)}
+        proceedLabel={t.bags.fixSubmit}
+        proceedNote={t.bags.fixCount(chosenBags.size)}
         onCancel={() => {
           setDialog(null);
         }}

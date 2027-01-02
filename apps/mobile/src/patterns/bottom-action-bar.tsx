@@ -12,6 +12,7 @@ export interface BottomAction {
 }
 
 export interface PrimaryBottomAction extends BottomAction {
+  note?: string | undefined;
   lockReason?: string;
 }
 
@@ -80,6 +81,7 @@ export const BottomActionBar = ({
           className="bottom-action-bar__button"
           disabled={primary.disabled}
           loading={primary.busy}
+          note={primary.note}
           aria-describedby={locked ? reasonId : undefined}
           onClick={primary.onClick}
         >
