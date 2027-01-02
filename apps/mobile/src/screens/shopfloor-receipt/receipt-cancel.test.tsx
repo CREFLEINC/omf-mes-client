@@ -16,6 +16,7 @@ import {
   renderWithProviders,
   itemTextsResponse,
 } from '../../test/api-harness';
+import { answerReceiptLookup } from './lookup-stub';
 import { waitingIssueKeys } from './queries';
 import { ShopfloorReceiptScreen } from './screen';
 
@@ -289,7 +290,7 @@ const mount = (options: Options = {}) => {
         <ShopfloorReceiptScreen />
       </SignedIn>
     </MemoryRouter>,
-    { fetch: createStubFetch([{ match: () => true, respond }]), queryClient },
+    { fetch: answerReceiptLookup(createStubFetch([{ match: () => true, respond }])), queryClient },
   );
 
   return { cancels, listQueries, queryClient, server };

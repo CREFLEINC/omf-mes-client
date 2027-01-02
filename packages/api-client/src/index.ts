@@ -219,4 +219,5 @@ export type { components as PlanningComponents } from './generated/planning-cale
 export type { components as MaterialComponents } from './generated/release-materials';
 export type { PutawayBatch, PutawayBatchItem } from './putaway-batch';
 export type { PickingZoneSelection } from './picking-zones';
+export type { ReceiptLookup, ReceiptLookupCandidate } from './receipt-lookup';
 export type { PickingIssueScan, PickingIssueScanBody } from './picking-issue-scans';

@@ -14,6 +14,7 @@ import type { PutawayBatchPaths } from './putaway-batch';
 import type { LightReadPaths } from './light-reads';
 import type { ListExtraPaths } from './list-extras';
 import type { MaterialStockPaths } from './material-stock';
+import type { ReceiptLookupPaths } from './receipt-lookup';
 import type { WarehouseInOutPaths } from './warehouse-in-outs';
 import type {
   components as PlanningComponents,
@@ -2182,6 +2183,7 @@ export type ApiPaths = Omit<
   MaterialReadinessPaths &
   MaterialStockPaths &
   WarehouseInOutPaths &
+  ReceiptLookupPaths &
   ListExtraPaths &
   LightReadPaths &
   PickingZonePaths &

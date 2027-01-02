@@ -19,6 +19,7 @@ import { hasUnsavedWork } from '../../patterns/unsaved-guard';
 import { signal } from '../../patterns/scan-feedback';
 import { LIST_REFRESH_MS } from '../../patterns/list-refresh';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { answerReceiptLookup } from './lookup-stub';
 import { PROGRESS_KEY } from './progress';
 import { ShopfloorReceiptScreen } from './screen';
 
@@ -420,7 +421,9 @@ const mount = (options: Options = {}) =>
         <ShopfloorReceiptScreen />
       </SignedIn>
     </MemoryRouter>,
-    { fetch: createStubFetch([...(options.extra ?? []), ...routes(options)]) },
+    {
+      fetch: answerReceiptLookup(createStubFetch([...(options.extra ?? []), ...routes(options)])),
+    },
   );
 
 const scan = (code: string) => {
