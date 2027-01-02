@@ -336,12 +336,12 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     ).toBeInTheDocument();
   });
 
-  it('생산 창고에 연결된 기기에는 자재 입고에 받을 출고와 도착할 재고 이동 건수를 더해 보이고, 재고 이동에는 붙이지 않는다', async () => {
+  it('생산 창고에 연결된 기기에는 자재 입고에 받을 요청과 도착할 재고 이동 건수를 더해 보이고, 재고 이동에는 붙이지 않는다', async () => {
     token.value = tokenFor(9001);
     setup({
       warehouseName: '합성 생산창고',
       warehouse: { code: 'S210', typeCode: 'PRODUCTION' },
-      counts: { ...COUNTS, shopfloorReceipt: 4 },
+      counts: { ...COUNTS, shopfloorReceiptOrder: 4 },
     });
 
     const receipt = await screen.findByRole('link', {
@@ -351,18 +351,23 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     expect(screen.getByRole('link', { name: messages.stockTransfer.title })).toBeInTheDocument();
   });
 
-  it('덜 받아서 나머지를 받을 출고도 자재 입고 건수에 더한다', async () => {
+  it('자재 입고 건수는 출고 전표 수가 아니라 받을 요청 수다', async () => {
     token.value = tokenFor(9001);
     setup({
       warehouseName: '합성 생산창고',
       warehouse: { code: 'S210', typeCode: 'PRODUCTION' },
-      counts: { ...COUNTS, shopfloorReceipt: 4, shopfloorReceiptPartial: 2 },
+      counts: {
+        ...COUNTS,
+        shopfloorReceipt: 9,
+        shopfloorReceiptPartial: 2,
+        shopfloorReceiptOrder: 4,
+      },
     });
 
     const receipt = await screen.findByRole('link', {
-      name: t.workCount.label(messages.shopfloorReceipt.title, 8),
+      name: t.workCount.label(messages.shopfloorReceipt.title, 6),
     });
-    expect(within(receipt).getByText('8')).toBeInTheDocument();
+    expect(within(receipt).getByText('6')).toBeInTheDocument();
   });
 
   it('생산 창고에 연결된 기기에는 반납 입고에 입고 안 된 생산 POP 반납 LOT 수를 붙인다(#3115)', async () => {

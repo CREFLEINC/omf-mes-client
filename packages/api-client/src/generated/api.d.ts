@@ -22872,6 +22872,10 @@ export interface paths {
           issueWaiting?: boolean;
           /** @description 이 LOT 이 출고 대기인 지시서만 — 라벨을 스캔해 찾는다. LOT 번호 전체가 같아야 한다. 피킹 때 나눈 LOT 과 나누지 않고 집은 LOT 을 모두 찾고, 여러 지시서가 나눠 집었으면 모두 준다. 집은 것을 모두 나눈 원래 LOT · 이미 출고한 LOT · 없는 LOT 이면 빈 목록이다. 근거: 사용자 승인 2026-12-30(피킹 라벨 규칙 · 포장 단위 등록 · 출고 대기 조회) */
           waitingLotNo?: string;
+          /** @description 받을 창고 — 다른 창고에서 이 창고로 보낼 자재 출고 요청의 지시서만. 같은 창고 안의 라인 출고와 출하 피킹은 빠진다. 단말은 자기 창고만 보낼 수 있고(다른 창고 · 창고 없는 단말은 401), 이때는 보낼 창고로 좁히지 않는다. warehouseId 를 함께 보내면 그 창고에서 보낼 것만이다. 비우면 지금과 같다. 근거: omf-mes-client#3140(사용자 결정 2026-12-28) */
+          toWarehouseId?: number;
+          /** @description 참이면 받을 출고가 남은 지시서만 — 다른 창고로 보냈고, 한 번도 안 받았거나 덜 받은 출고가 하나라도 있다. 지금까지 나온 것을 다 받았거나 되돌림 · 분실로 모두 처리하면 빠지고, 새로 출고하거나 입고를 취소하면 다시 나온다. 창고가 지정된 단말은 toWarehouseId 에 자기 창고를 함께 보낸다. 창고가 없는 단말은 단말 공장의 생산 창고로 온 것 전체다. 거짓이거나 비우면 거르지 않는다. 다른 조건과 함께 보내면 모두 건다. 단말의 건수는 GET /app/terminal-work-counts 의 shopfloorReceiptOrder 와 같다. 근거: PDA 자재 입고(M-01-09) 요청 단위 목록 · 사용자 승인 2027-01-02 */
+          shopfloorReceiptWaiting?: boolean;
           page?: number;
           size?: number;
         };
@@ -66691,6 +66695,11 @@ export interface components {
        */
       issuedItemCount?: number;
       /**
+       * @description 입고를 마친 품목 수 — issuedItemCount 에 드는 품목 가운데 이 지시서의 출고 줄에 더 받을 양(출고 상세 lines[].remainingQty)이 하나도 없는 것이다. itemCount 와 함께 「5/18」로 보인다. 항상 issuedItemCount 이하다. 일부만 출고했거나 일부만 받은 품목은 세지 않는다. 되돌림 · 분실로 처리(결재 대기 포함)해 남은 양이 0 이 된 줄은 더 받을 것이 없는 것으로 본다. 입고를 취소하면 다시 줄어든다. 재생재로 보낸 양은 신재 품목으로 센다. 같은 창고 안의 라인 출고와 출하 피킹은 0. 근거: PDA 자재 입고(M-01-09) 요청 단위 목록 · 사용자 승인 2027-01-02
+       * @example 1
+       */
+      receivedItemCount?: number;
+      /**
        * @description 집은 LOT 수 — 집은 양이 있는 줄의 LOT 수(0 이면 「피킹 0건」). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
        * @example 0
        */
@@ -72189,6 +72198,11 @@ export interface components {
        * @example 1
        */
       shopfloorReceiptPartial?: number;
+      /**
+       * @description 모바일 생산창고 입고(M-01-09) 요청 단위 목록 — 받을 출고가 남은 피킹 지시서 수. GET /logistics/picking-orders?shopfloorReceiptWaiting=true(창고가 지정된 단말은 toWarehouseId=단말 창고)의 건수와 같다. shopfloorReceipt · shopfloorReceiptPartial 은 출고 전표 수라 이 값과 다르다. 근거: 사용자 승인 2027-01-02
+       * @example 2
+       */
+      shopfloorReceiptOrder?: number;
       /**
        * @description 모바일 반납 입고 — 생산 POP 반납 자재 목록에서 미입고량(fieldReturnPendingQty)이 양수인 LOT 수. 단말 공장 전체에서 세며 단말 창고가 있으면 그 창고에서 출고된 LOT만 센다. 일부 입고한 LOT도 남은 양이 있으면 한 건이다.
        * @example 2

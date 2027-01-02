@@ -691,12 +691,224 @@ describe('자재 입고 화면', () => {
       const row = open.closest('tr') as HTMLElement;
       expect(row).toHaveTextContent('RM-1001');
       expect(row).toHaveTextContent('외 1종');
-      expect(row).toHaveTextContent('0/3');
+      expect(row).not.toHaveTextContent('/3');
 
       await userEvent.setup().click(row);
 
       expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
       expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
+    });
+
+    describe('피킹 요청마다 한 줄', () => {
+      const ORDER_NO = 'MIR-20261215-0001';
+      const order = (overrides: Record<string, unknown> = {}) => ({
+        pickingOrderId: 300,
+        pickingOrderNo: 'PK-300',
+        issueRequestNo: ORDER_NO,
+        statusCode: 'REGISTERED',
+        itemCount: 18,
+        issuedItemCount: 9,
+        receivedItemCount: 5,
+        leadItem: { itemId: 100, itemCode: 'RM-1001', itemName: '원자재' },
+        planDate: '2026-12-31',
+        demandWorkOrders: [
+          {
+            workOrderId: 1,
+            workOrderNo: 'WO-1',
+            productionLine: {
+              productionLineId: 1,
+              lineCode: 'L1',
+              lineName: 'FS-54x',
+              nameVi: null,
+            },
+            item: { itemId: 9, itemCode: 'P-9', itemName: 'FS-540 BLACK', nameVi: null },
+          },
+        ],
+        ...overrides,
+      });
+      const ordersRoute = (items: () => unknown[], asked: URLSearchParams[] = []): StubRoute => ({
+        match: (req) => new URL(req.url).pathname === '/logistics/picking-orders',
+        respond: (req) => {
+          asked.push(new URL(req.url).searchParams);
+          return jsonResponse({ items: items(), page });
+        },
+      });
+      const issuesRoute = (items: () => unknown[]): StubRoute => ({
+        match: waitingRoute([]).match,
+        respond: () => jsonResponse({ items: items(), page }),
+      });
+      const SECOND = waitingIssue({
+        goodsIssueId: 501,
+        goodsIssueNo: SECOND_ISSUE_NO,
+        issuedAt: '2026-12-15T02:00:00Z',
+      });
+      const openRequest = () => screen.findByRole('button', { name: `${ORDER_NO} 수령` });
+
+      it('요청의 입고 진척을 보이고, 누르면 그 요청에서 나온 출고만 보이며 뒤로 가면 목록으로 돌아온다', async () => {
+        token.value = tokenFor(55);
+        const asked: URLSearchParams[] = [];
+        const other = waitingIssue({
+          goodsIssueId: 502,
+          goodsIssueNo: 'GI-2026-000502',
+          sourceDocumentId: 301,
+        });
+        mount({
+          extra: [
+            terminalRoute(51),
+            ordersRoute(
+              () => [
+                order(),
+                order({
+                  pickingOrderId: 301,
+                  issueRequestNo: 'MIR-20261215-0002',
+                  demandWorkOrders: [],
+                }),
+              ],
+              asked,
+            ),
+            issuesRoute(() => [waitingIssue({}), SECOND, other]),
+          ],
+        });
+
+        const row = (await openRequest()).closest('tr') as HTMLElement;
+        expect(row).toHaveTextContent('FS-540 BLACK');
+        expect(row).toHaveTextContent('자재 18종');
+        expect(row).toHaveTextContent('FS-54x');
+        expect(within(row).getByRole('img', { name: '입고 5/18' })).toBeTruthy();
+        expect(
+          screen.getByRole('button', { name: 'MIR-20261215-0002 수령' }).closest('tr'),
+        ).toHaveTextContent('생산라인 미지정');
+        expect(screen.getByRole('heading', { name: '입고 대기2' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /^GI-/ })).toBeNull();
+        expect(asked[0]?.get('shopfloorReceiptWaiting')).toBe('true');
+        expect(asked[0]?.get('toWarehouseId')).toBe('51');
+
+        await userEvent.setup().click(row);
+
+        expect(await screen.findByRole('region', { name: 'FS-540 BLACK' })).toBeTruthy();
+        expect(screen.getByRole('img', { name: '입고 5/18' })).toBeTruthy();
+        expect(screen.getAllByRole('button', { name: /^GI-.* 수령$/ })).toHaveLength(2);
+        expect(screen.queryByRole('button', { name: 'GI-2026-000502 수령' })).toBeNull();
+
+        act(() => {
+          runBackStep();
+        });
+        expect(await openRequest()).toBeTruthy();
+      });
+
+      it('제품명으로도 요청을 찾고, 한 출고에만 맞는 검색어로 찾아도 그 요청의 출고를 모두 보인다', async () => {
+        token.value = tokenFor(55);
+        const user = userEvent.setup();
+        mount({
+          extra: [
+            terminalRoute(51),
+            ordersRoute(() => [order()]),
+            issuesRoute(() => [
+              waitingIssue({}),
+              {
+                ...SECOND,
+                leadItem: { itemId: 101, itemCode: 'AD0303-00037', itemName: '부자재' },
+              },
+            ]),
+          ],
+        });
+        await openRequest();
+        await user.click(screen.getByRole('button', { name: '필터' }));
+        const field = screen.getByRole('searchbox');
+        await user.type(field, '540 black');
+        expect(await openRequest()).toBeTruthy();
+
+        await user.clear(field);
+        await user.type(field, 'AD0303');
+        await user.click(await openRequest());
+
+        expect(await screen.findAllByRole('button', { name: /^GI-.* 수령$/ })).toHaveLength(2);
+      });
+
+      it('받을 출고가 한 건인 요청은 바로 입고 화면을 연다', async () => {
+        token.value = tokenFor(55);
+        mount({
+          extra: [
+            terminalRoute(51),
+            ordersRoute(() => [order()]),
+            issuesRoute(() => [waitingIssue({})]),
+          ],
+        });
+
+        await userEvent.setup().click(await openRequest());
+
+        expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
+      });
+
+      it('연 요청의 출고에서 뒤로 가면 그 요청의 출고 목록으로 돌아온다', async () => {
+        token.value = tokenFor(55);
+        const user = userEvent.setup();
+        mount({
+          extra: [
+            terminalRoute(51),
+            ordersRoute(() => [order()]),
+            issuesRoute(() => [waitingIssue({}), SECOND]),
+          ],
+        });
+
+        await user.click(await openRequest());
+        await user.click(await screen.findByRole('button', { name: `${ISSUE_NO} 수령` }));
+        await screen.findByRole('region', { name: ISSUE_NO });
+        act(() => {
+          runBackStep();
+        });
+
+        expect(await screen.findByRole('region', { name: 'FS-540 BLACK' })).toBeTruthy();
+      });
+
+      it('연 요청에서 받을 출고가 없어지면 목록으로 돌아온다', async () => {
+        token.value = tokenFor(55);
+        const runs: (() => void)[] = [];
+        const start = window.setInterval.bind(window);
+        vi.spyOn(window, 'setInterval').mockImplementation(((run: () => void, ms?: number) => {
+          if (ms === 10_000) runs.push(run);
+          return start(run, ms);
+        }) as typeof window.setInterval);
+        let left = true;
+        mount({
+          extra: [
+            terminalRoute(51),
+            ordersRoute(() => (left ? [order()] : [])),
+            issuesRoute(() => (left ? [waitingIssue({}), SECOND] : [])),
+          ],
+        });
+        await userEvent.setup().click(await openRequest());
+        await screen.findByRole('region', { name: 'FS-540 BLACK' });
+
+        left = false;
+        act(() => {
+          for (const run of runs) run();
+        });
+
+        expect(await screen.findByText('이 창고로 받을 자재가 없습니다')).toBeTruthy();
+      });
+
+      it('요청 목록에 없는 출고는 지금처럼 출고마다 보여 받을 수 있게 한다', async () => {
+        token.value = tokenFor(55);
+        mount({
+          extra: [
+            terminalRoute(51),
+            ordersRoute(() => [order()]),
+            issuesRoute(() => [
+              waitingIssue({}),
+              waitingIssue({
+                goodsIssueId: 502,
+                goodsIssueNo: 'GI-2026-000502',
+                sourceDocumentId: 999,
+              }),
+            ]),
+          ],
+        });
+
+        expect(await openRequest()).toBeTruthy();
+        const rest = screen.getByRole('button', { name: 'GI-2026-000502 수령' }).closest('tr');
+        expect(within(rest as HTMLElement).getByText('2')).toBeTruthy();
+      });
     });
 
     describe('필터', () => {
@@ -1032,7 +1244,7 @@ describe('자재 입고 화면', () => {
       await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
       expect(await screen.findByText(resultTitle('RM-1001 500 EA 전송 대기'))).toBeTruthy();
-      expect(await screen.findByRole('region', { name: '받을 자재' })).toBeTruthy();
+      expect(await screen.findByRole('region', { name: '입고 대기' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
 
       connected = true;
@@ -1085,7 +1297,7 @@ describe('자재 입고 화면', () => {
 
       expect(screen.getByRole('button', { name: `${SECOND_ISSUE_NO} 수령` })).toBeTruthy();
       expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
-      expect(screen.getByRole('heading', { name: '받을 자재1' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: '입고 대기1' })).toBeTruthy();
     });
 
     it('전송 대기였던 입고를 서버가 거절하면 전송 완료로 알리지 않는다', async () => {
@@ -1196,7 +1408,7 @@ describe('자재 입고 화면', () => {
       });
       const row = async () =>
         (await screen.findByRole('button', { name: `${ISSUE_NO} 수령` })).closest('tr');
-      expect(await row()).toHaveTextContent('0/3');
+      expect(await row()).not.toHaveTextContent('스캔');
       scan(ISSUE_NO);
       await confirmByLabel();
 
@@ -1205,7 +1417,7 @@ describe('자재 입고 화면', () => {
       });
 
       expect(screen.queryByRole('dialog')).toBeNull();
-      expect(await row()).toHaveTextContent('1/3');
+      expect(await row()).toHaveTextContent('스캔 1/3');
     });
 
     it('창고가 없는 단말(공장 전체)이면 도착 창고를 묻지 않고 공장의 받을 출고를 모두 보인다(#2600)', async () => {
@@ -1242,7 +1454,7 @@ describe('자재 입고 화면', () => {
       });
 
       expect(asked).toHaveLength(0);
-      expect(screen.queryByRole('region', { name: '받을 자재' })).toBeNull();
+      expect(screen.queryByRole('region', { name: '입고 대기' })).toBeNull();
     });
 
     const PARTIAL = waitingIssue({
@@ -1485,7 +1697,7 @@ describe('자재 입고 화면', () => {
           await new Promise((resolve) => setTimeout(resolve, 50));
         });
 
-        expect(screen.getByRole('heading', { name: '받을 자재' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: '입고 대기' })).toBeTruthy();
         expect(screen.queryByRole('button', { name: `${TRANSFER_NO} 수령` })).toBeNull();
       });
 
@@ -1504,7 +1716,7 @@ describe('자재 입고 화면', () => {
         });
 
         expect(await screen.findByRole('button', { name: `${TRANSFER_NO} 수령` })).toBeTruthy();
-        expect(screen.getByRole('heading', { name: '받을 자재' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: '입고 대기' })).toBeTruthy();
       });
 
       it('목록을 받은 뒤에 보내진 자재도 스캔하면 목록을 다시 받아 바로 받는다', async () => {

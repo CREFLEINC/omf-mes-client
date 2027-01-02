@@ -2,7 +2,7 @@ import { requestNoOf } from '@omf-mes/api-client';
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { EmptyList } from '../../patterns/empty-list';
 import { LoadingRows } from '../../patterns/list-loading';
@@ -24,8 +24,16 @@ export interface PickingOrderListProps {
   onChoose: (pickingOrderId: number) => void;
 }
 
-const ProgressBar = ({ done, total }: { done: number; total: number }) => (
-  <span className="pick-table__progress" role="img" aria-label={t.orders.pickedOf(done, total)}>
+export const ProgressBar = ({
+  done,
+  total,
+  label = t.orders.pickedOf(done, total),
+}: {
+  done: number;
+  total: number;
+  label?: string;
+}) => (
+  <span className="pick-table__progress" role="img" aria-label={label}>
     <span>
       <span style={{ width: `${String((done / total) * 100)}%` }} />
     </span>
@@ -34,6 +42,11 @@ const ProgressBar = ({ done, total }: { done: number; total: number }) => (
 );
 
 const pickedCountOf = (order: PickingOrder): number | undefined => order.pickedItemCount;
+
+const arrivalOf = (order: PickingOrder): string => destinationOf(order, t.orders.toWorkOrder);
+
+export const leadNameOf = (order: PickingOrder): string =>
+  productsOf(order)[0]?.name ?? order.leadItem?.itemCode ?? requestNoOf(order);
 
 const openLabelOf = (order: PickingOrder): string => t.orders.open(requestNoOf(order));
 
@@ -48,7 +61,7 @@ export const matchesOrder = (order: PickingOrder, needle: string): boolean =>
 const moreItemsOf = (order: PickingOrder): number =>
   order.leadItem ? Math.max(0, order.itemCount - 1) : 0;
 
-const contentsOf = (order: PickingOrder): string | null => {
+export const contentsOf = (order: PickingOrder): string | null => {
   const products = productsOf(order).length;
   const more = moreItemsOf(order);
 
@@ -136,6 +149,10 @@ interface OrderTableProps {
   loading?: boolean;
   doneCountOf?: (order: PickingOrder) => number | undefined;
   nameOf?: (order: PickingOrder) => string;
+  toLabel?: string;
+  toOf?: (order: PickingOrder) => string;
+  progressLabelOf?: (done: number, total: number) => string;
+  noteOf?: (order: PickingOrder) => ReactNode;
   onChoose: (pickingOrderId: number) => void;
 }
 
@@ -145,6 +162,10 @@ export const OrderTable = ({
   loading = false,
   doneCountOf = pickedCountOf,
   nameOf = openLabelOf,
+  toLabel = t.orders.columns.to,
+  toOf = arrivalOf,
+  progressLabelOf,
+  noteOf,
   onChoose,
 }: OrderTableProps) => {
   const groups = groupOrdersByDue(orders);
@@ -170,7 +191,7 @@ export const OrderTable = ({
                 {t.orders.columns.no}
               </th>
               <th scope="col">{t.orders.columns.item}</th>
-              <th scope="col">{t.orders.columns.to}</th>
+              <th scope="col">{toLabel}</th>
               <th scope="col" aria-hidden="true" />
             </tr>
           </thead>
@@ -207,21 +228,20 @@ export const OrderTable = ({
                     <td className="pick-table__item">
                       <button type="button" className="pick-table__open" aria-label={nameOf(order)}>
                         <span className="pick-table__lead">
-                          <span className="pick-table__product">
-                            {productsOf(order)[0]?.name ??
-                              order.leadItem?.itemCode ??
-                              requestNoOf(order)}
-                          </span>
+                          <span className="pick-table__product">{leadNameOf(order)}</span>
                           {contents === null ? null : <small>{contents}</small>}
+                          {noteOf?.(order)}
                         </span>
                       </button>
                     </td>
                     <td className="pick-table__to">
-                      <span className="pick-table__destination">
-                        {destinationOf(order, t.orders.toWorkOrder)}
-                      </span>
+                      <span className="pick-table__destination">{toOf(order)}</span>
                       {doneCount === undefined || order.itemCount === 0 ? null : (
-                        <ProgressBar done={doneCount} total={order.itemCount} />
+                        <ProgressBar
+                          done={doneCount}
+                          total={order.itemCount}
+                          label={progressLabelOf?.(doneCount, order.itemCount)}
+                        />
                       )}
                     </td>
                     <td className="pick-table__go">
