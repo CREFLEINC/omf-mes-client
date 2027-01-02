@@ -286,5 +286,31 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     failed: 'Hãy thử lại sau ít phút.',
     unknown: 'Chưa xác nhận được đã hủy hay chưa. Hãy kết nối rồi nhấn lại.',
   },
+  requestHistory: {
+    view: 'Xem theo',
+    views: { request: 'Yêu cầu', item: 'Mặt hàng' },
+    loading: 'Đang tải yêu cầu đã nhận',
+    loadFailed: 'Không xem được mặt hàng của yêu cầu. Hãy kiểm tra kết nối.',
+    count: (count: number) => `Yêu cầu đã nhận ${String(count)}`,
+    groupCount: (count: number) => `${String(count)} phiếu`,
+    missing: (count: number) => `Chưa nhận đủ ${String(count)}`,
+    received: (done: number, total: number) => `Đã nhận ${String(done)}/${String(total)}`,
+    states: {
+      notReceived: (count: number) => `Còn ${String(count)} mã chưa nhận`,
+      notIssued: (count: number) => `Còn ${String(count)} mã chưa xuất`,
+      done: (_count: number) => 'Hoàn tất',
+    },
+    columns: {
+      no: 'No',
+      request: 'Sản phẩm / Vật tư',
+      item: 'Mặt hàng',
+      requested: 'Y/c',
+      issued: 'Xuất',
+      received: 'Nhận',
+    },
+    noneIssued: 'Chưa có mặt hàng nào được xuất',
+    unsentToggle: (count: number, open: boolean) =>
+      `${open ? 'Ẩn' : 'Xem'} ${String(count)} mã chưa xuất`,
+  },
   another: 'Lần nhập kho tiếp theo',
 };

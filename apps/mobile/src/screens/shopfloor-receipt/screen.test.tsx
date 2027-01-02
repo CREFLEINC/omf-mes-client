@@ -784,6 +784,22 @@ describe('자재 입고 화면', () => {
       });
       const openRequest = () => screen.findByRole('button', { name: `${ORDER_NO} 입고` });
 
+      it('서버가 출고된 품목 수를 주면 그 수를 기준으로 진척을 보인다', async () => {
+        token.value = tokenFor(55);
+        mount({
+          extra: [
+            terminalRoute(51),
+            ordersRoute(() => [order({ sentItemCount: 8, sentReceivedItemCount: 1 })]),
+            issuesRoute(() => [waitingIssue({}), SECOND]),
+          ],
+        });
+
+        const row = (await openRequest()).closest('tr') as HTMLElement;
+        expect(within(row).getByRole('img', { name: '입고 1/8' })).toBeTruthy();
+        await userEvent.setup().click(row);
+        expect(await screen.findByRole('img', { name: '입고 1/8' })).toBeTruthy();
+      });
+
       it('창고코드와 생산라인으로 묶어 날짜가 빠른 순으로 보이고, 생산라인이 없는 요청은 맨 아래에 둔다', async () => {
         token.value = tokenFor(55);
         const ids = [300, 301, 302];

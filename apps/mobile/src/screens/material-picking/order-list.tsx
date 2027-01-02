@@ -52,6 +52,8 @@ export const ProgressBar = ({
 
 const pickedCountOf = (order: PickingOrder): number | undefined => order.pickedItemCount;
 
+const itemCountOf = (order: PickingOrder): number => order.itemCount;
+
 const isPicked = (order: PickingOrder): boolean =>
   order.itemCount > 0 && (pickedCountOf(order) ?? 0) >= order.itemCount;
 
@@ -207,6 +209,7 @@ interface OrderTableProps {
   noStock?: boolean;
   loading?: boolean;
   doneCountOf?: (order: PickingOrder) => number | undefined;
+  totalCountOf?: (order: PickingOrder) => number;
   nameOf?: (order: PickingOrder) => string;
   toLabel?: string;
   toOf?: (order: PickingOrder) => string;
@@ -223,6 +226,7 @@ export const OrderTable = ({
   noStock = false,
   loading = false,
   doneCountOf = pickedCountOf,
+  totalCountOf = itemCountOf,
   nameOf = openLabelOf,
   toLabel = t.orders.columns.to,
   toOf = arrivalOf,
@@ -280,6 +284,7 @@ export const OrderTable = ({
               {group.orders.map((order, index) => {
                 const contents = contentsOf(order);
                 const doneCount = doneCountOf(order);
+                const totalCount = totalCountOf(order);
                 return (
                   <tr
                     key={order.pickingOrderId}
@@ -301,11 +306,11 @@ export const OrderTable = ({
                     </td>
                     <td className="pick-table__to">
                       <span className="pick-table__destination">{toOf(order)}</span>
-                      {doneCount === undefined || order.itemCount === 0 ? null : (
+                      {doneCount === undefined || totalCount === 0 ? null : (
                         <ProgressBar
                           done={doneCount}
-                          total={order.itemCount}
-                          label={progressLabelOf?.(doneCount, order.itemCount)}
+                          total={totalCount}
+                          label={progressLabelOf?.(doneCount, totalCount)}
                         />
                       )}
                     </td>

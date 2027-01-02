@@ -1068,6 +1068,7 @@ export const ShopfloorReceiptScreen = () => {
   if (cancellingReceipt && terminalWarehouseId !== null && terminalWarehouseId !== undefined) {
     return (
       <ReceiptCancelPanel
+        warehouseCode={terminalWarehouse?.code ?? null}
         warehouseId={terminalWarehouseId}
         takesTransfers={takesTransfers}
         onReceiveAgain={(goodsIssueNo) => {

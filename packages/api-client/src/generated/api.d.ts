@@ -22876,6 +22876,10 @@ export interface paths {
           toWarehouseId?: number;
           /** @description 참이면 받을 출고가 남은 지시서만 — 다른 창고로 보냈고, 한 번도 안 받았거나 덜 받은 출고가 하나라도 있다. 지금까지 나온 것을 다 받았거나 되돌림 · 분실로 모두 처리하면 빠지고, 새로 출고하거나 입고를 취소하면 다시 나온다. 창고가 지정된 단말은 toWarehouseId 에 자기 창고를 함께 보낸다. 창고가 없는 단말은 단말 공장의 생산 창고로 온 것 전체다. 거짓이거나 비우면 거르지 않는다. 다른 조건과 함께 보내면 모두 건다. 단말의 건수는 GET /app/terminal-work-counts 의 shopfloorReceiptOrder 와 같다. 근거: PDA 자재 입고(M-01-09) 요청 단위 목록 · 사용자 승인 2027-01-02 */
           shopfloorReceiptWaiting?: boolean;
+          /** @description 이 날 이후(포함) 입고한 지시서만 — 다른 창고에서 보낸 출고를 이 기간에 입고했고 그 입고를 취소하지 않은 것이다. 받을 출고가 남았는지는 따지지 않는다. 날짜는 입고 일시(receivedAt)를 받을 창고 공장의 현지 날짜로 바꿔 자른다. shopfloorReceivedTo 와 함께 보내야 하고, 하나만 보내면 400. 기간은 지시서를 고르는 데만 쓰고 품목 수는 지금까지의 전체다. 순서는 다른 조건과 같다. 창고가 지정된 단말은 toWarehouseId 에 자기 창고를 함께 보내고, 창고가 없는 단말은 단말 공장의 생산 창고로 온 것 전체다. 다른 조건과 함께 보내면 모두 건다. 근거: PDA 입고 이력(M-01-09) 요청별 보기 · 사용자 승인 2027-01-02 */
+          shopfloorReceivedFrom?: string;
+          /** @description 이 날 이전(포함) 입고한 지시서만. 뜻은 shopfloorReceivedFrom 과 같다. 시작일부터 최대 31일이고, 넘거나 시작일보다 앞서면 400 */
+          shopfloorReceivedTo?: string;
           page?: number;
           size?: number;
         };
@@ -66700,6 +66704,14 @@ export interface components {
        */
       receivedItemCount?: number;
       /**
+       * @description 보낸 품목 수 — 이 지시서에서 다른 창고로 일부라도 출고한 품목 수다. 맡은 양을 다 출고했는지는 따지지 않는다(다 출고한 것만 세는 값은 issuedItemCount). 취소한 출고는 세지 않고, 취소를 요청한 출고는 취소가 끝나기 전까지 나간 것으로 본다. 재생재로 보낸 양은 신재 품목으로 센다. 항상 itemCount 이하다. 같은 창고 안의 라인 출고와 출하 피킹은 0. 근거: PDA 자재 입고(M-01-09) 진척 · 사용자 승인 2027-01-02
+       */
+      sentItemCount?: number;
+      /**
+       * @description 보낸 만큼 다 받은 품목 수 — sentItemCount 에 드는 품목 가운데 이 지시서의 출고 줄에 더 받을 양(출고 상세 lines[].remainingQty)이 하나도 없는 것이다. sentItemCount 와 함께 「1/8」로 보인다. 항상 sentItemCount 이하다. 되돌림 · 분실로 처리(결재 대기 포함)한 양은 더 받을 것이 없는 것으로 본다. 다 받은 품목을 더 출고하거나 입고를 취소하면 다시 줄어든다. 같은 창고 안의 라인 출고와 출하 피킹은 0. 근거: PDA 자재 입고(M-01-09) 진척 · 사용자 승인 2027-01-02
+       */
+      sentReceivedItemCount?: number;
+      /**
        * @description 집은 LOT 수 — 집은 양이 있는 줄의 LOT 수(0 이면 「피킹 0건」). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
        * @example 0
        */
@@ -70903,6 +70915,21 @@ export interface components {
        * @example 5
        */
       shortageQty?: number;
+      /**
+       * @description 보낸 수량 — 이 지시서에서 받을 창고로 나간 양. 취소한 출고는 빼고, 취소 결재를 기다리는 출고는 취소가 끝날 때까지 센다. 재생재로 보낸 양도 이 품목에 든다. 아직 안 보냈으면 0. 받을 창고가 없거나 보낼 창고와 같은 지시서(라인 출고)는 null. 근거: omf-mes-client#3140(사용자 결정 2026-12-28)
+       * @example 100
+       */
+      issuedQty?: number | null;
+      /**
+       * @description 받은 수량 — 취소한 수령은 뺀다. 이동 중을 쓰기 전에 보낸 출고는 보낸 양을 모두 받은 것으로 본다. issuedQty 가 null 이면 null
+       * @example 60
+       */
+      receivedQty?: number | null;
+      /**
+       * @description 아직 안 받은 수량 = 보낸 − 받은 − 파손 · 분실 · 되돌림으로 처리가 끝난 양. GET /inventory/in-transit 의 inTransitQty 와 같은 계산이라 결재를 기다리는 처리는 아직 안 받은 양이다. issuedQty 가 null 이면 null
+       * @example 40
+       */
+      inTransitQty?: number | null;
       /** @description 위치 안내 — 열린 지시서에서 이 품목의 남은 양만큼 지금 나갈 LOT 의 위치(완료 미리보기와 같은 배정 · 오래된 순 · 같은 위치는 합침). LOT 번호는 싣지 않는다 — 안내일 뿐 막지 않는다. 남은 양이 없거나 닫힌 지시서면 빈 배열 */
       locations: components['schemas']['PickingItemLocation'][];
     };

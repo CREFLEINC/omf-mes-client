@@ -22,6 +22,7 @@ import { ShopfloorReceiptScreen } from './screen';
 
 const r = messages.shopfloorReceipt;
 const t = r.receiptCancel;
+const h = messages.shopfloorReceipt.requestHistory;
 const { filters } = messages.materialPicking.issueCancel;
 
 const store = vi.hoisted(() => new Map<string, string>());
@@ -54,6 +55,8 @@ type Answer =
   | { code: string; message: string; alreadyCancelled?: boolean };
 
 interface Options {
+  requests?: Record<string, unknown>[];
+  items?: unknown[];
   warehouseId?: number | null;
   warehouseTypeCode?: string;
   destinationRole?: string | null;
@@ -77,6 +80,7 @@ const SignedIn = ({ children }: { children: ReactNode }) => {
 const mount = (options: Options = {}) => {
   const cancels: Request[] = [];
   const listQueries: Record<string, string>[] = [];
+  const requestQueries: Record<string, string>[] = [];
   const answers = [...(options.answers ?? [])];
   const receivedQty = options.receivedQty ?? 200;
   const server = { cancelled: options.cancelled ?? false, versionNo: 1 };
@@ -218,6 +222,13 @@ const mount = (options: Options = {}) => {
         ]),
       );
     }
+    if (pathname === '/logistics/picking-orders' && searchParams.has('shopfloorReceivedFrom')) {
+      requestQueries.push(Object.fromEntries(searchParams));
+      return jsonResponse(pageOf(options.requests ?? []));
+    }
+    if (pathname === '/logistics/picking-orders/7' && options.items !== undefined) {
+      return jsonResponse({ pickingOrder: options.requests?.[0], lines: [], items: options.items });
+    }
     if (pathname === '/logistics/picking-orders/7') {
       return jsonResponse({
         pickingOrder: {
@@ -293,7 +304,7 @@ const mount = (options: Options = {}) => {
     { fetch: answerReceiptLookup(createStubFetch([{ match: () => true, respond }])), queryClient },
   );
 
-  return { cancels, listQueries, queryClient, server };
+  return { cancels, listQueries, requestQueries, queryClient, server };
 };
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -307,8 +318,13 @@ const scan = (code: string) => {
   });
 };
 
-const openList = async (user: User) => {
+const openRequests = async (user: User) => {
   await user.click(await screen.findByRole('button', { name: t.open }));
+};
+
+const openList = async (user: User) => {
+  await openRequests(user);
+  await user.click(await screen.findByRole('radio', { name: h.views.item }));
 };
 
 const openDetail = async (user: User) => {
@@ -337,6 +353,135 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe('입고 이력 요청별 보기', () => {
+  const request = (overrides: Record<string, unknown> = {}) => ({
+    pickingOrderId: 7,
+    pickingOrderNo: 'PK-7',
+    issueRequestNo: 'MIR-7',
+    statusCode: 'REGISTERED',
+    itemCount: 646,
+    issuedItemCount: 5,
+    sentItemCount: 8,
+    sentReceivedItemCount: 1,
+    leadItem: { itemId: 31, itemCode: 'FS-540', itemName: '프린터' },
+    planDate: '2026-12-31',
+    toWarehouse: { warehouseId: WAREHOUSE_ID, warehouseCode: 'S530', warehouseName: '생산' },
+    demandWorkOrders: [
+      {
+        workOrderId: 70,
+        workOrderNo: 'WO-70',
+        productionLine: { productionLineId: 7, lineCode: 'L-7', lineName: '사출 7호기' },
+      },
+    ],
+    ...overrides,
+  });
+  const item = (itemId: number, itemCode: string, qtys: number[]) => ({
+    itemId,
+    itemCode,
+    itemName: itemCode,
+    uomCode: 'EA',
+    requestedQty: qtys[0],
+    issuedQty: qtys[1],
+    receivedQty: qtys[2],
+    inTransitQty: qtys[3],
+    pickedQty: 0,
+    remainingQty: 0,
+    locations: [],
+  });
+  const rowsOf = () =>
+    screen
+      .getAllByRole('row')
+      .map((row) => row.textContent)
+      .filter((text) => /^\d/.test(text));
+
+  it('오늘 입고한 요청을 생산라인별로 묶고, 입고가 남은 요청을 먼저 보인다', async () => {
+    const user = userEvent.setup();
+    const done = {
+      itemCount: 24,
+      issuedItemCount: 24,
+      sentItemCount: 24,
+      sentReceivedItemCount: 24,
+    };
+    const { requestQueries, listQueries } = mount({
+      requests: [
+        request({ pickingOrderId: 8, planDate: '2026-12-30', ...done }),
+        request(),
+        request({
+          pickingOrderId: 9,
+          demandWorkOrders: [],
+          itemCount: 10,
+          issuedItemCount: 3,
+          sentItemCount: 3,
+          sentReceivedItemCount: 3,
+        }),
+      ],
+    });
+    await openRequests(user);
+
+    expect(await screen.findByRole('heading', { name: h.count(3) })).toBeTruthy();
+    expect(screen.getByText(h.missing(1))).toBeTruthy();
+    expect(screen.getAllByRole('rowheader').map((each) => each.textContent)).toEqual([
+      'S530 사출 7호기2건',
+      'S530 생산라인 미지정1건',
+    ]);
+    const rows = rowsOf();
+    expect(rows[0]).toContain('입고 7종 남음64681');
+    expect(rows[1]).toContain('완료242424');
+    expect(rows[2]).toContain('출고 7종 남음1033');
+    expect(requestQueries[0]).toMatchObject({
+      toWarehouseId: String(WAREHOUSE_ID),
+      shopfloorReceivedFrom: plantToday(),
+      shopfloorReceivedTo: plantToday(),
+    });
+    expect(requestQueries[0]).not.toHaveProperty('shopfloorReceiptWaiting');
+    expect(listQueries).toHaveLength(0);
+  });
+
+  it('생산라인이 없는 묶음이라도 입고가 남았으면 맨 위에 둔다', async () => {
+    const user = userEvent.setup();
+    mount({
+      requests: [
+        request({ sentReceivedItemCount: 8 }),
+        request({ pickingOrderId: 9, demandWorkOrders: [] }),
+      ],
+    });
+    await openRequests(user);
+
+    await screen.findByRole('heading', { name: h.count(2) });
+    expect(screen.getAllByRole('rowheader').map((each) => each.textContent)).toEqual([
+      'S530 생산라인 미지정1건',
+      'S530 사출 7호기1건',
+    ]);
+  });
+
+  it('요청을 누르면 입고가 빠진 품목을 맨 위에 두고, 출고 안 된 품목은 눌러야 보인다', async () => {
+    const user = userEvent.setup();
+    mount({
+      requests: [request()],
+      items: [
+        item(1, 'DONE', [10, 10, 10, 0]),
+        item(2, 'LOST', [10, 10, 8, 0]),
+        item(3, 'UNSENT', [5, 0, 0, 0]),
+        item(4, 'PARTIAL', [20, 8, 3, 5]),
+      ],
+    });
+    await openRequests(user);
+    await user.click(await screen.findByRole('button', { name: /^FS-540/ }));
+
+    expect(await screen.findByRole('heading', { name: h.received(2, 3) })).toBeTruthy();
+    expect(screen.getByText(h.states.notReceived(1))).toBeTruthy();
+    expect(rowsOf().map((text) => /PARTIAL|DONE|LOST|UNSENT/.exec(text)?.[0])).toEqual([
+      'PARTIAL',
+      'DONE',
+      'LOST',
+    ]);
+    expect(rowsOf()[0]).toContain('2083EA');
+
+    await user.click(screen.getByRole('button', { name: h.unsentToggle(1, false) }));
+    expect(rowsOf()).toHaveLength(4);
+  });
 });
 
 describe('입고 이력', () => {
@@ -427,7 +572,7 @@ describe('입고 취소', () => {
   it('창고가 지정되지 않은 기기는 목록을 묻지 않는다', async () => {
     const user = userEvent.setup();
     const { listQueries } = mount({ warehouseId: null });
-    await openList(user);
+    await openRequests(user);
 
     expect(await screen.findByText(t.noWarehouse)).toBeInTheDocument();
     expect(listQueries).toHaveLength(0);
