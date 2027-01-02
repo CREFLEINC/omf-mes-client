@@ -751,10 +751,12 @@
 }
 
 .picking-out--issue .bottom-action-bar:has(.bottom-action-bar__button--menu) {
-  grid-template-columns: 60px minmax(0, 1fr);
+  grid-template-columns: 40px minmax(0, 1fr);
 }
 
-.picking-out--issue .bottom-action-bar__button--menu[aria-haspopup='menu'] {
+.picking-out--issue .bottom-action-bar__button--menu.pda-button[aria-haspopup='menu'] {
+  min-width: 0;
+  padding-inline: 0;
   border-radius: var(--radius-md);
 }
 
