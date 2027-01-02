@@ -77,7 +77,7 @@
   grid-area: 3 / 4 / span 2 / auto;
 }
 
-.docked-pad-open.docked-pad-open {
+:root[data-docked-pad] .docked-pad-open.docked-pad-open {
   padding-bottom: calc(var(--docked-pad-height, 18rem) + 4rem);
 }
 

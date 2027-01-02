@@ -474,6 +474,8 @@ beforeEach(() => {
 const OTHER_ISSUE_NO = 'GI-2026-000999';
 const SECOND_ISSUE_NO = 'GI-2026-000403';
 
+const doneRows = () => document.querySelectorAll("tr[data-done='true']");
+
 describe('자재 입고 화면', () => {
   it('도착 위치가 404 면 연결을 확인하라고 말하지 않는다', async () => {
     mount({
@@ -2708,7 +2710,7 @@ describe('자재 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () => {
     await screen.findByText(/확인했습니다$/);
 
     expect(await showLot('BOX-1000')).toHaveValue('200');
-    expect(screen.getAllByLabelText('확인 완료')).toHaveLength(2);
+    expect(doneRows()).toHaveLength(2);
     scan('BOX-1002');
     expect(await screen.findByText('품목 1/1')).toBeTruthy();
     expect(screen.getByText('100 EA 부족합니다')).toBeTruthy();
@@ -2870,7 +2872,7 @@ describe('자재 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () => {
 
     await user.click(screen.getByRole('button', { name: 'BOX-1000 확인 취소' }));
 
-    expect(screen.queryByLabelText('확인 완료')).toBeNull();
+    expect(doneRows()).toHaveLength(0);
     expect(await showLot('BOX-1000')).toHaveValue('300');
     await waitFor(() => {
       expect(store.has(PROGRESS_KEY)).toBe(false);
@@ -2908,7 +2910,7 @@ describe('자재 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () => {
     await screen.findByText(/확인했습니다$/);
     await showLot('BOX-1000');
 
-    expect(screen.getAllByLabelText('확인 완료')).toHaveLength(1);
+    expect(doneRows()).toHaveLength(1);
   });
 
   it('조회에 실패한 라벨을 다시 찍으면 새로 조회해 전표를 연다', async () => {

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -265,5 +267,35 @@ describe('화면 아래 숫자판', () => {
     unmount();
 
     expect(document.documentElement.hasAttribute('data-docked-pad')).toBe(false);
+  });
+
+  it('작업 카드가 있는 입고 화면의 여백 규칙보다 숫자판 여백 규칙이 우선한다', () => {
+    const paddingRulesIn = (path: string) =>
+      [
+        ...readFileSync(path, 'utf-8')
+          .replaceAll(/\/\*[\s\S]*?\*\//g, '')
+          .matchAll(/([^{}]+)\{([^{}]*)\}/g),
+      ]
+        .filter(([, , body]) => /(^|[\s;])padding(-bottom)?:/.test(body ?? ''))
+        .map(([, selector]) => (selector ?? '').trim());
+    const weightOf = (selector: string) =>
+      selector.replaceAll(/:(has|not|is)\(/g, '(').match(/\.[\w-]+|\[[^\]]+\]|:[\w-]+/g)?.length ??
+      0;
+
+    const { container } = render(
+      <div className="shopfloor-receipt with-bottom-action-bar docked-pad-open">
+        <div className="work-card" />
+        <DockedNumberPad head="수량" value="" onChange={vi.fn()} onClose={vi.fn()} />
+      </div>,
+    );
+    const weightsIn = (path: string) =>
+      paddingRulesIn(path)
+        .filter((selector) => container.firstElementChild!.matches(selector))
+        .map(weightOf);
+    const pad = weightsIn('src/patterns/docked-number-pad.css');
+    const receipt = weightsIn('src/screens/shopfloor-receipt/screen.css');
+
+    expect(receipt).toHaveLength(2);
+    expect(Math.max(...pad)).toBeGreaterThan(Math.max(...receipt));
   });
 });

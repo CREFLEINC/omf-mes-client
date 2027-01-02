@@ -1205,6 +1205,24 @@ export const ShopfloorReceiptScreen = () => {
     const splitFrom =
       issue?.lines.find((each) => each.goodsIssueLineId === line.goodsIssueLineId)
         ?.splitFromLotNo ?? null;
+    const undoButton = (
+      <button
+        type="button"
+        className="shopfloor-receipt__undo"
+        aria-label={t.check.undo(lotNoOf(line))}
+        onClick={() => {
+          undoLine(line.goodsIssueLineId);
+        }}
+      >
+        {!placeable ? (
+          <Icon name="close" size={18} />
+        ) : hasReceived(line) ? (
+          <PlaceMark place={placing.places.get(line.goodsIssueLineId)} />
+        ) : (
+          <Icon name="check" size={20} label={t.check.done} />
+        )}
+      </button>
+    );
 
     return (
       <Fragment key={line.goodsIssueLineId}>
@@ -1212,8 +1230,10 @@ export const ShopfloorReceiptScreen = () => {
           className="shopfloor-receipt__lot-row"
           data-selected={line.goodsIssueLineId === selectedId}
           data-done={done}
+          data-short={short}
         >
           <td>
+            {done && !placeable ? undoButton : null}
             <span className="shopfloor-receipt__lot-name">
               <span data-full-lot={lotNoOf(line)} className="shopfloor-receipt__lot">
                 {lotTailOf(line) ?? lotNoOf(line)}
@@ -1250,30 +1270,15 @@ export const ShopfloorReceiptScreen = () => {
               </small>
             </label>
           </td>
-          <td className="shopfloor-receipt__mark">
-            {!done ? (
-              <span aria-label={t.check.pending} />
-            ) : (
-              <button
-                type="button"
-                className="shopfloor-receipt__undo"
-                aria-label={t.check.undo(lotNoOf(line))}
-                onClick={() => {
-                  undoLine(line.goodsIssueLineId);
-                }}
-              >
-                {placeable && hasReceived(line) ? (
-                  <PlaceMark place={placing.places.get(line.goodsIssueLineId)} />
-                ) : (
-                  <Icon name="check" size={20} label={t.check.done} />
-                )}
-              </button>
-            )}
-          </td>
+          {placeable ? (
+            <td className="shopfloor-receipt__mark">
+              {done ? undoButton : <span aria-label={t.check.pending} />}
+            </td>
+          ) : null}
         </tr>
         {problem === null && !short ? null : (
           <tr className="pda-table__diff">
-            <td colSpan={3}>
+            <td colSpan={placeable ? 3 : 2}>
               <div className="pda-table__diff-line">
                 {problem === null ? (
                   <span className="pda-table__diff-text">
@@ -1526,7 +1531,7 @@ export const ShopfloorReceiptScreen = () => {
                 <colgroup>
                   <col />
                   <col className="shopfloor-receipt__col-received" />
-                  <col className="shopfloor-receipt__col-check" />
+                  {placeable ? <col className="shopfloor-receipt__col-check" /> : null}
                 </colgroup>
                 <thead>
                   <tr>
@@ -1534,9 +1539,11 @@ export const ShopfloorReceiptScreen = () => {
                     <th scope="col" className="shopfloor-receipt__num">
                       {t.check.columns.received}
                     </th>
-                    <th scope="col" className="shopfloor-receipt__mark">
-                      {placeable ? t.place.column : t.check.columns.check}
-                    </th>
+                    {placeable ? (
+                      <th scope="col" className="shopfloor-receipt__mark">
+                        {t.place.column}
+                      </th>
+                    ) : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -1579,15 +1586,17 @@ export const ShopfloorReceiptScreen = () => {
                           <td className="shopfloor-receipt__num">
                             <ProgressText progress={groupProgressOf(group)} />
                           </td>
-                          <td className="shopfloor-receipt__mark">
-                            {!done ? (
-                              <span aria-label={t.check.pending} />
-                            ) : placeable && places.length === 1 ? (
-                              <PlaceMark place={places[0]} />
-                            ) : (
-                              <Icon name="check" size={20} label={t.check.done} />
-                            )}
-                          </td>
+                          {placeable ? (
+                            <td className="shopfloor-receipt__mark">
+                              {!done ? (
+                                <span aria-label={t.check.pending} />
+                              ) : places.length === 1 ? (
+                                <PlaceMark place={places[0]} />
+                              ) : (
+                                <Icon name="check" size={20} label={t.check.done} />
+                              )}
+                            </td>
+                          ) : null}
                         </tr>
                         {opened ? unscannedFirst(group).map(renderLotRows) : null}
                       </Fragment>
