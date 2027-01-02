@@ -1096,6 +1096,21 @@
   color: var(--on-surface-muted);
 }
 
+.issue-cancel__head {
+  position: relative;
+}
+
+.issue-cancel__head .action-menu {
+  right: 0;
+}
+
+.issue-cancel__facts dd > span {
+  display: block;
+  overflow: hidden;
+  text-align: end;
+  text-overflow: ellipsis;
+}
+
 .issue-cancel__facts dd {
   overflow: hidden;
   min-width: 0;

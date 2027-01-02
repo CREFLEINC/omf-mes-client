@@ -536,43 +536,6 @@
   margin-top: 0;
 }
 
-.putaway__menu {
-  position: absolute;
-  top: 40px;
-  right: var(--space-3, 12px);
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  min-width: 210px;
-  padding-block: var(--space-1, 4px);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--elevation-2);
-}
-
-.putaway__menu-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3, 12px);
-  min-height: 52px;
-  padding-inline: var(--space-4, 16px);
-  border: 0;
-  background: none;
-  color: var(--on-surface);
-  font: var(--type-body-lg);
-  text-align: left;
-  cursor: pointer;
-}
-
-.putaway__menu-item + .putaway__menu-item {
-  border-top: 1px solid var(--outline-variant);
-}
-
-.putaway__menu-item:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: -2px;
-}
-
 .putaway-lots th,
 .putaway-lots td {
   padding-inline: var(--space-2, 8px);

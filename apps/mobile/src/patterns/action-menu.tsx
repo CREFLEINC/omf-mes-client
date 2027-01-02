@@ -1,19 +1,21 @@
 import { Icon } from '@crefle/web-ui';
 import { useEffect, useRef } from 'react';
 
-export interface LotMenuItem {
+import './action-menu.css';
+
+export interface ActionMenuItem {
   icon: string;
   label: string;
   onSelect: () => void;
 }
 
-export const LotMenu = ({
+export const ActionMenu = ({
   label,
   items,
   onClose,
 }: {
   label: string;
-  items: readonly LotMenuItem[];
+  items: readonly ActionMenuItem[];
   onClose: () => void;
 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -36,13 +38,13 @@ export const LotMenu = ({
   }, [onClose]);
 
   return (
-    <div ref={ref} className="putaway__menu" role="menu" aria-label={label}>
+    <div ref={ref} className="action-menu" role="menu" aria-label={label}>
       {items.map((item) => (
         <button
           key={item.label}
           type="button"
           role="menuitem"
-          className="putaway__menu-item"
+          className="action-menu__item"
           onClick={() => {
             onClose();
             item.onSelect();

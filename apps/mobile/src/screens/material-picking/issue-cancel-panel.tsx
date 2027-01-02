@@ -1,8 +1,10 @@
-import { AlertBanner, Icon, TextField } from '@crefle/web-ui';
-import { messages } from '@omf-mes/i18n';
+import { demandLines } from '@omf-mes/api-client';
+import { AlertBanner, Icon, IconButton, TextField } from '@crefle/web-ui';
+import { masterName, messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
+import { ActionMenu } from '../../patterns/action-menu';
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
@@ -46,6 +48,7 @@ import {
   useIssueLines,
   useIssuesOfPeriod,
 } from './issue-cancel-queries';
+import type { PickingOrder } from './picking';
 import { usePickingOrder } from './queries';
 import './screen.css';
 import '../../patterns/list-box.css';
@@ -64,6 +67,17 @@ const WHOLE_LOT_REASONS: readonly Reason[] = REASONS.filter((reason) => reason !
 const destinationOf = (issue: GoodsIssue): string =>
   issue.destinationWarehouse?.warehouseCode ??
   (issue.workOrderNo ? messages.materialPicking.orders.toWorkOrder : '—');
+
+const workOrderNosOf = (issue: GoodsIssue): string[] => {
+  const demanded = (issue.demandWorkOrders ?? []).map((each) => each.workOrderNo);
+
+  return demanded.length > 0 || issue.workOrderNo === null ? demanded : [issue.workOrderNo];
+};
+
+const lineNamesOf = (issue: GoodsIssue, order: PickingOrder | undefined): string[] =>
+  (order?.productionLine ? [order.productionLine] : demandLines(issue.demandWorkOrders)).map(
+    (line) => masterName(line, line.lineName),
+  );
 
 interface IssueCancelPanelProps {
   wholeLot?: boolean;
@@ -455,6 +469,8 @@ const IssueCancelDetail = ({
   const [reason, setReason] = useState<Reason | null>(null);
   const [typed, setTyped] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(wholeLot);
   const [cancelledCart, setCancelledCart] = useState<LoadedCart | null>(null);
   const [failure, setFailure] = useState<CancelFailure | null>(null);
 
@@ -471,7 +487,9 @@ const IssueCancelDetail = ({
   const settled = failure?.kind === 'refused' && failure.settled;
 
   useBackStep(true, () => {
-    if (!busy) onClose();
+    if (busy) return;
+    if (cancelling && !wholeLot && cancel.data === undefined) setCancelling(false);
+    else onClose();
   });
 
   const send = async () => {
@@ -576,30 +594,71 @@ const IssueCancelDetail = ({
     );
   }
 
+  const brief = cancelling && !wholeLot;
   const facts = [
-    { label: t.facts.no, value: issue.goodsIssueNo },
-    { label: t.facts.issuedAt, value: plantShortDateTime(issue.issuedAt) },
-    ...(issue.destinationWarehouse === null && issue.workOrderNo !== null
+    { label: t.facts.no, values: [issue.goodsIssueNo] },
+    ...(brief
       ? []
-      : [{ label: t.facts.to, value: destinationOf(issue) }]),
-    ...(issue.workOrderNo === null ? [] : [{ label: t.facts.workOrder, value: issue.workOrderNo }]),
-    ...(issue.issuedByName == null ? [] : [{ label: t.facts.worker, value: issue.issuedByName }]),
-  ];
+      : [
+          { label: t.facts.issuedAt, values: [plantShortDateTime(issue.issuedAt)] },
+          ...(issue.destinationWarehouse === null && issue.workOrderNo !== null
+            ? []
+            : [{ label: t.facts.to, values: [destinationOf(issue)] }]),
+          { label: t.facts.workOrder, values: workOrderNosOf(issue) },
+          { label: t.facts.line, values: lineNamesOf(issue, order.data?.order) },
+        ]),
+    { label: t.facts.cart, values: cart === null ? [] : [cartName(cart.cartNo)] },
+    ...(brief || issue.issuedByName == null
+      ? []
+      : [{ label: t.facts.worker, values: [issue.issuedByName] }]),
+  ].filter(({ values }) => values.length > 0);
 
   return (
     <>
+      <div className="picking-out__title-row issue-cancel__head">
+        <h2 className="picking-out__title">{cancelling ? t.submit : t.detail}</h2>
+        {cancelling || lock !== null || settled || cancellable.isPending ? null : (
+          <IconButton
+            icon="more_vert"
+            size="md"
+            aria-label={t.more}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => {
+              setMenuOpen(true);
+            }}
+          />
+        )}
+        {menuOpen ? (
+          <ActionMenu
+            label={t.more}
+            items={[
+              {
+                icon: 'undo',
+                label: t.submit,
+                onSelect: () => {
+                  setCancelling(true);
+                },
+              },
+            ]}
+            onClose={() => {
+              setMenuOpen(false);
+            }}
+          />
+        ) : null}
+      </div>
       <dl className="issue-cancel__facts">
         {facts.map((fact) => (
           <div key={fact.label}>
             <dt>{fact.label}</dt>
-            <dd>{fact.value}</dd>
+            <dd>
+              {fact.values.map((value) => (
+                <span key={value}>{value}</span>
+              ))}
+            </dd>
           </div>
         ))}
-        {cart !== null ? (
-          <strong>{cartName(cart.cartNo)}</strong>
-        ) : issue.bundled === true ? (
-          <strong>{t.bundled}</strong>
-        ) : null}
+        {cart === null && issue.bundled === true ? <strong>{t.bundled}</strong> : null}
       </dl>
       {lines.isError || (waitsForCart && order.isError) ? (
         <FailureBanner
@@ -653,7 +712,7 @@ const IssueCancelDetail = ({
       )}
       {lock !== null ? (
         <p className="picking-out__note">{t.locked[lock]}</p>
-      ) : (
+      ) : !cancelling ? null : (
         <>
           <section className="picking-out__section">
             <h2 className="picking-out__title">{t.reasonLegend}</h2>
