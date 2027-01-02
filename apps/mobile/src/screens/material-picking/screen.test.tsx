@@ -1304,6 +1304,18 @@ describe('자재 출고·피킹 화면', () => {
     expect(screen.queryByText(t.pickDone.queued)).toBeNull();
   });
 
+  it('다 나간 요청에는 모두 피킹했다는 안내를 겹쳐 보이지 않는다', async () => {
+    mount({
+      order: order({ statusCode: 'POSTED' }),
+      lines: [line({ plannedQty: 120, pickedQty: 120 })],
+    });
+    await chooseOrder(userEvent.setup());
+
+    expect(await screen.findByText(t.orders.closed)).toBeInTheDocument();
+    expect(screen.queryByText(t.allIssued)).toBeNull();
+    expect(screen.queryByText(t.allPicked)).toBeNull();
+  });
+
   it('이미 출고가 끝난 요청으로 들어오면 그 사실을 알린다', async () => {
     const user = userEvent.setup();
     mount({ order: order({ statusCode: 'POSTED' }), lines: [line({ pickedQty: 120 })] });
