@@ -783,6 +783,219 @@ describe('자재 입고 화면', () => {
       });
     });
 
+    describe('확인한 출고 한 번에 입고', () => {
+      const LOTS = [1000, 1001, 2000, 3000, 3001].map((lotId) => ({
+        lotId,
+        lotNo: `BOX-${String(lotId)}`,
+      }));
+      const OWNER: Record<string, number> = {
+        1000: 500,
+        1001: 500,
+        2000: 501,
+        3000: 502,
+        3001: 502,
+      };
+      const numberOf = (goodsIssueId: number) => `GI-BATCH-${String(goodsIssueId)}`;
+      const batchRoutes = (
+        answer: (goodsIssueId: number) => Response | Promise<Response>,
+        sent: number[],
+      ): StubRoute[] => {
+        const received = new Set<number>();
+        const all = [500, 501, 502].map((goodsIssueId, index) =>
+          waitingIssue({
+            goodsIssueId,
+            goodsIssueNo: numberOf(goodsIssueId),
+            itemCount: 1,
+            lotCount: goodsIssueId === 501 ? 1 : 2,
+            pickingCart: { pickingCartId: index + 1, cartNo: index + 1 },
+          }),
+        );
+
+        return [
+          terminalRoute(51),
+          {
+            match: (req) =>
+              req.method === 'GET' && new URL(req.url).pathname === '/logistics/goods-issues',
+            respond: (req) => {
+              const query = new URL(req.url).searchParams;
+              const lotId = query.get('lotId');
+              const q = query.get('q');
+              const items = all.filter(
+                (each) =>
+                  !received.has(each.goodsIssueId) &&
+                  (lotId === null || OWNER[lotId] === each.goodsIssueId) &&
+                  (q === null || each.goodsIssueNo === q),
+              );
+              return jsonResponse({ items, page: { ...page, total: items.length } });
+            },
+          },
+          {
+            match: (req) =>
+              req.method === 'POST' &&
+              new URL(req.url).pathname === '/logistics/shopfloor-receipts',
+            respond: async (req) => {
+              const { goodsIssueId } = (await req.clone().json()) as { goodsIssueId: number };
+              const response = await answer(goodsIssueId);
+              sent.push(goodsIssueId);
+              if (response.ok) received.add(goodsIssueId);
+              return response;
+            },
+          },
+        ];
+      };
+      const linesById = Object.fromEntries(
+        [500, 501, 502].map((goodsIssueId) => [
+          goodsIssueId,
+          LOTS.filter((lot) => OWNER[lot.lotId] === goodsIssueId).map((lot, index) => ({
+            goodsIssueLineId: lot.lotId,
+            goodsIssueId,
+            lineNo: index + 1,
+            itemId: 100,
+            lotId: lot.lotId,
+            lotNo: lot.lotNo,
+            issueQty: 10,
+            uomId: 9,
+          })),
+        ]),
+      );
+      const accept = () =>
+        jsonResponse({ shopfloorReceipt: { shopfloorReceiptId: 900 } }, { status: 201 });
+      const openBatchScreen = async (
+        answer: (goodsIssueId: number) => Response | Promise<Response> = accept,
+      ) => {
+        token.value = tokenFor(55);
+        const sent: number[] = [];
+        mount({ lots: LOTS, linesById, extra: batchRoutes(answer, sent) });
+        await screen.findByRole('button', { name: `${numberOf(500)} 수령` });
+        return { sent, user: userEvent.setup() };
+      };
+      const scanIn = async (goodsIssueId: number, ...lotNos: string[]) => {
+        for (const lotNo of lotNos) {
+          scan(lotNo);
+          await screen.findByRole('region', { name: numberOf(goodsIssueId) });
+          await waitFor(() => {
+            const saved = JSON.parse(store.get(PROGRESS_KEY) ?? '[]') as {
+              lines: { lotId: number }[];
+            }[];
+            expect(saved.flatMap((each) => each.lines.map((line) => line.lotId))).toContain(
+              Number(lotNo.slice(4)),
+            );
+          });
+        }
+      };
+
+      it('모두 확인한 출고가 한 건이면 지금처럼 그 출고만 확정한다', async () => {
+        await openBatchScreen();
+        await scanIn(502, 'BOX-3000');
+        await scanIn(501, 'BOX-2000');
+
+        expect(await screen.findByRole('button', { name: '입고 확정' })).toBeEnabled();
+        expect(screen.queryByRole('button', { name: /^확인한 출고/ })).toBeNull();
+      });
+
+      it('모두 확인한 출고만 함께 입고하고 덜 확인한 출고는 남긴다', async () => {
+        const { sent, user } = await openBatchScreen();
+        await scanIn(502, 'BOX-3000');
+        await scanIn(500, 'BOX-1000', 'BOX-1001');
+        await scanIn(501, 'BOX-2000');
+
+        await user.click(await screen.findByRole('button', { name: '확인한 출고 2건 입고 확정' }));
+        const dialog = await screen.findByRole('dialog', { name: '출고 2건을 입고 확정할까요?' });
+        expect(within(dialog).getByRole('row', { name: '1번 대차 RM-1001 2/2' })).toBeTruthy();
+        expect(within(dialog).getByRole('row', { name: '2번 대차 RM-1001 1/1' })).toBeTruthy();
+        expect(within(dialog).getByText('LOT을 덜 확인한 출고 1건은 남습니다.')).toBeTruthy();
+        expect(sent).toEqual([]);
+
+        await user.click(within(dialog).getByRole('button', { name: '2건 입고 확정' }));
+
+        expect(await screen.findByText(resultTitle('출고 2건을 입고했습니다'))).toBeTruthy();
+        expect(sent).toEqual([500, 501]);
+        expect(await screen.findByRole('button', { name: `${numberOf(502)} 수령` })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: `${numberOf(500)} 수령` })).toBeNull();
+        expect(screen.queryByRole('button', { name: /^확인한 출고/ })).toBeNull();
+      });
+
+      it('수량을 줄인 출고는 함께 입고하지 않는다', async () => {
+        const { user } = await openBatchScreen();
+        await scanIn(500, 'BOX-1000', 'BOX-1001');
+        await scanIn(501, 'BOX-2000');
+        await screen.findByRole('button', { name: '확인한 출고 2건 입고 확정' });
+        const field = await showLot('BOX-2000');
+        await user.clear(field);
+        await user.type(field, '4');
+
+        expect(await screen.findByRole('button', { name: '입고 확정' })).toBeDisabled();
+        expect(screen.queryByRole('button', { name: /^확인한 출고/ })).toBeNull();
+      });
+
+      it('목록에서도 확인한 출고를 입고하고, 돌아가기를 누르면 아무것도 보내지 않는다', async () => {
+        const { sent, user } = await openBatchScreen();
+        await scanIn(500, 'BOX-1000', 'BOX-1001');
+        await scanIn(501, 'BOX-2000');
+        act(() => {
+          runBackStep();
+        });
+        const button = await screen.findByRole('button', { name: '확인한 출고 2건 입고 확정' });
+        await screen.findByRole('button', { name: `${numberOf(502)} 수령` });
+        await user.click(button);
+        await user.click(await screen.findByRole('button', { name: '돌아가기' }));
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(sent).toEqual([]);
+
+        await user.click(button);
+        await user.click(await screen.findByRole('button', { name: '2건 입고 확정' }));
+
+        expect(await screen.findByText(resultTitle('출고 2건을 입고했습니다'))).toBeTruthy();
+        expect(sent).toEqual([500, 501]);
+        await waitFor(() => {
+          expect(screen.queryByRole('button', { name: `${numberOf(500)} 수령` })).toBeNull();
+        });
+        expect(await screen.findByRole('button', { name: `${numberOf(502)} 수령` })).toBeTruthy();
+      });
+
+      it('일부가 거절되면 나머지는 입고하고 안 된 출고와 이유를 알린다', async () => {
+        const reason = '취소된 출고입니다.';
+        const { sent, user } = await openBatchScreen((goodsIssueId) =>
+          goodsIssueId === 500
+            ? jsonResponse(
+                { errors: [{ scope: 'screen', code: 'INVALID', message: reason }] },
+                { status: 400 },
+              )
+            : accept(),
+        );
+        await scanIn(500, 'BOX-1000', 'BOX-1001');
+        await scanIn(501, 'BOX-2000');
+        await user.click(await screen.findByRole('button', { name: '확인한 출고 2건 입고 확정' }));
+        await user.click(await screen.findByRole('button', { name: '2건 입고 확정' }));
+
+        expect(await screen.findByText(resultTitle('1건은 입고하지 못했습니다'))).toBeTruthy();
+        expect(
+          screen.getByText(/1번 대차: 취소된 출고입니다\.\s+나머지 1건은 입고했습니다\./),
+        ).toBeTruthy();
+        expect(sent).toEqual([500, 501]);
+        const row = (await screen.findByRole('button', { name: `${numberOf(500)} 수령` })).closest(
+          'tr',
+        ) as HTMLElement;
+        expect(row).toHaveTextContent(`1번 대차 · ${reason}`);
+        expect(row).toHaveTextContent('2/2');
+        expect(screen.queryByRole('button', { name: /^확인한 출고/ })).toBeNull();
+      });
+
+      it('보내는 중에 연결이 끊기면 못 보낸 출고는 전송 대기로 알린다', async () => {
+        const { user } = await openBatchScreen(() => {
+          throw new TypeError('Failed to fetch');
+        });
+        await scanIn(500, 'BOX-1000', 'BOX-1001');
+        await scanIn(501, 'BOX-2000');
+        await user.click(await screen.findByRole('button', { name: '확인한 출고 2건 입고 확정' }));
+        await user.click(await screen.findByRole('button', { name: '2건 입고 확정' }));
+
+        expect(await screen.findByText(resultTitle('출고 2건 전송 대기'))).toBeTruthy();
+        expect(await screen.findByRole('button', { name: `${numberOf(502)} 수령` })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: `${numberOf(500)} 수령` })).toBeNull();
+      });
+    });
+
     it('연결이 끊긴 채 받은 출고는 전송 대기로 알리고, 전송된 뒤에도 받을 자재 목록에 다시 나오지 않는다', async () => {
       token.value = tokenFor(55);
       const user = userEvent.setup();

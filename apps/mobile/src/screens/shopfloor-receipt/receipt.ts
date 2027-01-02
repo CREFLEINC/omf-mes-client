@@ -228,7 +228,7 @@ const placeOf = (
 };
 
 export const toReceiptDraft = (
-  issue: GoodsIssue,
+  issue: Pick<GoodsIssue, 'goodsIssueId' | 'goodsIssueNo'>,
   workOrderId: number | null,
   destinationLocationId: number | null,
   lines: DraftLine[],

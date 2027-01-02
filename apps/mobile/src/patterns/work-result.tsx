@@ -11,7 +11,7 @@ import './work-result.css';
 const t = messages.workResult;
 
 export interface WorkResultNotice {
-  tone: 'done' | 'todo' | 'waiting';
+  tone: 'done' | 'todo' | 'waiting' | 'failed';
   title: string;
   body?: string | null;
   action?: { to: string; label: string };
@@ -26,7 +26,13 @@ export interface WorkedLine {
 }
 
 const BRIEF_MS = 3000;
-const ICONS = { done: 'check_circle', todo: 'warning', waiting: 'cloud_upload' } as const;
+const ICONS = {
+  done: 'check_circle',
+  todo: 'warning',
+  waiting: 'cloud_upload',
+  failed: 'error',
+} as const;
+const SIGNALS = { done: 'confirm', todo: 'warn', waiting: 'warn', failed: 'reject' } as const;
 
 export const workedItemsText = (lines: readonly WorkedLine[]): string => {
   const itemCode = lines.find((line) => line.itemCode !== '')?.itemCode;
@@ -65,7 +71,7 @@ export const useWorkResult = () => {
   const show = useCallback((next: WorkResultNotice) => {
     refusedBefore.current = latestRefused.current;
     setNotice(next);
-    signal(next.tone === 'done' ? 'confirm' : 'warn');
+    signal(SIGNALS[next.tone]);
   }, []);
   const clear = useCallback(() => {
     setNotice(null);

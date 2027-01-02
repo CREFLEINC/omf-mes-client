@@ -14,6 +14,7 @@ import { plantClock, plantMonthDay } from '../../patterns/plant-time';
 import { rowNumberStyle } from '../../patterns/row-number';
 import type { UnfinishedTransfer, useUnfinishedTransfers } from '../stock-transfer/queries';
 import { useRemainingLines, useWaitingIssues, useWaitingItemIds } from './queries';
+import type { ReceiptFailure } from './batch';
 import { LineName } from './line-name';
 import { lineNamesOf, type DemandLine } from './receipt';
 import {
@@ -43,6 +44,7 @@ export const WaitingIssueList = ({
   warehouseId,
   isQueued,
   confirmedOf,
+  failures,
   arrivals,
   transfers,
   warehouseCodeOf,
@@ -53,6 +55,7 @@ export const WaitingIssueList = ({
   warehouseId: number | 'plant';
   isQueued: (goodsIssueId: number) => boolean;
   confirmedOf: (goodsIssueId: number) => number;
+  failures: readonly ReceiptFailure[];
   arrivals: Pick<
     ReturnType<typeof useUnfinishedTransfers>,
     'isPending' | 'error' | 'isFetching' | 'refetch'
@@ -253,6 +256,10 @@ export const WaitingIssueList = ({
                     {group.entries.map((entry, index) => {
                       const { no, code, more, lots } = factsOf(entry);
                       const partial = entry.kind === 'issue' && entry.partial;
+                      const failure =
+                        entry.kind === 'issue'
+                          ? failures.find((each) => each.goodsIssueId === entry.issue.goodsIssueId)
+                          : undefined;
                       const confirmed =
                         entry.kind === 'issue' ? confirmedOf(entry.issue.goodsIssueId) : 0;
 
@@ -280,6 +287,11 @@ export const WaitingIssueList = ({
                                   {more > 0 ? t.moreItems(more) : null}
                                 </span>
                               ) : null}
+                              {failure === undefined ? null : (
+                                <span className="shopfloor-receipt__failure">
+                                  {`${failure.name} · ${failure.reason}`}
+                                </span>
+                              )}
                             </button>
                           </td>
                           <td className="shopfloor-receipt__num">

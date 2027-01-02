@@ -327,6 +327,21 @@
   font-size: 12px;
 }
 
+.shopfloor-receipt__failure {
+  color: var(--semantic-error);
+  font: var(--type-label-sm);
+  white-space: normal;
+}
+
+.shopfloor-receipt__batch {
+  max-height: 45vh;
+  overflow-y: auto;
+}
+
+.shopfloor-receipt__batch .shopfloor-receipt__gaps :is(th, td):nth-child(2) {
+  text-align: start;
+}
+
 .shopfloor-receipt__partial {
   margin-right: var(--space-1, 4px);
   color: var(--semantic-warning);
