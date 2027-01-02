@@ -39,9 +39,8 @@ export const CancelDialog = ({
       open={row !== null}
       title={t.cancelDialog.title}
       cancelLabel={t.cancelDialog.back}
-      proceedLabel={
-        picked.length === 0 ? t.cancelDialog.proceed : t.cancelDialog.proceedCount(picked.length)
-      }
+      proceedLabel={t.cancelDialog.proceed}
+      proceedNote={picked.length === 0 ? undefined : t.cancelDialog.count(picked.length)}
       proceedDisabled={picked.length === 0 || busy}
       onCancel={onClose}
       onProceed={() => {

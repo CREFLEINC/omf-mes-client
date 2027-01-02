@@ -810,7 +810,9 @@ describe('omf-all-around#494 발주 초과 · 다 받은 발주 라벨', () => {
     await scanDone(A(2));
     await waitFor(() => expect(rowOf('SYN-CAP')).toHaveTextContent(t.tally.over('500')));
     await openItem(user, 'SYN-CAP');
-    await user.click(await screen.findByRole('button', { name: t.close.one(2) }));
+    await user.click(
+      await screen.findByRole('button', { name: `${t.close.one} ${t.lots.count(2)}` }),
+    );
     const dialog = await screen.findByRole('dialog', { name: t.closeDialog.titleOne(ITEM) });
 
     expect(dialog).toHaveTextContent(t.closeDialog.openPo('1,500 EA'));
@@ -902,10 +904,12 @@ describe('품목 시트', () => {
     await scan(A(3));
     await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1, 3)));
     await openItem(user, 'SYN-CAP');
-    expect(await screen.findByRole('button', { name: t.lots.unregister(0) })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: t.lots.unregister })).toBeDisabled();
     await user.click(screen.getByRole('checkbox', { name: t.lots.check(A(1)) }));
     await user.click(screen.getByRole('checkbox', { name: t.lots.check(A(3)) }));
-    await user.click(screen.getByRole('button', { name: t.lots.unregister(2) }));
+    await user.click(
+      screen.getByRole('button', { name: `${t.lots.unregister} ${t.lots.count(2)}` }),
+    );
 
     const dialog = await screen.findByRole('dialog', { name: t.unregisterDialog.title(2) });
     expect(dialog).toHaveTextContent(t.unregisterDialog.body('2,000 EA'));
@@ -913,7 +917,9 @@ describe('품목 시트', () => {
     await user.click(within(dialog).getByRole('button', { name: t.unregisterDialog.cancel }));
     expect(server.sent.some((each) => each.path.endsWith(':unregister-lots'))).toBe(false);
 
-    await user.click(await screen.findByRole('button', { name: t.lots.unregister(2) }));
+    await user.click(
+      await screen.findByRole('button', { name: `${t.lots.unregister} ${t.lots.count(2)}` }),
+    );
     await user.click(await screen.findByRole('button', { name: t.unregisterDialog.proceed }));
     await waitFor(() =>
       expect(
@@ -930,7 +936,9 @@ describe('품목 시트', () => {
     await scan(A(1));
     const lots = await openItem(user, 'SYN-CAP');
     await user.click(await within(lots).findByRole('checkbox', { name: t.lots.check(A(1)) }));
-    await user.click(screen.getByRole('button', { name: t.lots.unregister(1) }));
+    await user.click(
+      screen.getByRole('button', { name: `${t.lots.unregister} ${t.lots.count(1)}` }),
+    );
     const dialog = await screen.findByRole('dialog', { name: t.unregisterDialog.title(1) });
     expect(dialog).toHaveTextContent(t.unregisterDialog.last);
     await user.click(within(dialog).getByRole('button', { name: t.unregisterDialog.proceed }));
@@ -951,7 +959,9 @@ describe('US2-2 입하 마감', () => {
 
     await scan(A(1));
     await openItem(user, 'SYN-CAP');
-    await user.click(await screen.findByRole('button', { name: t.close.one(1) }));
+    await user.click(
+      await screen.findByRole('button', { name: `${t.close.one} ${t.lots.count(1)}` }),
+    );
     const dialog = await screen.findByRole('dialog', { name: t.closeDialog.titleOne(ITEM) });
     expect(dialog).toHaveTextContent('합성 공급사 SYN01');
     expect(dialog).toHaveTextContent(t.closeDialog.summaryOne(1, '1,000 EA'));
@@ -961,7 +971,11 @@ describe('US2-2 입하 마감', () => {
     expect(
       await screen.findByText(t.closeDialog.toastOne('SYN-CAP', ITEM, true)),
     ).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('button', { name: t.close.one(1) })).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: `${t.close.one} ${t.lots.count(1)}` }),
+      ).toBeNull(),
+    );
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.getByRole('button', { name: t.lots.editSupplierLot(A(1)) })).toBeDisabled();
     expect(screen.queryByText(/P\/O|IQC 요청 SYN/u)).toBeNull();
@@ -1013,7 +1027,9 @@ describe('US2-2 입하 마감', () => {
 
     await scan(A(1));
     await openItem(user, 'SYN-CAP');
-    await user.click(await screen.findByRole('button', { name: t.close.one(1) }));
+    await user.click(
+      await screen.findByRole('button', { name: `${t.close.one} ${t.lots.count(1)}` }),
+    );
     const dialog = await screen.findByRole('dialog', { name: t.closeDialog.titleOne(ITEM) });
 
     expect(dialog).toHaveTextContent(t.closeDialog.summaryOne(1, '1,000 EA'));

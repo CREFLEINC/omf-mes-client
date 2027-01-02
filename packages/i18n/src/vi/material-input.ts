@@ -100,7 +100,7 @@ export const materialInput: Translated<typeof ko.materialInput> = {
     choose: (lotNo: string) => `Chọn ${lotNo}`,
     back: 'Đóng',
     proceed: 'Hủy đưa vào',
-    proceedCount: (count: number) => `Hủy đưa vào ${String(count)}`,
+    count: (count: number) => `${String(count)} mục`,
     working: 'Đang hủy đưa vào.',
   },
 };

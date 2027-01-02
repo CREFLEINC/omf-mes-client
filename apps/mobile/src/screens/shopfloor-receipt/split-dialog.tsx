@@ -32,7 +32,8 @@ export const SplitDialog = ({
     open
     title={t.title(count)}
     cancelLabel={t.back}
-    proceedLabel={t.proceed(count)}
+    proceedLabel={t.proceed}
+    proceedNote={t.lots(count)}
     onCancel={onBack}
     onProceed={onProceed}
   >

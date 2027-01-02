@@ -545,7 +545,9 @@ describe('PDA 자재 투입', () => {
 
     await user.click(await screen.findByRole('button', { name: t.table.cancel('RM-A') }));
     await user.click(screen.getByRole('button', { name: t.cancelDialog.choose('A-LOT2') }));
-    await user.click(screen.getByRole('button', { name: t.cancelDialog.proceedCount(1) }));
+    await user.click(
+      screen.getByRole('button', { name: `${t.cancelDialog.proceed} ${t.cancelDialog.count(1)}` }),
+    );
 
     await waitFor(() => {
       expect(cancels(sent)).toHaveLength(1);
@@ -567,7 +569,9 @@ describe('PDA 자재 투입', () => {
     for (const record of screen.getAllByRole('button', { name: t.cancelDialog.choose('A-LOT1') })) {
       await user.click(record);
     }
-    await user.click(screen.getByRole('button', { name: t.cancelDialog.proceedCount(2) }));
+    await user.click(
+      screen.getByRole('button', { name: `${t.cancelDialog.proceed} ${t.cancelDialog.count(2)}` }),
+    );
 
     await waitFor(() => {
       expect(cancels(sent)).toHaveLength(2);
@@ -760,7 +764,11 @@ describe('PDA 자재 투입 — 다시 보내기', () => {
       await user.click(await screen.findByRole('button', { name: t.table.cancel('RM-A') }));
       const record = screen.getByRole('button', { name: t.cancelDialog.choose('A-LOT1') });
       if (record.getAttribute('aria-pressed') !== 'true') await user.click(record);
-      await user.click(screen.getByRole('button', { name: t.cancelDialog.proceedCount(1) }));
+      await user.click(
+        screen.getByRole('button', {
+          name: `${t.cancelDialog.proceed} ${t.cancelDialog.count(1)}`,
+        }),
+      );
     });
 
     const [first, second, third, afterRefusal] = sent as [Sent, Sent, Sent, Sent];

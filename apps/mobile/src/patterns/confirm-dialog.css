@@ -21,6 +21,11 @@
   white-space: normal;
 }
 
+:has(> .confirm-dialog__action .pda-button__lines)
+  > .confirm-dialog__action.confirm-dialog__action {
+  padding-inline: var(--space-1);
+}
+
 .mobile-shell dialog.confirm-dialog > div > div:empty {
   display: none;
 }

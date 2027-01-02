@@ -335,6 +335,7 @@
 
 .shopfloor-receipt__batch {
   max-height: 45vh;
+  margin-block-end: var(--space-3, 12px);
   overflow-y: auto;
 }
 

@@ -2169,7 +2169,9 @@ describe('소포장 확인', () => {
     expect(all).toHaveTextContent(t.unpick.chosen(1, 2));
     expect(mounted.unpicks).toHaveLength(0);
     expect(within(dialog).getByText(t.unpick.effect('A‑01‑03'))).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: t.unpick.proceedCount(1) }));
+    await user.click(
+      within(dialog).getByRole('button', { name: `${t.unpick.proceed} ${t.unpick.count(1)}` }),
+    );
 
     await waitFor(() => expect(mounted.unpicks).toHaveLength(1));
     expect(new URL(mounted.unpicks[0]!.url).pathname).toContain('/lines/42:unpick-lots');
@@ -2197,7 +2199,9 @@ describe('소포장 확인', () => {
       );
       mounted.set({ unpick: 'rejected' });
       options.lines = [{ ...bagLine(left.map(whole)), lotId: 201 }];
-      await user.click(within(dialog).getByRole('button', { name: t.unpick.proceedCount(2) }));
+      await user.click(
+        within(dialog).getByRole('button', { name: `${t.unpick.proceed} ${t.unpick.count(2)}` }),
+      );
 
       expect(await screen.findByText(message)).toBeInTheDocument();
     },

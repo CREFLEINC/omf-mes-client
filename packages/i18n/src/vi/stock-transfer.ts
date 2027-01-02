@@ -36,7 +36,7 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     title: 'Danh sách chuyển',
     from: 'Vị trí hiện tại',
     added: 'Đã thêm vào danh sách chuyển',
-    submit: (count: number) => (count === 0 ? 'Chuyển vị trí' : `Chuyển vị trí (${String(count)})`),
+    submit: 'Chuyển vị trí',
     problem: {
       otherWarehouse: 'Không phải vị trí của kho này',
       otherWarehouseWhy: 'Để gửi sang kho khác, hãy chọn kho đến.',
@@ -104,7 +104,8 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     wholeLotOnly: 'Chỉ có thể chuyển toàn bộ LOT sang nhà máy khác',
     wholeLotOnlyWhy: 'Hãy nhập số lượng chuyển bằng số lượng tồn kho.',
   },
-  submitShip: (count: number) => (count === 0 ? 'Gửi' : `Gửi (${String(count)})`),
+  submitShip: 'Gửi',
+  submitCount: (count: number) => `${String(count)} mục`,
   submitArrive: 'Xong chuyển kho',
   noWorker: 'Hãy xác nhận mã nhân viên trước',
   noLine: 'Hãy quét LOT cần xuất đi và ghi số lượng',

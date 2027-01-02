@@ -1378,7 +1378,8 @@ export const ShopfloorReceiptScreen = () => {
       {confirmsFromList ? (
         <BottomActionBar
           primary={{
-            label: t.batch.submit(checkedReceipts.length),
+            label: t.batch.submit,
+            note: t.batch.scanned(checkedReceipts.length),
             disabled: sending || findingScan,
             onClick: openBatch,
           }}
@@ -1610,12 +1611,14 @@ export const ShopfloorReceiptScreen = () => {
             primary={
               confirmsTogether
                 ? {
-                    label: t.batch.submit(checkedReceipts.length),
+                    label: t.batch.submit,
+                    note: t.batch.scanned(checkedReceipts.length),
                     disabled: sending || lookingUp || placing.checking,
                     onClick: openBatch,
                   }
                 : {
-                    label: splits ? t.split.submit(arrivedCount) : t.submit,
+                    label: t.submit,
+                    note: splits ? t.split.lots(arrivedCount) : undefined,
                     disabled: !ready,
                     ...(lockReason === undefined ? {} : { lockReason }),
                     onClick: () => {

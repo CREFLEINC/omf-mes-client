@@ -32,7 +32,7 @@ export const BatchDialog = ({
       title={t.title(receipts.length)}
       cancelLabel={t.back}
       cancelDisabled={sending}
-      proceedLabel={sending ? t.sending : t.proceed(receipts.length)}
+      proceedLabel={sending ? t.sending : t.submit}
       proceedDisabled={sending}
       onCancel={() => {
         if (!sending) onBack();

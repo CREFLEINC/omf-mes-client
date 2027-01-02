@@ -337,7 +337,9 @@ describe('재고 이동 반출 취소', () => {
     await screen.findByRole('button', { name: new RegExp(t.legend) });
     await user.type(screen.getByLabelText(new RegExp(st.scan.label)), 'LOT-4{Enter}');
 
-    expect(await screen.findByRole('button', { name: st.submitShip(1) })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: `${st.submitShip} ${st.submitCount(1)}` }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: new RegExp(t.legend) })).toBeNull();
   });
 

@@ -1633,7 +1633,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     const sheet = await screen.findByRole('dialog', { name: messages.putaway.direct.pick.title });
     expect(asked).toEqual([]);
     const submit = within(sheet).getByRole('button', {
-      name: messages.putaway.direct.pick.submit(0),
+      name: messages.putaway.direct.pick.submit,
     });
     expect(submit).toBeDisabled();
 
@@ -1660,7 +1660,9 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     ).not.toBeChecked();
 
     await user.click(
-      within(sheet).getByRole('button', { name: messages.putaway.direct.pick.submit(2) }),
+      within(sheet).getByRole('button', {
+        name: `${messages.putaway.direct.pick.submit} ${messages.putaway.direct.pick.chosen(2)}`,
+      }),
     );
 
     const table = await screen.findByRole('table', { name: messages.putaway.direct.lotList });
@@ -1688,7 +1690,9 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
 
     scan('WH01-A01-03');
     await user.click(
-      await screen.findByRole('button', { name: messages.putaway.direct.confirmCount(2) }),
+      await screen.findByRole('button', {
+        name: `${messages.putaway.direct.confirmUndesignated} ${messages.putaway.direct.lotCount(2)}`,
+      }),
     );
 
     await waitFor(() => {
@@ -1711,16 +1715,20 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     await openPending();
     scan('RM-LOT-0102');
     await user.click(await screen.findByRole('button', { name: d.showAllLots }));
-    expect(screen.getByRole('button', { name: d.unscan(0) })).toBeDisabled();
+    expect(screen.getByRole('button', { name: d.unscanDialog.proceed })).toBeDisabled();
 
     await user.click(screen.getByRole('checkbox', { name: d.check('RM-LOT-0102') }));
-    await user.click(screen.getByRole('button', { name: d.unscan(1) }));
+    await user.click(
+      screen.getByRole('button', { name: `${d.unscanDialog.proceed} ${d.lotCount(1)}` }),
+    );
     const dialog = await screen.findByRole('dialog', { name: d.unscanDialog.title(1) });
     expect(dialog).not.toHaveTextContent(d.unscanDialog.all);
     await user.click(within(dialog).getByRole('button', { name: d.unscanDialog.cancel }));
     expect(screen.getByRole('table', { name: d.lotList })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: d.unscan(1) }));
+    await user.click(
+      screen.getByRole('button', { name: `${d.unscanDialog.proceed} ${d.lotCount(1)}` }),
+    );
     await user.click(await screen.findByRole('button', { name: d.unscanDialog.proceed }));
     expect(screen.queryByRole('table', { name: d.lotList })).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -1736,7 +1744,9 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     scan('RM-LOT-0102');
     await user.click(await screen.findByRole('button', { name: d.showAllLots }));
     await user.click(await screen.findByRole('checkbox', { name: d.checkAll }));
-    await user.click(screen.getByRole('button', { name: d.unscan(2) }));
+    await user.click(
+      screen.getByRole('button', { name: `${d.unscanDialog.proceed} ${d.lotCount(2)}` }),
+    );
     const dialog = await screen.findByRole('dialog', { name: d.unscanDialog.title(2) });
     expect(dialog).toHaveTextContent(d.unscanDialog.all);
     await user.click(within(dialog).getByRole('button', { name: d.unscanDialog.proceed }));
@@ -1818,7 +1828,10 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     scan('RM-LOT-0102');
     await screen.findByRole('table', { name: messages.putaway.direct.lotList });
 
-    await putAt('WH01-A01-03', messages.putaway.direct.confirmCount(2));
+    await putAt(
+      'WH01-A01-03',
+      `${messages.putaway.direct.confirmUndesignated} ${messages.putaway.direct.lotCount(2)}`,
+    );
 
     const banner = (
       await screen.findByText(messages.putaway.direct.partial('자재 A열', 1, 2))

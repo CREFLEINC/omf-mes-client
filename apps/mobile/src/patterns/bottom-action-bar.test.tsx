@@ -61,4 +61,13 @@ describe('하단 확정 바', () => {
 
     expect(onHold).toHaveBeenCalledTimes(1);
   });
+
+  it('건수를 단추 이름 아래 줄에 따로 보인다', () => {
+    render(
+      <BottomActionBar primary={{ label: '일괄 입고', note: '스캔 완료 2건', onClick: vi.fn() }} />,
+    );
+
+    expect(screen.getByRole('button', { name: '일괄 입고 스캔 완료 2건' })).toBeEnabled();
+    expect(screen.getByText('스캔 완료 2건').tagName).toBe('SMALL');
+  });
 });

@@ -97,7 +97,7 @@ export const materialInput = {
     choose: (lotNo: string) => `${lotNo} 선택`,
     back: '닫기',
     proceed: '투입 취소',
-    proceedCount: (count: number) => `${String(count)}건 투입 취소`,
+    count: (count: number) => `${String(count)}건`,
     working: '투입을 취소하는 중입니다.',
   },
 };

@@ -66,11 +66,12 @@ export const PendingLotPick = ({
           size="lg"
           className="putaway-pick__submit"
           disabled={chosen.length === 0}
+          note={chosen.length === 0 ? undefined : d.pick.chosen(chosen.length)}
           onClick={() => {
             onPick(chosen);
           }}
         >
-          {d.pick.submit(chosen.length)}
+          {d.pick.submit}
         </Button>
       }
     >

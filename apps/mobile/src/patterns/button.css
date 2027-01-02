@@ -47,3 +47,45 @@
 .pda-button--text.pda-button--text:disabled {
   color: var(--state-disabled-text);
 }
+
+.pda-button:has(.pda-button__lines) {
+  height: auto;
+  padding-block: var(--space-1);
+  white-space: normal;
+}
+
+.pda-button--lg:has(.pda-button__lines) {
+  min-height: var(--control-height-lg);
+}
+
+.pda-button__lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.pda-button__lines small {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.pda-button--2xl .pda-button__lines {
+  gap: 2px;
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.pda-button--2xl .pda-button__lines small {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pda-button--filled:not(:disabled) .pda-button__lines small {
+  color: var(--surface-container-high);
+}
+
+.pda-button--outlined:not(:disabled) .pda-button__lines small {
+  color: var(--on-surface-muted);
+}
