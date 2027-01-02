@@ -23,6 +23,9 @@ export const packageUnitOf = (pkg: MaterialPackage | null | undefined): PackageU
   return { unitName: packageUnitLabel(pkg), qtyPerPackage: pkg.qtyPerPackage };
 };
 
+export const withoutSingles = (unit: PackageUnit | null): PackageUnit | null =>
+  unit?.qtyPerPackage === 1 ? null : unit;
+
 export const packagesToBase = (count: number, unit: PackageUnit): number =>
   tidy(count * unit.qtyPerPackage);
 

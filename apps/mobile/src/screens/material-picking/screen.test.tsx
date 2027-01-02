@@ -1226,6 +1226,10 @@ describe('자재 출고·피킹 화면', () => {
 
     expect(await screen.findByText('피킹했습니다')).toBeTruthy();
     expect(sent.picks.filter((each) => each.url.includes('/lines/41:pick'))).toHaveLength(2);
+    await waitFor(() => {
+      expect(screen.queryByText('이 요청의 전송 실패 1건')).toBeNull();
+    });
+    expect(recorded()).toHaveLength(0);
   });
 
   const recorded = () =>

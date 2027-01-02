@@ -56,13 +56,9 @@
 }
 
 .outbox-rejections__short-reason {
-  display: -webkit-box;
-  overflow: hidden;
   color: var(--semantic-error);
   white-space: normal;
   overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
 }
 
 .outbox-rejections__sheet {

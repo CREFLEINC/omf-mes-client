@@ -2,7 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import type { components } from '@omf-mes/api-client';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
-import { tidy, type PackageUnit } from '../../patterns/package-qty';
+import { tidy, withoutSingles, type PackageUnit } from '../../patterns/package-qty';
 import type { LotPlace } from '../../patterns/place-dialog';
 import type { ItemRow } from './item-rows';
 import {
@@ -83,9 +83,6 @@ export const itemPackagesOf = (items: readonly PickingItem[]): ReadonlyMap<numbe
         : [[itemId, { unitName: packageUomCode, qtyPerPackage: packageQty }] as const],
     ),
   );
-
-const withoutSingles = (unit: PackageUnit | null): PackageUnit | null =>
-  unit?.qtyPerPackage === 1 ? null : unit;
 
 export const steadyUnitOf = (
   items: readonly PickingItem[],

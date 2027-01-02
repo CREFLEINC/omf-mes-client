@@ -147,6 +147,7 @@ import {
   useLotStock,
 } from './queries';
 import { usePickUnit, useRegisterPickUnit, type PickUnitRegister } from './pick-unit';
+import { resolvedPickIdsOf, type RetriedPick } from './resolved-picks';
 import { ReturnedNotice } from './returned-notice';
 import { StockNote } from './stock-note';
 import { useBagUnpick } from './use-bag-unpick';
@@ -164,7 +165,7 @@ const PACKAGE_UNIT: EntryUnit = 'package';
 type PickResult = 'sent' | 'queued' | 'refused' | 'failed' | 'skipped';
 
 type WaitingWork = { orderId: number | null; keys: readonly string[] } & (
-  | { kind: 'pick'; lotNo: string; itemCode: string; sent: string }
+  | { kind: 'pick'; picked: RetriedPick; sent: string }
   | { kind: 'unpick'; bags: readonly Bag[]; sent: string; rejected: string }
 );
 
@@ -178,8 +179,17 @@ export const MaterialPickingScreen = () => {
   useScreenTitle(t.title);
   const failureText = useLoadFailure();
 
-  const { enqueue, flush, loaded, pendingEntries, pendingOf, rejected, rejectionOf, responseOf } =
-    useOutbox();
+  const {
+    dismissRejected,
+    enqueue,
+    flush,
+    loaded,
+    pendingEntries,
+    pendingOf,
+    rejected,
+    rejectionOf,
+    responseOf,
+  } = useOutbox();
   const { worker } = useWorkerSession();
   const queryClient = useQueryClient();
 
@@ -1024,6 +1034,20 @@ export const MaterialPickingScreen = () => {
     return gone.length === chosen.length ? t.unpick.alreadyDone : t.unpick.partlyDone;
   };
 
+  const dismissResolvedPicks = async (pickingOrderId: number, picked: RetriedPick) => {
+    const latest = queryClient.getQueryData<typeof detail.data>(pickingKeys.order(pickingOrderId));
+    const latestLines = latest?.lines ?? [];
+    const sameItem = (
+      isItemLevel(latest?.order ?? null)
+        ? itemTargetsOf(latest?.items ?? [], latestLines)
+        : latestLines
+    ).filter((each) => each.itemCode === picked.itemCode);
+    const filled = sameItem.length > 0 && sameItem.every((each) => remainingQtyOf(each) <= 0);
+    const ids = resolvedPickIdsOf(rejected, pickingOrderId, picked, filled);
+
+    if (ids.length > 0) await dismissRejected(...ids).catch(() => undefined);
+  };
+
   const settleWaitingWork = async (work: WaitingWork) => {
     const causes = work.keys.flatMap((key) => rejectionOf(key) ?? []);
     const refused = causes.length > 0;
@@ -1032,6 +1056,7 @@ export const MaterialPickingScreen = () => {
     if (work.kind === 'pick') {
       const shown = workResult.notice?.tone === 'waiting';
       if (!refused) {
+        if (work.orderId !== null) await dismissResolvedPicks(work.orderId, work.picked);
         if (shown)
           workResult.show(
             takeRelabelOfPicked()
@@ -1041,12 +1066,12 @@ export const MaterialPickingScreen = () => {
         return;
       }
       if (shown) workResult.clear();
-      setSessionBags((prev) => prev.filter((bag) => bag.lotNo !== work.lotNo));
+      setSessionBags((prev) => prev.filter((bag) => bag.lotNo !== work.picked.lotNo));
       if (causes.some(isPickTakenByOther)) return;
       if (scanned === null) {
         setTakenItem(null);
         setPickReasons(reasons);
-        setRejectedItem(work.itemCode);
+        setRejectedItem(work.picked.itemCode);
       }
       playErrorTone();
       return;
@@ -1282,6 +1307,8 @@ export const MaterialPickingScreen = () => {
       const queuedPick = result === null || result.remaining.some(mine);
       const saved: PickResult = queuedPick ? 'queued' : 'sent';
       const bagLotNo = foundLot.lotNo;
+      const picked = { itemCode: line.itemCode ?? '', lotId: foundLot.lotId, lotNo: bagLotNo };
+      if (!queuedPick) await dismissResolvedPicks(order.pickingOrderId, picked);
       setMyPickedItems((prev) => new Set(prev).add(itemKeyOf(line)));
       setLastPlace(
         pickPlace?.locationCode ?? line.locationCode ?? line.places?.[0]?.locationCode ?? null,
@@ -1305,8 +1332,7 @@ export const MaterialPickingScreen = () => {
           kind: 'pick',
           orderId,
           keys: [draft.idempotencyKey],
-          lotNo: bagLotNo,
-          itemCode: line.itemCode ?? '',
+          picked,
           sent: `${line.itemCode ?? ''} ${pickedQty}\n${t.pickDone.sent}`,
         });
       }
