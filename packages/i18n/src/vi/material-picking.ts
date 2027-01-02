@@ -483,7 +483,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     locked: {
       received: 'Không thể hủy phiếu xuất mà kho sản xuất đã nhận.',
       cancelRequested: 'Phiếu xuất này đang chờ duyệt hủy.',
-      cancelled: 'Phiếu xuất này đã bị hủy.',
+      cancelled: 'Phiếu xuất đã hủy',
     },
     noWarehouse: 'Thiết bị này chưa được gán kho',
     noWarehouseWhy: 'Để hủy xuất kho, hãy nhờ quản trị viên gán kho cho thiết bị.',

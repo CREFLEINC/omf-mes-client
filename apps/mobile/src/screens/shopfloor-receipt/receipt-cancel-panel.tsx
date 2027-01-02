@@ -1,5 +1,5 @@
 import { demandLineCodes, demandLines } from '@omf-mes/api-client';
-import { AlertBanner, Icon, IconButton, TextField } from '@crefle/web-ui';
+import { AlertBanner, IconButton, TextField } from '@crefle/web-ui';
 import { masterName, messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 
@@ -33,6 +33,7 @@ import { toApiError } from '../../patterns/request';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { signal } from '../../patterns/scan-feedback';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { CancelledNotice } from '../material-picking/cancelled-notice';
 import {
   cancelFailureOf,
   lineChoicesOf,
@@ -483,24 +484,7 @@ const ReceiptDetail = ({
           />
         ) : null}
       </div>
-      {locked ? (
-        <section className="receipt-cancelled" aria-label={t.locked}>
-          <h3 className="receipt-cancelled__title">
-            <Icon name="block" size={24} />
-            {t.locked}
-          </h3>
-          {cancellation.length === 0 ? null : (
-            <dl className="issue-cancel__facts">
-              {cancellation.map(({ label, value }) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </section>
-      ) : null}
+      {locked ? <CancelledNotice title={t.locked} facts={cancellation} /> : null}
       <dl className="issue-cancel__facts">
         {facts.map((fact) => (
           <div key={fact.label}>
