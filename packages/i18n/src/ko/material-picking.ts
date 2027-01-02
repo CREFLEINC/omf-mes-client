@@ -44,6 +44,7 @@ export const materialPicking = {
     columns: { no: 'No', item: '제품 / 자재', to: '도착 / 완료' },
     pickedOf: (done: number, total: number) => `완료 ${String(done)}/${String(total)}`,
     search: '제품, 자재, 도착 검색',
+    unfinishedOnly: '미완료',
     moreItems: (count: number) => `외 ${String(count)}종`,
     materials: (count: number) => `자재 ${String(count)}종`,
     productsAndMaterials: (products: number, materials: number) =>

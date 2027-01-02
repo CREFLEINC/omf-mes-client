@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 
+import { Button } from '../../patterns/button';
 import { EmptyList } from '../../patterns/empty-list';
 import { LoadingRows } from '../../patterns/list-loading';
 import { FailureBanner } from '../../patterns/failure-banner';
@@ -21,6 +22,8 @@ const t = messages.materialPicking;
 
 export interface PickingOrderListProps {
   orders: UseQueryResult<PickingOrder[]>;
+  unfinishedOnly: boolean;
+  onUnfinishedOnly: (unfinishedOnly: boolean) => void;
   onChoose: (pickingOrderId: number) => void;
 }
 
@@ -42,6 +45,9 @@ export const ProgressBar = ({
 );
 
 const pickedCountOf = (order: PickingOrder): number | undefined => order.pickedItemCount;
+
+const isPicked = (order: PickingOrder): boolean =>
+  order.itemCount > 0 && (pickedCountOf(order) ?? 0) >= order.itemCount;
 
 const arrivalOf = (order: PickingOrder): string => destinationOf(order, t.orders.toWorkOrder);
 
@@ -75,19 +81,27 @@ export const contentsOf = (order: PickingOrder): string | null => {
 const headOf = (group: OrderGroup): { title: string; span: string | null } =>
   group.day === null ? { title: t.orders.noDay, span: null } : planHeadOf(group);
 
-export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) => {
+export const PickingOrderList = ({
+  orders,
+  unfinishedOnly,
+  onUnfinishedOnly,
+  onChoose,
+}: PickingOrderListProps) => {
   const failureText = useLoadFailure();
   const quiet = useListRefresh(orders, true);
   const [noStockOpen, setNoStockOpen] = useState(false);
   const [term, setTerm] = useState<string | null>(null);
   const needle = term?.trim().toLowerCase() ?? '';
   const all = orders.data ?? [];
-  const list = all.filter((order) => matchesOrder(order, needle));
+  const list = all.filter(
+    (order) => matchesOrder(order, needle) && !(unfinishedOnly && isPicked(order)),
+  );
   const workable = list.filter((order) => order.stockAvailable !== false);
   const noStock = list.filter((order) => order.stockAvailable === false);
   usePrefetchPickingOrder(groupOrdersByDue(workable)[0]?.orders[0]?.pickingOrderId ?? null);
 
   const loading = orders.isPending || (orders.isFetching && !quiet && all.length === 0);
+  const showsUnfinished = unfinishedOnly && term === null;
 
   return (
     <section className="picking-out__section">
@@ -98,18 +112,38 @@ export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) =>
             <span className="picking-out__count">{workable.length}</span>
           )}
         </h2>
-        {all.length === 0 && !loading ? null : <ItemFilterButton term={term} onTerm={setTerm} />}
+        {all.length === 0 && !loading ? null : (
+          <ItemFilterButton
+            iconOnly={showsUnfinished}
+            activeLabel={showsUnfinished ? t.orders.unfinishedOnly : undefined}
+            term={term}
+            onTerm={setTerm}
+          />
+        )}
       </div>
       {term === null ? null : (
-        <ItemSearch
-          term={term}
-          onTerm={setTerm}
-          onScan={(lotNo) => {
-            setTerm(lotNo.split('|')[0] ?? lotNo);
-          }}
-          placeholder={t.orders.search}
-          label={t.orders.search}
-        />
+        <div className="pick-table__filter filter-box">
+          <ItemSearch
+            term={term}
+            onTerm={setTerm}
+            onScan={(lotNo) => {
+              setTerm(lotNo.split('|')[0] ?? lotNo);
+            }}
+            placeholder={t.orders.search}
+            label={t.orders.search}
+          />
+          <Button
+            variant="outlined"
+            size="md"
+            className="pick-table__done-only"
+            aria-pressed={unfinishedOnly}
+            onClick={() => {
+              onUnfinishedOnly(!unfinishedOnly);
+            }}
+          >
+            {t.orders.unfinishedOnly}
+          </Button>
+        </div>
       )}
       {needle !== '' && list.length === 0 && all.length > 0 ? (
         <p>{messages.common.itemFilter.noMatch}</p>
