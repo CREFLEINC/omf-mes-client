@@ -359,7 +359,7 @@ describe('입고 이력', () => {
     mount();
     await openList(user);
 
-    expect(await screen.findByRole('cell', { name: '사출 7호기' })).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: 'L-7' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: filters.openLine(filters.allLines) }));
     await user.click(await screen.findByRole('radio', { name: /사출 7호기/ }));
     expect(
@@ -374,6 +374,44 @@ describe('입고 이력', () => {
 
     expect(screen.getByText(t.locked)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.more })).toBeNull();
+  });
+});
+
+describe('창이 열린 채 뒤로 가기', () => {
+  const back = () => {
+    act(() => {
+      runBackStep();
+    });
+  };
+
+  it.each([/생산라인 선택/, /기간 선택/])('조회 창 %s 만 닫고 이력은 남긴다', async (name) => {
+    const user = userEvent.setup();
+    mount();
+    await openList(user);
+    await user.click(await screen.findByRole('button', { name }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    back();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await screen.findByRole('heading', { name: t.dayCount(1) })).toBeInTheDocument();
+  });
+
+  it('메뉴와 확인 창은 그 창만 닫는다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openDetail(user);
+    await user.click(screen.getByRole('button', { name: t.more }));
+    back();
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByRole('heading', { name: t.detail })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: t.more }));
+    await user.click(await screen.findByRole('menuitem', { name: t.submit }));
+    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+    await user.click(screen.getByRole('button', { name: t.submit }));
+    back();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('heading', { name: t.submit })).toBeInTheDocument();
   });
 });
 

@@ -385,10 +385,6 @@
   font: var(--type-body-sm);
 }
 
-.shopfloor-receipt__history-line {
-  word-break: keep-all;
-}
-
 .shopfloor-receipt__failure {
   scroll-margin-bottom: calc(var(--bottom-action-bar-height, 96px) + var(--space-4, 16px));
 }

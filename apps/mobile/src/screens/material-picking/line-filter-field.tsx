@@ -2,6 +2,7 @@ import { Dialog, Icon, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 
+import { useBackStep } from '../../patterns/back-step';
 import { Button } from '../../patterns/button';
 import { ChoiceRow } from '../../patterns/choice-row';
 import { FitName } from '../../patterns/fit-name';
@@ -29,6 +30,8 @@ const LineDialog = ({
   const body = useRef<HTMLDivElement>(null);
   const needle = term.trim().toLowerCase();
   const shown = choices.filter((each) => each.name.toLowerCase().includes(needle));
+
+  useBackStep(true, onClose);
 
   // 창이 열리며 검색칸에 포커스가 가면 PDA 키보드가 목록을 가린다
   useEffect(() => {

@@ -489,6 +489,13 @@ const IssueCancelDetail = ({
     else onClose();
   });
 
+  useBackStep(menuOpen, () => {
+    setMenuOpen(false);
+  });
+  useBackStep(confirming, () => {
+    setConfirming(false);
+  });
+
   const send = async () => {
     if (worker === null || busy) return;
 
