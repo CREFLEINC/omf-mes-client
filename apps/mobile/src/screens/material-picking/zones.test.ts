@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { itemRowsOf, nextRowAfter } from './item-rows';
 import type { PickingLine } from './picking';
 import { rangeSelected } from './use-range-select';
-import { busiestZonesOf, zoneNameOf, zonesOf } from './zones';
+import { zonesToHelpOf, zoneNameOf, zonesOf } from './zones';
 
 const line = (id: number, locationCode: string | null, pickedQty = 0) =>
   ({
@@ -89,6 +89,14 @@ describe('nextRowAfter', () => {
   });
 });
 
+const picking = (terminalId: number, ...names: string[]) => ({
+  terminalId,
+  workerNo: String(terminalId),
+  zones: names,
+});
+const namesFor = (...args: Parameters<typeof zonesToHelpOf>) =>
+  zonesToHelpOf(...args).map(({ name }) => name);
+
 describe('도울 구역 추천', () => {
   it('다른 기기가 고르지 않은 구역을 먼저, 그 안에서 많이 남은 순으로 보인다', () => {
     const zones = [
@@ -99,11 +107,51 @@ describe('도울 구역 추천', () => {
       { name: 'T-1', left: 0 },
     ];
 
-    expect(busiestZonesOf(zones, new Set(['K-45', 'K-47'])).map(({ name }) => name)).toEqual([
+    expect(namesFor(zones, [picking(8, 'K-45', 'K-47')], 7)).toEqual([
       'L-1',
       'A-01',
       'K-45',
       'K-47',
     ]);
+  });
+
+  it('남은 구역이 모두 작업 중이면 한 사람 몫이 많은 구역부터 보인다', () => {
+    const zones = [
+      { name: 'K-45', left: 20 },
+      { name: 'K-47', left: 14 },
+      { name: 'T-1', left: 0 },
+    ];
+
+    expect(namesFor(zones, [picking(8, 'K-45'), picking(9, 'K-47')], 7)).toEqual(['K-45', 'K-47']);
+    expect(
+      namesFor(zones, [picking(8, 'K-45'), picking(9, 'K-47'), picking(10, 'K-45')], 7),
+    ).toEqual(['K-47', 'K-45']);
+  });
+
+  it('함께 구역을 끝낸 기기마다 맨 위 구역이 다르다', () => {
+    const zones = [
+      { name: 'A-01', left: 9 },
+      { name: 'K-45', left: 17 },
+      { name: 'K-47', left: 14 },
+      { name: 'T-1', left: 0 },
+      { name: 'T-2', left: 0 },
+      { name: 'T-3', left: 0 },
+    ];
+    const selections = [
+      picking(4, 'K-45'),
+      picking(7, 'T-1'),
+      picking(8, 'T-2'),
+      picking(9, 'T-3'),
+    ];
+
+    expect([7, 8, 9].map((mine) => namesFor(zones, selections, mine)[0])).toEqual([
+      'K-47',
+      'A-01',
+      'K-45',
+    ]);
+  });
+
+  it('남은 구역이 없으면 비운다', () => {
+    expect(namesFor([{ name: 'T-1', left: 0 }], [picking(8, 'T-1')], 9)).toEqual([]);
   });
 });

@@ -165,6 +165,10 @@ export const MaterialIssueScreen = () => {
     return bagCount === 0 ? cartsText : t.cart.with(cartsText, bagsText);
   };
   const sendingText = sendingOf(chosenCarts.length, scannedLoose.length);
+  const leftText = sendingOf(
+    carts.filter((cart) => !everyScanned.has(cartKeyOf(cart.id))).length,
+    leftCount,
+  );
 
   const defaultIssueType = defaultIssueTypeOf(issueTypes.data ?? []);
   const issueType = issueTypeCode ?? defaultIssueType;
@@ -1009,7 +1013,7 @@ export const MaterialIssueScreen = () => {
       />
       <ConfirmDialog
         open={dialog === 'partial' || dialog === 'partialBundle'}
-        title={t.bags.partialTitle(leftCount)}
+        title={t.bags.partialTitle(leftText)}
         cancelLabel={t.bags.issueOnly(sendingText)}
         proceedLabel={t.bags.keepScanning}
         onCancel={() => {

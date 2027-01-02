@@ -5,7 +5,7 @@ import { useId, useRef, useState } from 'react';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { vibrateHold } from '../../patterns/scan-feedback';
 import { useRangeSelect } from './use-range-select';
-import { busiestZonesOf, type Zone } from './zones';
+import { type Zone } from './zones';
 import './zone-picker.css';
 
 const t = messages.materialPicking.zones;
@@ -141,7 +141,14 @@ export const ZonePicker = ({ zones, chosen, others, leftIn, onChoose }: ZoneChoi
   );
 };
 
-export const FinishedZones = ({ zones, chosen, others, leftIn, onChoose }: ZoneChoiceProps) => {
+export const FinishedZones = ({
+  zones,
+  toHelp,
+  chosen,
+  others,
+  leftIn,
+  onChoose,
+}: ZoneChoiceProps & { toHelp: readonly Zone[] }) => {
   const [open, setOpen] = useState(false);
 
   return (
@@ -151,7 +158,7 @@ export const FinishedZones = ({ zones, chosen, others, leftIn, onChoose }: ZoneC
         {t.finished(namesOf(chosen))}
       </p>
       <p className="zone-picker__busiest">{t.busiest}</p>
-      {busiestZonesOf(zones, others).map((zone) => (
+      {toHelp.map((zone) => (
         <button
           key={zone.name}
           type="button"
