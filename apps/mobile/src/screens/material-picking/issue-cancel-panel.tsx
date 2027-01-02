@@ -223,12 +223,10 @@ const shippedByOf = (issue: GoodsIssue): string =>
 const IssuedItemTable = ({
   rows,
   loading,
-  withDates,
   onChoose,
 }: {
   rows: readonly IssuedItemRow[];
   loading: boolean;
-  withDates: boolean;
   onChoose: (issue: GoodsIssue) => void;
 }) => {
   const uoms = useUomCodes(true);
@@ -256,21 +254,11 @@ const IssuedItemTable = ({
         </thead>
         {loading ? <LoadingRows label={t.loading} columns={5} /> : null}
         <tbody>
-          {rows.flatMap(({ key, issue, item, itemCode }, index) => {
-            const before = rows[index - 1];
-            const startsDate =
-              withDates && (before === undefined || dateOf(before.issue) !== dateOf(issue));
+          {rows.map(({ key, issue, item, itemCode }, index) => {
             const cancelled = issue.statusCode === ISSUE_STATUS.cancelled;
             const shippedBy = shippedByOf(issue);
 
-            return [
-              startsDate ? (
-                <tr key={`date-${dateOf(issue)}`} className="pick-table__group">
-                  <th scope="rowgroup" colSpan={5}>
-                    {dateOf(issue)}
-                  </th>
-                </tr>
-              ) : null,
+            return (
               <tr
                 key={key}
                 className="pick-table__row-open"
@@ -280,7 +268,10 @@ const IssuedItemTable = ({
                 }}
               >
                 <td className="pick-table__no">{index + 1}</td>
-                <td className="pick-table__at">{plantClock(issue.issuedAt)}</td>
+                <td className="pick-table__at">
+                  <small>{dateOf(issue)}</small>
+                  <span>{plantClock(issue.issuedAt)}</span>
+                </td>
                 <td className="pick-table__item">
                   <button
                     type="button"
@@ -315,8 +306,8 @@ const IssuedItemTable = ({
                   <span>{formatPackQty(item.qty)}</span>
                   <small>{uomLabelOf(uoms.data, item.uomId)}</small>
                 </td>
-              </tr>,
-            ];
+              </tr>
+            );
           })}
         </tbody>
       </table>
@@ -425,7 +416,7 @@ const LineFilterField = ({
         size="md"
         className="issue-filter__line"
         aria-label={t.filters.openLine(name)}
-        data-chosen={line !== null || undefined}
+        leadingIcon={<Icon name="factory" size={18} />}
         trailingIcon={<Icon name="expand_more" size={20} />}
         onClick={() => {
           setChoosing(true);
@@ -531,12 +522,7 @@ const PeriodIssueList = ({
           <h2 className="picking-out__title">
             {found.isPending ? t.open : t.dayCount(rows.length)}
           </h2>
-          <IssuedItemTable
-            rows={rows}
-            loading={found.isPending}
-            withDates={!singleDay}
-            onChoose={onChoose}
-          />
+          <IssuedItemTable rows={rows} loading={found.isPending} onChoose={onChoose} />
         </>
       )}
       {found.data?.isComplete === false ? (
