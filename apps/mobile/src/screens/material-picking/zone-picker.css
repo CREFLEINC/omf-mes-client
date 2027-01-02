@@ -18,8 +18,8 @@
 
 .zone-picker__open {
   padding: 0 10px;
-  border: 1px solid var(--outline);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--pda-card-radius);
 }
 
 .zone-picker__open > span {
