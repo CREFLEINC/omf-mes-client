@@ -1,0 +1,108 @@
+.lot-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--space-8, 32px) var(--space-3, 12px)
+    calc(var(--space-4, 16px) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  background: var(--scrim);
+}
+
+.lot-popup__panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+:root[data-docked-pad] .lot-popup {
+  bottom: var(--docked-pad-height, 0);
+  padding-block-end: var(--space-2, 8px);
+}
+
+:root[data-docked-pad] .lot-popup__foot {
+  display: none;
+}
+
+.lot-popup__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-1, 4px) var(--space-1, 4px) var(--space-1, 4px) var(--space-4, 16px);
+  background: var(--surface-container-high);
+}
+
+.lot-popup__title {
+  min-width: 0;
+  margin: 0;
+  font: var(--type-title-lg);
+  overflow-wrap: anywhere;
+}
+
+.lot-popup__tabs {
+  display: flex;
+  flex: none;
+  margin: var(--space-3, 12px) var(--space-3, 12px) var(--space-2, 8px);
+  border: 1px solid var(--outline-variant);
+}
+
+.lot-popup__tabs button {
+  flex: 1;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--on-surface);
+  font: inherit;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.lot-popup__tabs button[aria-pressed='true'] {
+  background: var(--on-surface);
+  color: var(--surface);
+  font-weight: 700;
+}
+
+.lot-popup__panel > .dialog-note {
+  flex: none;
+  margin: 0 var(--space-3, 12px) var(--space-2, 8px);
+}
+
+.lot-popup__list {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0 var(--space-3, 12px) var(--space-3, 12px);
+  overflow-y: auto;
+  border: 1px solid var(--outline-variant);
+}
+
+.lot-popup__list .shopfloor-receipt__lot-row > td:first-child {
+  padding-inline-start: 10px;
+}
+
+.shopfloor-receipt .lot-popup__list .shopfloor-receipt__received input {
+  scroll-margin-block: 12px;
+}
+
+.lot-popup__empty {
+  margin: 0;
+  padding: var(--space-8, 32px) var(--space-3, 12px);
+  color: var(--on-surface-muted);
+  text-align: center;
+}
+
+.lot-popup__foot {
+  display: grid;
+  flex: none;
+  padding: var(--space-3, 12px);
+  border-top: 1px solid var(--outline-variant);
+}

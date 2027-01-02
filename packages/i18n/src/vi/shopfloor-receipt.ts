@@ -161,6 +161,14 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
       'Nếu hàng thực tế đến nhiều hơn số lượng xuất kho thì phải đính chính phiếu xuất kho trước. Hãy yêu cầu hủy phiếu xuất kho đó tại màn hình Tra cứu · hủy chứng từ logistics trên Web quản trị, hoặc nếu chỉ xử lý riêng phần vượt thì phát hành thêm phiếu xuất bằng Yêu cầu xuất kho bổ sung.',
   },
   submit: 'Xác nhận nhập kho',
+  lotPopup: {
+    dismiss: 'Đóng danh sách LOT',
+    tabs: {
+      scanned: (count: number) => `Đã quét ${String(count)}`,
+      waiting: (count: number) => `Còn lại ${String(count)}`,
+    },
+    empty: { scanned: 'Chưa quét LOT nào', waiting: 'Không còn LOT nào' },
+  },
   split: {
     lots: (count: number, total: number) => `LOT ${String(count)}/${String(total)}`,
     proceed: 'Nhập kho',

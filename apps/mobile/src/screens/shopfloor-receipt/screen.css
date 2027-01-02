@@ -681,3 +681,24 @@
   gap: var(--space-3, 12px);
   padding: 10px var(--space-3, 12px);
 }
+
+.shopfloor-receipt__issued-qty {
+  display: block;
+  padding-inline-end: var(--space-2, 8px);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.shopfloor-receipt__issued-qty small {
+  color: var(--on-surface-muted);
+  font-size: 12px;
+}
+
+.shopfloor-receipt .pda-table__diff-reason [role='combobox'] {
+  font-size: 13px;
+}
+
+.shopfloor-receipt .pda-table__diff-reason [role='combobox'] > * {
+  font-size: inherit;
+}
