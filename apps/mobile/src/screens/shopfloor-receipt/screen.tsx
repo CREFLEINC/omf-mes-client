@@ -264,7 +264,15 @@ export const ShopfloorReceiptScreen = () => {
   const closed = nothingLeft || cancelled || elsewhere;
 
   const lotPackages = useLotPackages((issue?.lines ?? []).map((line) => line.lotId));
-  const lotNo = useLotNos((issue?.lines ?? []).map((line) => line.lotId));
+  const lineLotNos = new Map((issue?.lines ?? []).map((line) => [line.lotId, line.lotNo]));
+  const readLotNo = useLotNos(
+    (issue?.lines ?? []).filter((line) => !line.lotNo).map((line) => line.lotId),
+  );
+  const lotNo = (lotId: number): ReturnType<typeof readLotNo> => {
+    const label = lineLotNos.get(lotId);
+
+    return label === undefined || label === '' ? readLotNo(lotId) : { kind: 'named', label };
+  };
   const reasons = useCodeValues(VARIANCE_REASON);
   const receiptReasons = receiptReasonsOf(reasons.data ?? []);
   const hasReasonOptions = reasons.isPending || receiptReasons.length > 0;

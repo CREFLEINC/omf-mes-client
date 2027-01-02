@@ -1,4 +1,4 @@
-import type { paths } from '@omf-mes/api-client';
+import type { paths, ReceiptLookupCandidate } from '@omf-mes/api-client';
 import {
   keepPreviousData,
   queryOptions,
@@ -10,18 +10,11 @@ import {
 } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { findLot } from '../../patterns/lots';
 import { readCart } from '../../patterns/picking-cart';
 import { runRequest } from '../../patterns/request';
 import type { PickingOrder } from '../material-picking/picking';
 import { parseScannedCode } from './qr-payload';
-import {
-  isPartlyReceived,
-  receivableLinesOf,
-  remainingOf,
-  type GoodsIssue,
-  type GoodsIssueLine,
-} from './receipt';
+import { remainingOf, type GoodsIssue, type GoodsIssueLine } from './receipt';
 
 type Client = ReturnType<typeof useApiClient>['client'];
 
@@ -42,30 +35,6 @@ const NOT_TARGET = {
   destinationLocationId: null,
   kind: null,
   issueRequestNo: null,
-};
-
-const SEARCH_SIZE = 200;
-
-const findByLineId = async (client: Client, goodsIssueLineId: number, signal?: AbortSignal) => {
-  const found = await runRequest(() =>
-    client.GET('/logistics/goods-issues', {
-      params: { query: { goodsIssueLineId, size: SEARCH_SIZE } },
-      signal,
-    }),
-  );
-
-  return found.items[0];
-};
-
-const findByIssueNo = async (client: Client, goodsIssueNo: string, signal?: AbortSignal) => {
-  const found = await runRequest(() =>
-    client.GET('/logistics/goods-issues', {
-      params: { query: { q: goodsIssueNo, size: SEARCH_SIZE } },
-      signal,
-    }),
-  );
-
-  return found.items.find((each) => each.goodsIssueNo === goodsIssueNo);
 };
 
 const linesOf = async (client: Client, goodsIssueId: number, signal?: AbortSignal) =>
@@ -92,39 +61,29 @@ export type IssueLookup =
   | { kind: 'cartNotIssued'; cartNo: number }
   | { kind: 'notFound' };
 
-const findByLot = async (
-  client: Client,
-  lotId: number,
-  signal?: AbortSignal,
-): Promise<{ issue: GoodsIssue; lines: GoodsIssueLine[] }[]> => {
-  const [waiting, partial] = await Promise.all([
-    runRequest(() =>
-      client.GET('/logistics/goods-issues', {
-        params: { query: { lotId, awaitingShopfloorReceiptOnly: true, size: SEARCH_SIZE } },
-        signal,
-      }),
-    ),
-    runRequest(() =>
-      client.GET('/logistics/goods-issues', {
-        params: { query: { lotId, partiallyReceivedOnly: true, size: SEARCH_SIZE } },
-        signal,
-      }),
-    ),
-  ]);
-  const waitingIds = new Set(waiting.items.map((issue) => issue.goodsIssueId));
-  const opened = await Promise.all(
-    mergeIssues(waiting.items, partial.items).map(async (issue) => ({
-      issue,
-      lines: await linesOf(client, issue.goodsIssueId, signal),
-    })),
-  );
+const targetOf = (request: ReceiptLookupCandidate['materialIssueRequest']) => {
+  if (request === null) return NOT_TARGET;
 
-  return opened.filter(
-    ({ issue, lines }) =>
-      waitingIds.has(issue.goodsIssueId) ||
-      (isPartlyReceived(lines) && receivableLinesOf(lines).length > 0),
-  );
+  const replenishes = request.requestTypeCode === 'REPLENISHMENT';
+
+  return {
+    workOrderId: replenishes ? null : request.workOrderId,
+    ...(replenishes || request.workOrderNo === null ? {} : { workOrderNo: request.workOrderNo }),
+    destinationLocationId: request.destinationLocationId,
+    kind: request.requestTypeCode,
+    issueRequestNo: replenishes ? request.issueRequestNo : null,
+  };
 };
+
+const foundOf = ({
+  goodsIssue,
+  lines,
+  materialIssueRequest,
+}: ReceiptLookupCandidate): ScannedIssue => ({
+  issue: goodsIssue,
+  lines,
+  ...targetOf(materialIssueRequest),
+});
 
 const lookupIssue = async (
   client: Client,
@@ -133,131 +92,56 @@ const lookupIssue = async (
   signal?: AbortSignal,
 ): Promise<IssueLookup> => {
   const scanned = parseScannedCode(code);
-  let cartIssueNo: string | null = null;
+  let number = scanned.kind === 'cart' ? '' : scanned.goodsIssueNo;
 
   if (scanned.kind === 'cart') {
     const cart = await readCart(client, scanned.pickingCartId, signal);
     if (cart.goodsIssueNo === null) return { kind: 'cartNotIssued', cartNo: cart.cartNo };
-    cartIssueNo = cart.goodsIssueNo;
+    number = cart.goodsIssueNo;
   }
 
-  if (scanned.kind === 'issueNo' && scanned.goodsIssueNo !== '') {
-    const lot = await findLot(client, scanned.goodsIssueNo);
+  const query = {
+    ...('goodsIssueLineId' in scanned ? { goodsIssueLineId: scanned.goodsIssueLineId } : {}),
+    ...(number === '' ? {} : { code: number }),
+  };
+  if (Object.keys(query).length === 0) return { kind: 'notFound' };
 
-    if (lot !== null) {
-      const candidates = await findByLot(client, lot.lotId, signal);
-      const chosen =
-        chosenIssueId === null
-          ? candidates.length === 1
-            ? candidates[0]
-            : undefined
-          : candidates.find((each) => each.issue.goodsIssueId === chosenIssueId);
+  const { lot, candidates } = await runRequest(() =>
+    client.GET('/logistics/shopfloor-receipts:lookup', { params: { query }, signal }),
+  );
+  const [first] = candidates;
 
-      if (chosen !== undefined) {
-        return {
-          kind: 'issue',
-          found: await openIssue(client, chosen.issue, chosen.lines, signal),
-          scannedLotId: lot.lotId,
-        };
-      }
+  if (lot === null) {
+    return first === undefined
+      ? { kind: 'notFound' }
+      : { kind: 'issue', found: foundOf(first), scannedLotId: null };
+  }
+  if (first === undefined) return { kind: 'noneForLot', lotNo: lot.lotNo, lotId: lot.lotId };
 
-      if (candidates.length === 0) {
-        return { kind: 'noneForLot', lotNo: lot.lotNo, lotId: lot.lotId };
-      }
+  const chosen =
+    chosenIssueId === null
+      ? candidates.length === 1
+        ? first
+        : undefined
+      : candidates.find(({ goodsIssue }) => goodsIssue.goodsIssueId === chosenIssueId);
+
+  if (chosen !== undefined) {
+    return { kind: 'issue', found: foundOf(chosen), scannedLotId: lot.lotId };
+  }
+
+  return {
+    kind: 'pick',
+    lotNo: lot.lotNo,
+    candidates: candidates.map(({ goodsIssue, lines }) => {
+      const mine = lines.filter((line) => line.lotId === lot.lotId);
 
       return {
-        kind: 'pick',
-        lotNo: lot.lotNo,
-        candidates: candidates.map(({ issue, lines }) => {
-          const mine = lines.filter((line) => line.lotId === lot.lotId);
-
-          return {
-            issue,
-            lineCount: lines.length,
-            lotQty: mine.reduce((sum, line) => sum + remainingOf(line), 0),
-            uomId: mine[0]?.uomId ?? null,
-          };
-        }),
+        issue: goodsIssue,
+        lineCount: lines.length,
+        lotQty: mine.reduce((sum, line) => sum + remainingOf(line), 0),
+        uomId: mine[0]?.uomId ?? null,
       };
-    }
-  }
-
-  const issueNo = cartIssueNo ?? (scanned.kind === 'issueNo' ? scanned.goodsIssueNo : '');
-  const issue =
-    scanned.kind === 'issueLine' || scanned.kind === 'issueBundle'
-      ? ((await findByLineId(client, scanned.goodsIssueLineId, signal)) ??
-        (scanned.goodsIssueNo === ''
-          ? undefined
-          : await findByIssueNo(client, scanned.goodsIssueNo, signal)))
-      : issueNo === ''
-        ? undefined
-        : await findByIssueNo(client, issueNo, signal);
-
-  if (issue === undefined) {
-    return { kind: 'notFound' };
-  }
-
-  return {
-    kind: 'issue',
-    found: await openIssue(
-      client,
-      issue,
-      await linesOf(client, issue.goodsIssueId, signal),
-      signal,
-    ),
-    scannedLotId: null,
-  };
-};
-
-const openIssue = async (
-  client: Client,
-  issue: GoodsIssue,
-  lineItems: GoodsIssueLine[],
-  signal?: AbortSignal,
-): Promise<ScannedIssue> => {
-  if (issue.sourceDocumentTypeCode !== 'PICKING_ORDER') {
-    return { issue, lines: lineItems, ...NOT_TARGET };
-  }
-
-  const picking = await runRequest(() =>
-    client.GET('/logistics/picking-orders/{pickingOrderId}', {
-      params: { path: { pickingOrderId: issue.sourceDocumentId } },
-      signal,
     }),
-  );
-
-  if (picking.pickingOrder.sourceDocumentTypeCode !== 'MATERIAL_ISSUE_REQUEST') {
-    return { issue, lines: lineItems, ...NOT_TARGET };
-  }
-
-  const request = await runRequest(() =>
-    client.GET('/logistics/material-issue-requests/{materialIssueRequestId}', {
-      params: { path: { materialIssueRequestId: picking.pickingOrder.sourceDocumentId } },
-      signal,
-    }),
-  );
-
-  const found = request.materialIssueRequest;
-
-  if (found.requestTypeCode === 'REPLENISHMENT') {
-    return {
-      issue,
-      lines: lineItems,
-      workOrderId: null,
-      destinationLocationId: found.destinationLocationId,
-      kind: 'REPLENISHMENT',
-      issueRequestNo: found.issueRequestNo,
-    };
-  }
-
-  return {
-    issue,
-    lines: lineItems,
-    workOrderId: found.workOrderId,
-    ...(found.workOrderNo == null ? {} : { workOrderNo: found.workOrderNo }),
-    destinationLocationId: found.destinationLocationId,
-    kind: 'WORK_ORDER',
-    issueRequestNo: null,
   };
 };
 
