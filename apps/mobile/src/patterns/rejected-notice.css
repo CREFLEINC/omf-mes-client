@@ -20,5 +20,5 @@
 
 .rejected-notice__reason {
   display: block;
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
