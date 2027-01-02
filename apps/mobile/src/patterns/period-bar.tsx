@@ -2,6 +2,7 @@ import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
+import { useBackStep } from './back-step';
 import { Button } from './button';
 import { ChoiceRow } from './choice-row';
 import { ConfirmDialog } from './confirm-dialog';
@@ -94,6 +95,7 @@ const PeriodDialog = ({
   onSubmit: (period: DayPeriod) => void;
 }) => {
   const id = useId();
+  useBackStep(true, onClose);
   const [draft, setDraft] = useState(period);
   const preset = PRESET_KEYS.find(
     (key) => PRESETS[key].from === draft.from && PRESETS[key].to === draft.to,

@@ -1,4 +1,4 @@
-import { demandLines } from '@omf-mes/api-client';
+import { demandLineCodes, demandLines } from '@omf-mes/api-client';
 import { AlertBanner, IconButton, TextField } from '@crefle/web-ui';
 import { masterName, messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
@@ -285,8 +285,8 @@ const ReceivedItemTable = ({
                     )}
                   </button>
                 </td>
-                <td className="pick-table__to shopfloor-receipt__history-line">
-                  {lineNamesOf(issue).join(', ') || '—'}
+                <td className="pick-table__to">
+                  {demandLineCodes(issue?.demandWorkOrders).join(', ') || '—'}
                 </td>
                 <td className="pick-table__num">
                   <span>{formatPackQty(item.qty)}</span>
@@ -341,6 +341,13 @@ const ReceiptDetail = ({
     if (busy) return;
     if (cancelling && !cancelled) setCancelling(false);
     else onClose();
+  });
+
+  useBackStep(menuOpen, () => {
+    setMenuOpen(false);
+  });
+  useBackStep(confirming, () => {
+    setConfirming(false);
   });
 
   const send = async () => {
