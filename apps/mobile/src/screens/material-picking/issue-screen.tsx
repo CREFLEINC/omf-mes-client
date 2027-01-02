@@ -1034,7 +1034,12 @@ export const MaterialIssueScreen = () => {
         open={dialog === 'partial' || dialog === 'partialBundle'}
         title={t.bags.partialTitle(leftText)}
         cancelLabel={t.bags.issue}
-        cancelNote={t.bags.only(sendingText)}
+        cancelNote={t.bags.partialCount(
+          scannedLoose.length,
+          looseBags.length,
+          chosenCarts.length,
+          carts.length,
+        )}
         proceedLabel={t.bags.keepScanning}
         onCancel={() => {
           setDialog(null);

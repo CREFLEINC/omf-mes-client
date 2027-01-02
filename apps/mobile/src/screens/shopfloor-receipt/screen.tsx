@@ -1090,6 +1090,29 @@ export const ShopfloorReceiptScreen = () => {
       uomOf(group.uomId),
       groupUnitOf(group, lotPackages),
     );
+  const splitRowOf = (group: ReceiptGroup) => {
+    const arriving = group.lines.filter((line) => sendLines.includes(line));
+    const waiting = group.lines.filter((line) => !sendLines.includes(line));
+    const now = arriving.reduce((sum, line) => sum + receivedOf(line), 0);
+    const left = waiting.reduce((sum, line) => sum + line.issuedQty, 0);
+    const unit = groupUnitOf(group, lotPackages);
+    const listedUnit = groupProgressOf(group).unitName === unit?.unitName ? unit : null;
+    const qty = progressOf(now, left, uomOf(group.uomId), listedUnit);
+    const item = {
+      key: group.key,
+      itemCode: codeOf(group),
+      itemName: itemLabels.get(group.itemId)?.itemName ?? '',
+      unitName: qty.unitName,
+    };
+
+    return {
+      now,
+      left,
+      receiving: { ...item, qty: qty.done },
+      staying: { ...item, qty: qty.total },
+    };
+  };
+  const splitRows = splitOpen ? groups.map(splitRowOf) : [];
   const scannedTextOf = (group: ReceiptGroup): string | null => {
     const scannedLines =
       notice === null || notice.kind === 'missed'
@@ -1630,7 +1653,7 @@ export const ShopfloorReceiptScreen = () => {
                   }
                 : {
                     label: t.submit,
-                    note: splits ? t.split.lots(arrivedCount) : undefined,
+                    note: splits ? t.split.lots(arrivedCount, lines.length) : undefined,
                     disabled: !ready,
                     ...(lockReason === undefined ? {} : { lockReason }),
                     onClick: () => {
@@ -1674,23 +1697,9 @@ export const ShopfloorReceiptScreen = () => {
       {splitOpen ? (
         <SplitDialog
           count={arrivedCount}
-          rows={groups.map((group) => {
-            const sent = group.lines.filter((line) => sendLines.includes(line));
-
-            return {
-              key: group.key,
-              itemCode: codeOf(group),
-              now: sent.reduce((sum, line) => sum + receivedOf(line), 0),
-              uomCode: uomOf(group.uomId),
-              tally: {
-                done: group.tally.done + sent.filter(settlesLot).length,
-                total: group.tally.total,
-              },
-            };
-          })}
-          uncheckedLots={lines
-            .filter((line) => !sendLines.includes(line))
-            .map((line) => lotTailOf(line) ?? lotNoOf(line))}
+          total={lines.length}
+          receiving={splitRows.filter((row) => row.now > 0).map((row) => row.receiving)}
+          staying={splitRows.filter((row) => row.left > 0).map((row) => row.staying)}
           toStaging={placedLines.length > 0 && unplacedLines.length > 0}
           onBack={() => {
             setSplitOpen(false);

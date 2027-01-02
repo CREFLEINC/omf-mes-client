@@ -369,7 +369,10 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     partialBody: (what: string) => `Chỉ xuất ${what} đã quét.`,
     partialLeft: 'Phần còn lại vẫn ở trạng thái đã lấy, lần sau quét rồi xuất.',
     keepScanning: 'Quét tiếp',
-    only: (what: string) => `Chỉ ${what}`,
+    partialCount: (bags: number, allBags: number, carts: number, allCarts: number) =>
+      carts === 0
+        ? `Gói nhỏ ${String(bags)}/${String(allBags)}`
+        : `Xe đẩy ${String(carts)}/${String(allCarts)}, gói nhỏ ${String(bags)}/${String(allBags)}`,
     changed: 'Danh sách gói nhỏ đã thay đổi. Hãy kiểm tra rồi bấm xuất kho lại.',
     takenElsewhere: 'Đã bỏ vật tư mà người khác đã xử lý trước. Hãy kiểm tra rồi bấm xuất kho lại.',
     back: 'Về lấy hàng',
