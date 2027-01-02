@@ -1,9 +1,14 @@
 import { managedWarehousesOf, type components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import { useApiClient } from './api-context';
-import { runRequest } from './request';
+import { currentDeviceToken } from './device-token';
+import { isOutcomeUnknown, runRequest, toApiError } from './request';
 import { useThisTerminal } from './this-terminal';
+import { readTerminalIdFromToken } from './token-claims';
+
+const LAST_WAREHOUSE_KEY = 'omf-mes:last-terminal-warehouse';
 
 type TerminalWarehouseForward = Pick<
   components['schemas']['Terminal'],
@@ -37,25 +42,69 @@ export const useWarehouses = (enabled = true): UseQueryResult<Warehouse[]> => {
   });
 };
 
+type Resolved = { terminalId: number; warehouse: TerminalWarehouse | null };
+
+const isResolved = (value: unknown): value is Resolved => {
+  if (typeof value !== 'object' || value === null) return false;
+  const { terminalId, warehouse } = value as Partial<Resolved>;
+
+  return (
+    typeof terminalId === 'number' &&
+    (warehouse === null || (typeof warehouse === 'object' && typeof warehouse.name === 'string'))
+  );
+};
+
+const rememberedWarehouse = (terminalId: number | null): TerminalWarehouse | null | undefined => {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(LAST_WAREHOUSE_KEY) ?? 'null');
+
+    return isResolved(kept) && kept.terminalId === terminalId ? kept.warehouse : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const rememberWarehouse = (resolved: string) => {
+  try {
+    localStorage.setItem(LAST_WAREHOUSE_KEY, resolved);
+  } catch {
+    return;
+  }
+};
+
 export const useTerminalWarehouse = (enabled = true): TerminalWarehouse | null | undefined => {
+  const token = currentDeviceToken();
+  const terminalId = token === null ? null : readTerminalIdFromToken(token);
   const terminal = useThisTerminal(enabled);
-  const forward = terminal.isError
-    ? undefined
-    : (terminal.data as TerminalWarehouseForward | undefined);
+  const forward = terminal.data as TerminalWarehouseForward | undefined;
   const warehouseId = forward?.warehouseId ?? null;
   const warehouses = useWarehouses(enabled && warehouseId !== null);
+  const mayBeOffline = (query: { isError: boolean; error: unknown }) =>
+    !query.isError || isOutcomeUnknown(toApiError(query.error));
 
-  if (forward === undefined) return undefined;
-  const name = forward.warehouseName;
-  if (name === undefined || name === null || name.trim() === '') return null;
+  const name = forward?.warehouseName?.trim() ? forward.warehouseName : null;
+  const detail = warehouses.data?.find((each) => each.warehouseId === warehouseId);
+  const isPlantWide = forward !== undefined && name === null;
+  const resolved: TerminalWarehouse | null | undefined = isPlantWide
+    ? null
+    : name !== null && detail !== undefined
+      ? { name, code: detail.warehouseCode, typeCode: detail.warehouseTypeCode }
+      : undefined;
+  const fresh =
+    resolved === undefined || terminalId === null || !terminal.isSuccess
+      ? null
+      : JSON.stringify({ terminalId, warehouse: resolved });
 
-  const detail = warehouses.isError
-    ? undefined
-    : warehouses.data?.find((each) => each.warehouseId === warehouseId);
+  useEffect(() => {
+    if (fresh !== null) rememberWarehouse(fresh);
+  }, [fresh]);
 
-  if (detail !== undefined) {
-    return { name, code: detail.warehouseCode, typeCode: detail.warehouseTypeCode };
-  }
+  if (terminal.isError && !mayBeOffline(terminal)) return undefined;
+  if (resolved !== undefined) return resolved;
+
+  const remembered = rememberedWarehouse(terminalId);
+  if (forward === undefined || name === null) return remembered;
+  if (remembered?.name === name && mayBeOffline(warehouses)) return remembered;
 
   const assigned = terminal.data
     ? managedWarehousesOf(terminal.data).find((each) => each.warehouseId === warehouseId)
