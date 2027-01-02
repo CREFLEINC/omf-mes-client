@@ -188,7 +188,7 @@ export const shopfloorReceipt = {
     view: (no: string, itemCode: string) => `${itemCode}, ${no} 입고 이력 보기`,
     cancelled: '취소',
     locked: '취소한 입고입니다.',
-    transfers: '재고 이동으로 받은 자재는 입출고 내역에서 확인해 주세요.',
+    transfers: '재고 이동분은 재고 조회의 입출고 내역에 있습니다.',
     noWarehouse: '이 기기에 지정된 창고가 없습니다',
     noWarehouseWhy: '입고 이력을 보려면 관리자에게 기기의 창고 지정을 요청해 주세요.',
     columns: {

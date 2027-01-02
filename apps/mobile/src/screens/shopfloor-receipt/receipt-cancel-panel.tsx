@@ -202,7 +202,7 @@ const WarehouseReceipts = ({
       {found.data?.isComplete === false ? (
         <p className="list-cut-off">{t.cutOff(receipts.length)}</p>
       ) : null}
-      {takesTransfers ? <p className="picking-out__note">{t.transfers}</p> : null}
+      {takesTransfers ? <p className="shopfloor-receipt__limits">{t.transfers}</p> : null}
     </section>
   );
 };
@@ -228,7 +228,7 @@ const ReceivedItemTable = ({
           <col className="pick-table__col-no" />
           <col className="pick-table__col-clock" />
           <col />
-          <col className="pick-table__col-at" />
+          <col className="pick-table__col-dest" />
           <col className="pick-table__col-issued" />
         </colgroup>
         <thead>
@@ -285,7 +285,9 @@ const ReceivedItemTable = ({
                     )}
                   </button>
                 </td>
-                <td className="pick-table__to">{lineNamesOf(issue).join(', ') || '—'}</td>
+                <td className="pick-table__to shopfloor-receipt__history-line">
+                  {lineNamesOf(issue).join(', ') || '—'}
+                </td>
                 <td className="pick-table__num">
                   <span>{formatPackQty(item.qty)}</span>
                   <small>{uomLabelOf(uoms.data, item.uomId)}</small>
