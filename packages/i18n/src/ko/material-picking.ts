@@ -477,7 +477,7 @@ export const materialPicking = {
     locked: {
       received: '생산창고에서 받은 출고는 취소할 수 없습니다.',
       cancelRequested: '취소 요청 중인 출고입니다.',
-      cancelled: '취소한 출고입니다.',
+      cancelled: '취소된 출고',
     },
     noWarehouse: '이 기기에 지정된 창고가 없습니다',
     noWarehouseWhy: '출고를 취소하려면 관리자에게 기기의 창고 지정을 요청해 주세요.',

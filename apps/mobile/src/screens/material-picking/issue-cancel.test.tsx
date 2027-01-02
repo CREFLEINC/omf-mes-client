@@ -380,6 +380,18 @@ describe('출고 취소', () => {
     expect(screen.queryByRole('button', { name: t.more })).toBeNull();
   });
 
+  it('취소된 출고는 맨 위에서 알린다', async () => {
+    const user = userEvent.setup();
+    mount({ statusCode: 'CANCELLED' });
+    await openIssue(user);
+
+    const notice = await screen.findByRole('region', { name: t.locked.cancelled });
+    expect(
+      notice.compareDocumentPosition(screen.getByText(t.facts.no)) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('목록과 검색 결과, 상세에 대차 번호와 출고한 작업자를 보인다', async () => {
     const user = userEvent.setup();
     mount({

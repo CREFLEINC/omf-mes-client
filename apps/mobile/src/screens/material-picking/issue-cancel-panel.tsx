@@ -34,6 +34,7 @@ import { rowNumberStyle } from '../../patterns/row-number';
 import { signal } from '../../patterns/scan-feedback';
 import { useTerminalWarehouseScope } from '../../patterns/this-terminal';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { CancelledNotice } from './cancelled-notice';
 import {
   cancelFailureOf,
   cancelLockOf,
@@ -651,6 +652,7 @@ const IssueCancelDetail = ({
           />
         ) : null}
       </div>
+      {lock === 'cancelled' ? <CancelledNotice title={t.locked.cancelled} /> : null}
       <dl className="issue-cancel__facts">
         {facts.map((fact) => (
           <div key={fact.label}>
@@ -671,7 +673,7 @@ const IssueCancelDetail = ({
         />
       ) : null}
       {items.length === 0 && !lines.isPending ? null : (
-        <div className="list-box">
+        <div className="list-box" data-cancelled={lock === 'cancelled' || undefined}>
           <table className="pick-table" style={rowNumberStyle(items.length)}>
             <colgroup>
               <col className="pick-table__col-no" />
@@ -715,7 +717,9 @@ const IssueCancelDetail = ({
         </div>
       )}
       {lock !== null ? (
-        <p className="picking-out__note">{t.locked[lock]}</p>
+        lock === 'cancelled' ? null : (
+          <p className="picking-out__note">{t.locked[lock]}</p>
+        )
       ) : !cancelling ? null : (
         <>
           <section className="picking-out__section">

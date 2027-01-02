@@ -551,6 +551,8 @@ export const PendingLotPanel = ({
                   icon="more_vert"
                   size="md"
                   aria-label={d.more}
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
                   onClick={() => {
                     setMenuOpen((open) => !open);
                   }}
