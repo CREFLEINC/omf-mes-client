@@ -259,6 +259,19 @@ export const ItemTable = ({
       <p className="pick-table__title">
         <strong>{loading ? null : t.lines.progress(done, rows.length)}</strong>
         {held === 0 ? null : <span>{t.lines.heldCount(String(held))}</span>}
+        {noStockCount === 0 || zoneFinished || loading ? null : (
+          <button
+            type="button"
+            className="pick-table__fold"
+            aria-expanded={noStockOpen}
+            onClick={() => {
+              setNoStockOpen(!noStockOpen);
+            }}
+          >
+            <Icon name={noStockOpen ? 'expand_less' : 'expand_more'} size={20} />
+            {t.lines.noStockToggle(noStockCount, noStockOpen)}
+          </button>
+        )}
         <ItemFilterButton
           iconOnly
           activeLabel={term === null && myZones.size > 0 ? t.zones.active(myZones.size) : undefined}
@@ -315,19 +328,6 @@ export const ItemTable = ({
           text={listed.length === 0 ? t.lines.noneDone : messages.common.itemFilter.noMatch}
         />
       ) : null}
-      {noStockCount === 0 || zoneFinished || loading ? null : (
-        <button
-          type="button"
-          className="pick-table__fold"
-          aria-expanded={noStockOpen}
-          onClick={() => {
-            setNoStockOpen(!noStockOpen);
-          }}
-        >
-          <Icon name={noStockOpen ? 'expand_less' : 'expand_more'} size={20} />
-          {t.lines.noStockToggle(noStockCount, noStockOpen)}
-        </button>
-      )}
       <div
         className="list-box pick-table__box--fill"
         ref={boxRef}

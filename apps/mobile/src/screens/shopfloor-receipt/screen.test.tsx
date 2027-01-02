@@ -1280,13 +1280,18 @@ describe('자재 입고 화면', () => {
       });
       await user.click(await screen.findByRole('button', { name: `${ISSUE_NO} 입고` }));
       await typeReceived(user, '500');
+      const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      globalThis.dispatchEvent(new Event('offline'));
+      expect(await screen.findByText('오프라인입니다')).toBeTruthy();
       await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
       expect(await screen.findByText(resultTitle('RM-1001 500 EA 전송 대기'))).toBeTruthy();
+      expect(screen.queryByText('오프라인입니다')).toBeNull();
       expect(await screen.findByRole('region', { name: '입고 대기' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: `${ISSUE_NO} 입고` })).toBeNull();
 
       connected = true;
+      onLine.mockReturnValue(true);
       globalThis.dispatchEvent(new Event('online'));
 
       await waitFor(() => {
