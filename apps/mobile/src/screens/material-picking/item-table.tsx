@@ -251,7 +251,7 @@ export const ItemTable = ({
         />
       </p>
       {term === null ? null : (
-        <div className="pick-table__filter">
+        <div className="pick-table__filter filter-box">
           <ItemSearch
             term={term}
             onTerm={search}

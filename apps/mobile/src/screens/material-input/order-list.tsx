@@ -22,6 +22,7 @@ import {
   type OrderFilter,
   type WorkOrder,
 } from './model';
+import '../../patterns/filter-box.css';
 import '../../patterns/list-box.css';
 
 const t = messages.materialInput.list;
@@ -110,7 +111,7 @@ export const OrderList = ({
         )}
 
         {all.length === 0 && !loading ? null : (
-          <div className="minput__filters">
+          <div className="minput__filters filter-box">
             <FilterSelect
               label={t.filter.equipment}
               allLabel={t.filter.allEquipments}

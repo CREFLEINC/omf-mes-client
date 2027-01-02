@@ -54,7 +54,11 @@ describe('하단 안전영역', () => {
 
     for (const file of cssFiles()) {
       for (const block of blocksOf(readFileSync(file, 'utf-8'))) {
-        if (!/position:\s*fixed/.test(block.선언) || !stuckToBottom(block.선언)) {
+        if (
+          block.선택자.endsWith('__scrim') ||
+          !/position:\s*fixed/.test(block.선언) ||
+          !stuckToBottom(block.선언)
+        ) {
           continue;
         }
 

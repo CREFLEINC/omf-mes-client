@@ -70,6 +70,20 @@ describe('디자인 토큰', () => {
   });
 });
 
+const scrimsIn = (path: string): number[][] =>
+  [...readFileSync(path, 'utf-8').matchAll(/--scrim:\s*rgba\(([^)]+)\)/g)].map((match) =>
+    match[1]!.split(',').map(Number),
+  );
+
+describe('팝업 배경', () => {
+  it('변수를 물려받지 못하는 웹뷰에도 디자인 시스템과 같은 색을 준다', () => {
+    expect(scrimsIn(join(SRC, 'app', 'app.css'))).toEqual([
+      ...scrimsIn(join(DS, 'styles', 'web-tokens.css')),
+      ...scrimsIn(join(DS, 'styles', 'themes.css')),
+    ]);
+  });
+});
+
 const DS_TAGS = ['header', 'footer', 'nav'];
 
 const selectorsIn = (css: string): string[] =>

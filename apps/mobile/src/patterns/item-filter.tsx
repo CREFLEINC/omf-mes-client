@@ -4,6 +4,7 @@ import { useRef } from 'react';
 
 import { Button } from './button';
 import { isMaterialLotNo } from './material-lot-no';
+import './filter-box.css';
 import './item-filter.css';
 
 const t = messages.common.itemFilter;
@@ -24,6 +25,7 @@ export const ItemFilterButton = ({
   <Button
     variant="outlined"
     size="sm"
+    className="filter-box"
     leadingIcon={iconOnly ? undefined : <Icon name="filter_list" size={18} />}
     aria-label={iconOnly ? [t.toggle, activeLabel].filter(Boolean).join(', ') : undefined}
     aria-expanded={term !== null}
@@ -76,7 +78,7 @@ export const ItemSearch = ({
       placeholder={placeholder}
       clearLabel={t.clear}
       size="lg"
-      containerClassName="item-filter__search"
+      containerClassName="item-filter__search filter-box"
       fullWidth
       autoFocus={autoFocus}
       enterKeyHint="search"

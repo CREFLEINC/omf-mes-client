@@ -9,6 +9,7 @@ import { ConfirmDialog } from './confirm-dialog';
 import { DatePicker } from './date-picker';
 import { dayBefore, dayLabel, daysBetween, DayStepper } from './day-stepper';
 import { endAt, MAX_PERIOD_DAYS, startAt, type DayPeriod } from './day-period';
+import './filter-box.css';
 import './period-bar.css';
 
 const t = messages.common.period;
@@ -39,7 +40,7 @@ export const PeriodBar = ({ today, period, onChange, withIcon = false }: PeriodB
     <Button
       variant="outlined"
       size="md"
-      className="period-bar__open"
+      className="period-bar__open filter-box"
       aria-label={t.open(label)}
       leadingIcon={withIcon ? <Icon name="calendar_today" size={18} /> : undefined}
       trailingIcon={<Icon name="expand_more" size={20} />}
@@ -112,7 +113,7 @@ const PeriodDialog = ({
         onSubmit(draft);
       }}
     >
-      <div className="period-bar">
+      <div className="period-bar filter-box">
         <ChoiceRow
           label={t.title}
           options={PRESET_KEYS.map((key) => ({ value: key, label: t.presets[key] }))}

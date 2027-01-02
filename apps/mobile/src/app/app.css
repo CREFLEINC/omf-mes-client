@@ -14,6 +14,15 @@ body {
   --pda-field-surface: var(--surface);
 }
 
+/* Chrome 109 웹뷰의 ::backdrop 은 :root 변수를 물려받지 못해, 여기서 정하지 않으면 팝업 배경이 투명해진다 */
+::backdrop {
+  --scrim: rgba(27, 27, 31, 0.45);
+}
+
+[data-theme='dark'] ::backdrop {
+  --scrim: rgba(0, 0, 0, 0.6);
+}
+
 body {
   --primary-text: var(--on-surface);
 }

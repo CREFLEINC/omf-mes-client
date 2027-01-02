@@ -6,6 +6,7 @@ import { Button } from './button';
 import { Card } from './card';
 import { useItemSearch, type ItemOption } from './masters';
 import { useSettled } from './use-settled';
+import './filter-box.css';
 import './list-box.css';
 
 const t = messages.inboundReceipt.itemPicker;
@@ -33,6 +34,7 @@ export const ItemPicker = ({ onPick, onCancel }: ItemPickerProps) => {
         label={t.searchLabel}
         placeholder={t.searchPlaceholder}
         size="xl"
+        containerClassName="filter-box"
         fullWidth
         autoFocus
         value={term}
