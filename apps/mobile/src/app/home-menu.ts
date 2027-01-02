@@ -5,15 +5,11 @@ import {
   MATERIAL_WAREHOUSE,
   PRODUCTION_WAREHOUSE,
   PRODUCT_WAREHOUSE,
-  receivesTransfersWithIssues,
 } from '../patterns/warehouse-types';
 
 type TerminalWorkCountKey = keyof components['schemas']['TerminalWorkCounts'];
 
 const t = messages.shellHome;
-
-const SHOPFLOOR_RECEIPT = '/shopfloor-receipt';
-const ARRIVALS: TerminalWorkCountKey = 'stockTransferArrival';
 
 export interface HomeScreen {
   to: string;
@@ -45,7 +41,7 @@ export const homeScreens: HomeScreen[] = [
     description: t.screens.productReceipt,
   },
   {
-    to: SHOPFLOOR_RECEIPT,
+    to: '/shopfloor-receipt',
     warehouseTypes: [PRODUCTION_WAREHOUSE],
     countKeys: ['shopfloorReceiptOrder'],
     label: messages.shopfloorReceipt.title,
@@ -108,7 +104,7 @@ export const homeScreens: HomeScreen[] = [
   },
   {
     to: '/stock-transfer',
-    countKeys: [ARRIVALS],
+    countKeys: ['stockTransferArrival'],
     label: messages.stockTransfer.title,
     icon: 'swap_horiz',
     description: t.screens.stockTransfer,
@@ -198,17 +194,6 @@ export const parentScreenOf = (path: string): HomeScreen | undefined => {
   const parent = hiddenScreens.find((screen) => screen.to === path)?.parent;
 
   return parent === undefined ? undefined : screenOf(parent);
-};
-
-export const countKeysAt = (
-  screen: HomeScreen,
-  warehouseTypeCode: string | undefined,
-): readonly TerminalWorkCountKey[] => {
-  const keys = screen.countKeys ?? [];
-
-  if (!receivesTransfersWithIssues(warehouseTypeCode)) return keys;
-
-  return screen.to === SHOPFLOOR_RECEIPT ? [...keys, ARRIVALS] : keys;
 };
 
 const dedicatedTypes = new Set(homeScreens.flatMap((screen) => screen.warehouseTypes ?? []));

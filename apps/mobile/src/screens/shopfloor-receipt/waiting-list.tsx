@@ -13,7 +13,6 @@ import { useLoadFailure } from '../../patterns/load-failure';
 import { useItemLabels } from '../../patterns/masters';
 import { leadNameOf, matchesOrder, OrderTable, ProgressBar } from '../material-picking/order-list';
 import type { PickingOrder } from '../material-picking/picking';
-import type { UnfinishedTransfer, useUnfinishedTransfers } from '../stock-transfer/queries';
 import { EntryTable, ReceiptFailureText, type EntryFacts } from './entry-table';
 import { useIssueLines, useWaitingIssues, useWaitingItemIds, useWaitingOrders } from './queries';
 import type { ReceiptFailure } from './batch';
@@ -70,9 +69,6 @@ export const WaitingIssueList = ({
   isQueued,
   confirmedOf,
   failures,
-  arrivals,
-  transfers,
-  warehouseCodeOf,
   openedOrderId,
   onOpenOrder,
   onOpen,
@@ -83,12 +79,6 @@ export const WaitingIssueList = ({
   isQueued: (goodsIssueId: number) => boolean;
   confirmedOf: (goodsIssueId: number, lines: readonly GoodsIssueLine[] | undefined) => number;
   failures: readonly ReceiptFailure[];
-  arrivals: Pick<
-    ReturnType<typeof useUnfinishedTransfers>,
-    'isPending' | 'error' | 'isFetching' | 'refetch'
-  > | null;
-  transfers: readonly UnfinishedTransfer[];
-  warehouseCodeOf: (warehouseId: number) => string | undefined;
   openedOrderId: number | null;
   onOpenOrder: (pickingOrderId: number | null) => void;
   onOpen: (entry: WaitingEntry) => void;
@@ -102,48 +92,34 @@ export const WaitingIssueList = ({
   const orders = useWaitingOrders(warehouseId);
   const quiet = useListRefresh({
     isPending: waiting.isPending,
-    refetch: (options) =>
-      Promise.all([waiting.refetch(options), orders.refetch(options), arrivals?.refetch(options)]),
+    refetch: (options) => Promise.all([waiting.refetch(options), orders.refetch(options)]),
   });
   const all = waitingEntriesOf(
     (waiting.data?.issues ?? []).filter((issue) => !isQueued(issue.goodsIssueId)),
     waiting.data?.partialIds ?? new Set(),
-    waiting.isPending ? [] : transfers,
   );
   const partialLines = useIssueLines([...(waiting.data?.partialIds ?? [])]);
   const itemIds = useWaitingItemIds(
     warehouseId,
     all.flatMap((entry) =>
-      entry.kind === 'issue' && !entry.partial && (entry.issue.itemCount ?? 0) > 1
-        ? [entry.issue.goodsIssueId]
-        : [],
+      !entry.partial && (entry.issue.itemCount ?? 0) > 1 ? [entry.issue.goodsIssueId] : [],
     ),
     needle !== '',
   );
   const itemIdsOf = (entry: WaitingEntry): number[] =>
-    entry.kind === 'transfer'
-      ? entry.found.lines.map((line) => line.itemId)
-      : (partialLines.get(entry.issue.goodsIssueId)?.map((line) => line.itemId) ??
-        itemIds.data?.get(entry.issue.goodsIssueId) ??
-        []);
-  const items = useItemLabels(
-    needle === ''
-      ? transfers.flatMap((each) => each.lines.slice(0, 1).map((line) => line.itemId))
-      : all.flatMap(itemIdsOf),
-  );
+    partialLines.get(entry.issue.goodsIssueId)?.map((line) => line.itemId) ??
+    itemIds.data?.get(entry.issue.goodsIssueId) ??
+    [];
+  const items = useItemLabels(needle === '' ? [] : all.flatMap(itemIdsOf));
   const matches = (entry: WaitingEntry): boolean =>
     [
       ...itemIdsOf(entry).flatMap((itemId) => {
         const item = items.get(itemId);
         return [item?.itemCode, item?.itemName];
       }),
-      ...(entry.kind === 'transfer'
-        ? [t.transferFrom(warehouseCodeOf(entry.found.transfer.fromWarehouseId) ?? '')]
-        : [
-            entry.issue.leadItem?.itemCode,
-            entry.issue.leadItem?.itemName,
-            ...lineNamesOf(entry.issue),
-          ]),
+      entry.issue.leadItem?.itemCode,
+      entry.issue.leadItem?.itemName,
+      ...lineNamesOf(entry.issue),
     ].some((text) => (text ?? '').toLowerCase().includes(needle));
   const split = splitByOrder(all, orders.data ?? []);
   const requests =
@@ -155,17 +131,9 @@ export const WaitingIssueList = ({
   const others = needle === '' ? split.others : split.others.filter(matches);
   const rowCount = requests.length + others.length;
   const searching = needle !== '' && itemIds.isLoading;
-  const leadOf = (lines: readonly { itemId: number }[]) => ({
-    code: lines[0] === undefined ? undefined : items.get(lines[0].itemId)?.itemCode,
-    more: Math.max(0, new Set(lines.map((line) => line.itemId)).size - 1),
-    lots: lines.length,
-  });
-  const loading =
-    waiting.isPending ||
-    arrivals?.isPending === true ||
-    (orders.isPending && orders.failureCount === 0);
-  const refreshing = !quiet && (waiting.isFetching || arrivals?.isFetching === true);
-  const error = waiting.error ?? arrivals?.error ?? null;
+  const loading = waiting.isPending || (orders.isPending && orders.failureCount === 0);
+  const refreshing = !quiet && waiting.isFetching;
+  const error = waiting.error;
   const opened = split.requests.find(({ order }) => order.pickingOrderId === openedOrderId);
   const openedGone = openedOrderId !== null && opened === undefined && !loading;
   useEffect(() => {
@@ -176,43 +144,25 @@ export const WaitingIssueList = ({
   });
 
   const factsOf = (entry: WaitingEntry): EntryFacts => {
-    if (entry.kind === 'issue') {
-      const { goodsIssueId, goodsIssueNo, leadItem, itemCount, lotCount } = entry.issue;
-      const lines = partialLines.get(goodsIssueId);
-      const tally = lines === undefined ? null : lotTallyOf(lines);
-
-      return {
-        no: goodsIssueNo,
-        code: leadItem?.itemCode ?? goodsIssueNo,
-        more: leadItem ? Math.max(0, (itemCount ?? 0) - 1) : 0,
-        received: tally?.done ?? 0,
-        scanned: confirmedOf(goodsIssueId, lines),
-        lots: tally?.total ?? lotCount,
-      };
-    }
-
-    const { transfer, lines } = entry.found;
-    const lead = leadOf(lines);
+    const { goodsIssueId, goodsIssueNo, leadItem, itemCount, lotCount } = entry.issue;
+    const lines = partialLines.get(goodsIssueId);
+    const tally = lines === undefined ? null : lotTallyOf(lines);
 
     return {
-      ...lead,
-      no: transfer.stockTransferNo,
-      code: lead.code ?? transfer.stockTransferNo,
-      received: 0,
-      scanned: 0,
+      no: goodsIssueNo,
+      code: leadItem?.itemCode ?? goodsIssueNo,
+      more: leadItem ? Math.max(0, (itemCount ?? 0) - 1) : 0,
+      received: tally?.done ?? 0,
+      scanned: confirmedOf(goodsIssueId, lines),
+      lots: tally?.total ?? lotCount,
     };
   };
-  const lineOf = (source: WaitingSource): DemandLine =>
-    source.kind === 'request'
-      ? (source.line ?? { name: t.noLine, more: '' })
-      : { name: t.transferFrom(warehouseCodeOf(source.fromWarehouseId) ?? ''), more: '' };
+  const lineOf = (source: WaitingSource): DemandLine => source.line ?? { name: t.noLine, more: '' };
   const entryTable = {
     factsOf,
     lineOf,
     failureOf: (entry: WaitingEntry) =>
-      entry.kind === 'issue'
-        ? failures.find((each) => each.goodsIssueId === entry.issue.goodsIssueId)
-        : undefined,
+      failures.find((each) => each.goodsIssueId === entry.issue.goodsIssueId),
     onOpen,
   };
   const openOrder = (pickingOrderId: number) => {
@@ -290,10 +240,7 @@ export const WaitingIssueList = ({
                   requests.some(
                     (each) =>
                       each.order === order &&
-                      each.entries.some(
-                        (entry) =>
-                          entry.kind === 'issue' && entry.issue.goodsIssueId === goodsIssueId,
-                      ),
+                      each.entries.some((entry) => entry.issue.goodsIssueId === goodsIssueId),
                   ),
                 )
                 .map((failure) => (
@@ -318,7 +265,6 @@ export const WaitingIssueList = ({
           onRefresh={() => {
             void waiting.refetch();
             void orders.refetch();
-            void arrivals?.refetch();
           }}
         />
       ) : null}

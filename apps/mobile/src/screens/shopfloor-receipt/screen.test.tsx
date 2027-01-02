@@ -1673,7 +1673,7 @@ describe('자재 입고 화면', () => {
         scan(code);
       };
 
-      it('받을 출고와 한 목록에 보이고, 받을 출고가 없는 LOT 을 스캔하면 그 이동을 바로 받는다', async () => {
+      it('목록에는 보이지 않고, 받을 출고가 없는 LOT 을 스캔하면 그 이동을 바로 받는다', async () => {
         token.value = tokenFor(55);
         const user = userEvent.setup();
         const asked: URLSearchParams[] = [];
@@ -1688,9 +1688,15 @@ describe('자재 입고 화면', () => {
           ],
         });
 
-        expect(
-          await screen.findByRole('button', { name: `${TRANSFER_NO} 수령` }),
-        ).toBeInTheDocument();
+        await screen.findByRole('button', { name: `${ISSUE_NO} 수령` });
+        await waitFor(() => {
+          expect(asked.length).toBeGreaterThan(0);
+        });
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+        expect(screen.queryByText(/재고 이동/)).toBeNull();
+        expect(screen.queryByRole('button', { name: `${TRANSFER_NO} 수령` })).toBeNull();
         expect(asked[0]?.get('toWarehouseId')).toBe('51');
         expect(asked[0]?.get('inTransitOnly')).toBe('true');
 
@@ -1711,46 +1717,6 @@ describe('자재 입고 화면', () => {
           { stockTransferLineId: 7101, receivedQty: 80, toLocationId: 3951 },
         ]);
         expect(seen[0]?.headers.get('X-Worker-No')).toBe('900028');
-      });
-
-      it('출고 목록을 불러오는 동안에는 먼저 온 재고 이동만 세어 보이지 않는다', async () => {
-        token.value = tokenFor(55);
-        const asked: URLSearchParams[] = [];
-        mount({
-          extra: [
-            terminalRoute(51),
-            productionRoute('PRODUCTION'),
-            { match: waitingRoute([]).match, respond: () => new Promise<Response>(() => {}) },
-            ...transferRoutes(asked),
-          ],
-        });
-        await waitFor(() => {
-          expect(asked.length).toBeGreaterThan(0);
-        });
-        await act(async () => {
-          await new Promise((resolve) => setTimeout(resolve, 50));
-        });
-
-        expect(screen.getByRole('heading', { name: '입고 대기' })).toBeTruthy();
-        expect(screen.queryByRole('button', { name: `${TRANSFER_NO} 수령` })).toBeNull();
-      });
-
-      it('출고 목록을 받지 못하면 재고 이동은 보이되 건수를 전체처럼 알리지 않는다', async () => {
-        token.value = tokenFor(55);
-        mount({
-          extra: [
-            terminalRoute(51),
-            productionRoute('PRODUCTION'),
-            {
-              match: waitingRoute([]).match,
-              respond: () => jsonResponse({ message: '' }, { status: 500 }),
-            },
-            ...transferRoutes([]),
-          ],
-        });
-
-        expect(await screen.findByRole('button', { name: `${TRANSFER_NO} 수령` })).toBeTruthy();
-        expect(screen.getByRole('heading', { name: '입고 대기' })).toBeTruthy();
       });
 
       it('목록을 받은 뒤에 보내진 자재도 스캔하면 목록을 다시 받아 바로 받는다', async () => {

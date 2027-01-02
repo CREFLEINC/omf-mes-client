@@ -6,7 +6,7 @@ import { runRequest } from '../patterns/request';
 import { terminalWarehousesKey } from '../patterns/terminal-warehouse';
 import { thisTerminalKey } from '../patterns/this-terminal';
 import { useWorkerSession } from '../patterns/worker-session';
-import { countKeysAt, type HomeScreen } from './home-menu';
+import type { HomeScreen } from './home-menu';
 
 type TerminalWorkCounts = components['schemas']['TerminalWorkCounts'];
 
@@ -36,11 +36,10 @@ export const useWorkCounts = (): TerminalWorkCounts | undefined => {
 export const countOf = (
   screen: HomeScreen,
   counts: TerminalWorkCounts | undefined,
-  warehouseTypeCode?: string,
 ): number | undefined => {
   if (counts === undefined) return undefined;
 
-  const known = countKeysAt(screen, warehouseTypeCode).flatMap((key) => counts[key] ?? []);
+  const known = (screen.countKeys ?? []).flatMap((key) => counts[key] ?? []);
 
   return known.length === 0 ? undefined : known.reduce((sum, count) => sum + count, 0);
 };

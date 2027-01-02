@@ -1421,17 +1421,10 @@ export const ShopfloorReceiptScreen = () => {
             return mine === undefined ? 0 : confirmedCountOf(mine, issueLines);
           }}
           failures={failures}
-          arrivals={takesTransfers ? arrivals : null}
-          transfers={takesTransfers ? waitingArrivals : []}
-          warehouseCodeOf={(warehouseId) => warehouseFacts(warehouseId)?.code}
           openedOrderId={openedOrderId}
           onOpenOrder={setOpenedOrderId}
           onOpen={(entry) => {
-            if (entry.kind === 'issue') open(entry.issue.goodsIssueNo);
-            else {
-              workResult.clear();
-              setArriving({ found: entry.found, firstLotId: null });
-            }
+            open(entry.issue.goodsIssueNo);
           }}
           onCancelReceipt={() => {
             workResult.clear();

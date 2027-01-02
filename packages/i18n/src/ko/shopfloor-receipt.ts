@@ -67,7 +67,6 @@ export const shopfloorReceipt = {
     moreLines: (count: number) => `외 ${String(count)}`,
     requestedOn: (date: string) => `요청 ${date}`,
     partial: '일부 입고',
-    transferFrom: (code: string) => `${code} 재고 이동`.trim(),
   },
   elsewhere: {
     title: (code: string) => `${code} 창고로 보낸 자재입니다`,

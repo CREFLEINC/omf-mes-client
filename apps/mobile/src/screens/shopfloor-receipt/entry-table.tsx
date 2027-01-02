@@ -27,8 +27,6 @@ export const ReceiptFailureText = ({ failure }: { failure: ReceiptFailure }) => 
 );
 
 const progressTextsOf = (entry: WaitingEntry, { received, scanned, lots }: EntryFacts) => {
-  if (entry.kind !== 'issue') return [];
-
   const partial = entry.partial
     ? [received === 0 || lots === undefined ? t.partial : t.partialOf(received, lots)]
     : [];
@@ -82,7 +80,7 @@ export const EntryTable = ({
         </thead>
         {loading ? <LoadingRows label={t.loading} columns={COLUMNS} /> : null}
         {groups.map((group) => {
-          const requestedOn = group.source.kind === 'request' ? group.source.requestedOn : null;
+          const { requestedOn } = group.source;
           return (
             <tbody key={group.key}>
               {grouped ? (

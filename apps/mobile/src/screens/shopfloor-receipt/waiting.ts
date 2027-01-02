@@ -1,5 +1,4 @@
 import type { PickingOrder } from '../material-picking/picking';
-import type { UnfinishedTransfer } from '../stock-transfer/queries';
 import {
   demandLineOf,
   lineTextOf,
@@ -8,14 +7,17 @@ import {
   type GoodsIssue,
 } from './receipt';
 
-export type WaitingEntry = { key: string; at: string } & (
-  | { kind: 'issue'; issue: GoodsIssue; partial: boolean }
-  | { kind: 'transfer'; found: UnfinishedTransfer }
-);
+export interface WaitingEntry {
+  key: string;
+  at: string;
+  issue: GoodsIssue;
+  partial: boolean;
+}
 
-export type WaitingSource =
-  | { kind: 'request'; line: DemandLine | null; requestedOn: string | null }
-  | { kind: 'transfer'; fromWarehouseId: number };
+export interface WaitingSource {
+  line: DemandLine | null;
+  requestedOn: string | null;
+}
 
 export interface WaitingGroup {
   key: string;
@@ -26,38 +28,23 @@ export interface WaitingGroup {
 export const waitingEntriesOf = (
   issues: readonly GoodsIssue[],
   partialIds: ReadonlySet<number>,
-  transfers: readonly UnfinishedTransfer[],
-): WaitingEntry[] => [
-  ...issues.map((issue) => ({
-    kind: 'issue' as const,
+): WaitingEntry[] =>
+  issues.map((issue) => ({
     key: `issue-${String(issue.goodsIssueId)}`,
     at: issue.issuedAt,
     issue,
     partial: partialIds.has(issue.goodsIssueId),
-  })),
-  ...transfers.map((found) => ({
-    kind: 'transfer' as const,
-    key: `transfer-${String(found.transfer.stockTransferId)}`,
-    at: found.transfer.shippedAt ?? found.transfer.requestedAt,
-    found,
-  })),
-];
+  }));
 
 const timeOf = (at: string): number => Date.parse(at);
 
-const sourceOf = (entry: WaitingEntry): WaitingSource =>
-  entry.kind === 'issue'
-    ? {
-        kind: 'request',
-        line: demandLineOf(entry.issue),
-        requestedOn: requestDateOf(entry.issue),
-      }
-    : { kind: 'transfer', fromWarehouseId: entry.found.transfer.fromWarehouseId };
+const sourceOf = ({ issue }: WaitingEntry): WaitingSource => ({
+  line: demandLineOf(issue),
+  requestedOn: requestDateOf(issue),
+});
 
-const keyOf = (source: WaitingSource): string =>
-  source.kind === 'request'
-    ? `request-${source.requestedOn ?? ''}-${source.line === null ? '' : lineTextOf(source.line)}`
-    : `transfer-${String(source.fromWarehouseId)}`;
+const keyOf = ({ line, requestedOn }: WaitingSource): string =>
+  `request-${requestedOn ?? ''}-${line === null ? '' : lineTextOf(line)}`;
 
 export const groupWaitingBySource = (entries: readonly WaitingEntry[]): WaitingGroup[] => {
   const groups = new Map<string, WaitingGroup>();
@@ -83,10 +70,8 @@ export interface WaitingOrder {
   entries: WaitingEntry[];
 }
 
-const orderIdOf = (entry: WaitingEntry): number | null =>
-  entry.kind === 'issue' && entry.issue.sourceDocumentTypeCode === 'PICKING_ORDER'
-    ? entry.issue.sourceDocumentId
-    : null;
+const orderIdOf = ({ issue }: WaitingEntry): number | null =>
+  issue.sourceDocumentTypeCode === 'PICKING_ORDER' ? issue.sourceDocumentId : null;
 
 export const splitByOrder = (
   entries: readonly WaitingEntry[],
