@@ -1,4 +1,10 @@
-import type { ApiError, components, GoodsIssueListed } from '@omf-mes/api-client';
+import {
+  demandLines,
+  type ApiError,
+  type components,
+  type GoodsIssueListed,
+} from '@omf-mes/api-client';
+import { masterName, messages } from '@omf-mes/i18n';
 
 export type GoodsIssue = GoodsIssueListed;
 export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
@@ -91,6 +97,48 @@ export const issuedItemRowsOf = (
           ]
         : [];
     }),
+  );
+};
+
+export interface LineFilter {
+  key: string;
+  name: string;
+}
+
+const NO_LINE_KEY = 'none';
+
+const lineFiltersOf = (issue: GoodsIssue): LineFilter[] => {
+  const lines = demandLines(issue.demandWorkOrders);
+
+  // 취소한 출고는 서버가 생산라인 연결을 지워 미지정과 구분되지 않는다
+  if (lines.length === 0 && issue.statusCode !== ISSUE_STATUS.cancelled) {
+    return [{ key: NO_LINE_KEY, name: messages.shopfloorReceipt.waiting.noLine }];
+  }
+
+  return lines.map((line) => ({
+    key: String(line.productionLineId),
+    name: masterName(line, line.lineName),
+  }));
+};
+
+export const rowsOfLine = (rows: readonly IssuedItemRow[], lineKey: string): IssuedItemRow[] =>
+  rows.filter(({ issue }) => lineFiltersOf(issue).some(({ key }) => key === lineKey));
+
+export const lineChoicesOf = (
+  rows: readonly IssuedItemRow[],
+): (LineFilter & { count: number })[] => {
+  const choices = new Map<string, LineFilter & { count: number }>();
+
+  for (const { issue } of rows) {
+    for (const line of lineFiltersOf(issue)) {
+      choices.set(line.key, { ...line, count: (choices.get(line.key)?.count ?? 0) + 1 });
+    }
+  }
+
+  return [...choices.values()].sort(
+    (a, b) =>
+      Number(a.key === NO_LINE_KEY) - Number(b.key === NO_LINE_KEY) ||
+      a.name.localeCompare(b.name, undefined, { numeric: true }),
   );
 };
 

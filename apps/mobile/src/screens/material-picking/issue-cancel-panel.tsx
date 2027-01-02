@@ -1,16 +1,18 @@
-import { AlertBanner, Icon, TextField } from '@crefle/web-ui';
+import { AlertBanner, Dialog, Icon, SearchInput, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
+import { ChoiceRow } from '../../patterns/choice-row';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import type { DayPeriod } from '../../patterns/day-period';
 import { dayBefore } from '../../patterns/day-stepper';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
+import { FitName } from '../../patterns/fit-name';
 import { useIdempotencyKey } from '../../patterns/idempotency';
 import { ItemSearch } from '../../patterns/item-filter';
 import { LoadingRows } from '../../patterns/list-loading';
@@ -19,7 +21,12 @@ import { uomLabelOf, useItemCodes, useUomCodes } from '../../patterns/masters';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { formatPackQty } from '../../patterns/package-qty';
 import { PeriodBar } from '../../patterns/period-bar';
-import { plantClock, plantShortDateTime, plantToday } from '../../patterns/plant-time';
+import {
+  plantClock,
+  plantShortDateTime,
+  plantToday,
+  toPlantParts,
+} from '../../patterns/plant-time';
 import { referenceLabel } from '../../patterns/reference';
 import { toApiError } from '../../patterns/request';
 import { rowNumberStyle } from '../../patterns/row-number';
@@ -33,10 +40,13 @@ import {
   issuedItemRowsOf,
   cartOfIssue,
   issuedItemsOf,
+  lineChoicesOf,
   REASON_MAX,
+  rowsOfLine,
   type CancelFailure,
   type GoodsIssue,
   type IssuedItemRow,
+  type LineFilter,
   type LoadedCart,
 } from './issue-cancel';
 import {
@@ -51,7 +61,6 @@ import './screen.css';
 import '../../patterns/list-box.css';
 
 const t = messages.materialPicking.issueCancel;
-const moreItems = messages.materialPicking.orders.moreItems;
 const workOrderColumn = messages.productionIssue.list.columns.workOrder;
 
 const REASONS = ['qty', 'item', 'request', 'other'] as const;
@@ -79,7 +88,11 @@ export const IssueCancelPanel = ({
 }: IssueCancelPanelProps) => {
   const scope = useTerminalWarehouseScope();
   const [chosen, setChosen] = useState<GoodsIssue | null>(null);
-  const [filter, setFilter] = useState<IssueFilter>({ period: { from: 0, to: 0 }, term: '' });
+  const [filter, setFilter] = useState<IssueFilter>({
+    period: { from: 0, to: 0 },
+    line: null,
+    term: '',
+  });
 
   if (scope === null) return <AlertBanner variant="error" title={t.terminalFailed} />;
   if (scope === 'plant') {
@@ -118,114 +131,84 @@ export const IssueCancelPanel = ({
   );
 };
 
-interface IssueTableProps {
-  issues: readonly GoodsIssue[];
-  wholeLot: boolean;
-  loading?: boolean;
-  withDate?: boolean;
-  onChoose: (issue: GoodsIssue) => void;
-}
-
-const IssueTable = ({
+const WholeLotIssueTable = ({
   issues,
-  wholeLot,
-  loading = false,
-  withDate = false,
+  loading,
   onChoose,
-}: IssueTableProps) => (
+}: {
+  issues: readonly GoodsIssue[];
+  loading: boolean;
+  onChoose: (issue: GoodsIssue) => void;
+}) => (
   <div className="list-box">
     <table className="pick-table" style={rowNumberStyle(issues.length)}>
       <colgroup>
         <col className="pick-table__col-no" />
-        {wholeLot ? null : (
-          <col className={withDate ? 'pick-table__col-at' : 'pick-table__col-clock'} />
-        )}
         <col />
-        <col className={wholeLot ? 'pick-table__col-to' : 'pick-table__col-dest'} />
-        {wholeLot ? <col className="pick-table__col-at" /> : null}
-        <col className={wholeLot ? 'pick-table__col-go' : 'pick-table__col-state'} />
+        <col className="pick-table__col-to" />
+        <col className="pick-table__col-at" />
+        <col className="pick-table__col-go" />
       </colgroup>
       <thead>
         <tr>
           <th scope="col" className="pick-table__no">
             {t.columns.no}
           </th>
-          {wholeLot ? null : <th scope="col">{withDate ? t.columns.issuedAt : t.columns.time}</th>}
-          <th scope="col">{wholeLot ? workOrderColumn : t.columns.item}</th>
-          {wholeLot ? (
-            <th scope="col" className="pick-table__num">
-              {t.columns.item}
-            </th>
-          ) : (
-            <th scope="col">{t.columns.to}</th>
-          )}
-          {wholeLot ? <th scope="col">{t.columns.issuedAt}</th> : null}
+          <th scope="col">{workOrderColumn}</th>
+          <th scope="col" className="pick-table__num">
+            {t.columns.item}
+          </th>
+          <th scope="col">{t.columns.issuedAt}</th>
           <th scope="col" aria-hidden="true" />
         </tr>
       </thead>
       {loading ? <LoadingRows label={t.loading} columns={5} /> : null}
       <tbody>
-        {issues.map((issue, index) => {
-          const cancelled = issue.statusCode === ISSUE_STATUS.cancelled;
-
-          return (
-            <tr
-              key={issue.goodsIssueId}
-              className="pick-table__row-open"
-              data-cancelled={cancelled || undefined}
-              onClick={() => {
-                onChoose(issue);
-              }}
-            >
-              <td className="pick-table__no">{index + 1}</td>
-              {wholeLot ? null : (
-                <td className="pick-table__at">
-                  {withDate ? plantShortDateTime(issue.issuedAt) : plantClock(issue.issuedAt)}
-                </td>
-              )}
-              <td className="pick-table__item">
-                <button
-                  type="button"
-                  className="pick-table__open"
-                  aria-label={wholeLot ? t.choose(issue.goodsIssueNo) : t.view(issue.goodsIssueNo)}
-                >
-                  <span className={wholeLot ? 'pick-table__lead' : 'pick-table__lead-line'}>
-                    <span className="pick-table__code">
-                      {(wholeLot ? issue.workOrderNo : issue.leadItem?.itemCode) ??
-                        issue.goodsIssueNo}
-                    </span>
-                    {!wholeLot && issue.itemCount > 1 ? (
-                      <small>{moreItems(issue.itemCount - 1)}</small>
-                    ) : null}
+        {issues.map((issue, index) => (
+          <tr
+            key={issue.goodsIssueId}
+            className="pick-table__row-open"
+            onClick={() => {
+              onChoose(issue);
+            }}
+          >
+            <td className="pick-table__no">{index + 1}</td>
+            <td className="pick-table__item">
+              <button
+                type="button"
+                className="pick-table__open"
+                aria-label={t.choose(issue.goodsIssueNo)}
+              >
+                <span className="pick-table__lead">
+                  <span className="pick-table__code">
+                    {issue.workOrderNo ?? issue.goodsIssueNo}
                   </span>
-                </button>
-              </td>
-              {wholeLot ? (
-                <td className="pick-table__num">{t.itemKinds(issue.itemCount)}</td>
-              ) : (
-                <td className="pick-table__to">{destinationOf(issue)}</td>
-              )}
-              {wholeLot ? (
-                <td className="pick-table__at">{plantShortDateTime(issue.issuedAt)}</td>
-              ) : null}
-              <td className="pick-table__go">
-                {cancelled ? <small>{t.cancelled}</small> : <Icon name="chevron_right" size={20} />}
-              </td>
-            </tr>
-          );
-        })}
+                </span>
+              </button>
+            </td>
+            <td className="pick-table__num">{t.itemKinds(issue.itemCount)}</td>
+            <td className="pick-table__at">{plantShortDateTime(issue.issuedAt)}</td>
+            <td className="pick-table__go">
+              <Icon name="chevron_right" size={20} />
+            </td>
+          </tr>
+        ))}
       </tbody>
     </table>
   </div>
 );
 
+const dateOf = (issue: GoodsIssue): string => toPlantParts(issue.issuedAt)?.date.slice(5) ?? '';
+
 const IssuedItemTable = ({
   rows,
   loading,
+  withDates,
   onChoose,
 }: {
   rows: readonly IssuedItemRow[];
   loading: boolean;
+  withDates: boolean;
   onChoose: (issue: GoodsIssue) => void;
 }) => {
   const uoms = useUomCodes(true);
@@ -235,30 +218,38 @@ const IssuedItemTable = ({
       <table className="pick-table" style={rowNumberStyle(rows.length)}>
         <colgroup>
           <col className="pick-table__col-no" />
-          <col className="pick-table__col-at" />
+          <col className="pick-table__col-clock" />
           <col />
+          <col className="pick-table__col-dest" />
           <col className="pick-table__col-issued" />
-          <col className="pick-table__col-state" />
         </colgroup>
         <thead>
           <tr>
             <th scope="col" className="pick-table__no">
               {t.columns.no}
             </th>
-            <th scope="col">{t.columns.issuedAt}</th>
+            <th scope="col">{t.columns.time}</th>
             <th scope="col">{t.columns.item}</th>
-            <th scope="col" className="pick-table__num">
-              {t.columns.qty}
-            </th>
-            <th scope="col" aria-hidden="true" />
+            <th scope="col">{t.columns.to}</th>
+            <th scope="col">{t.columns.qty}</th>
           </tr>
         </thead>
         {loading ? <LoadingRows label={t.loading} columns={5} /> : null}
         <tbody>
-          {rows.map(({ key, issue, item, itemCode }, index) => {
+          {rows.flatMap(({ key, issue, item, itemCode }, index) => {
+            const before = rows[index - 1];
+            const startsDate =
+              withDates && (before === undefined || dateOf(before.issue) !== dateOf(issue));
             const cancelled = issue.statusCode === ISSUE_STATUS.cancelled;
 
-            return (
+            return [
+              startsDate ? (
+                <tr key={`date-${dateOf(issue)}`} className="pick-table__group">
+                  <th scope="rowgroup" colSpan={5}>
+                    {dateOf(issue)}
+                  </th>
+                </tr>
+              ) : null,
               <tr
                 key={key}
                 className="pick-table__row-open"
@@ -268,29 +259,40 @@ const IssuedItemTable = ({
                 }}
               >
                 <td className="pick-table__no">{index + 1}</td>
-                <td className="pick-table__at">{plantShortDateTime(issue.issuedAt)}</td>
+                <td className="pick-table__at">{plantClock(issue.issuedAt)}</td>
                 <td className="pick-table__item">
                   <button
                     type="button"
                     className="pick-table__open"
-                    aria-label={t.view(issue.goodsIssueNo)}
+                    aria-label={t.view(issue.goodsIssueNo, itemCode)}
                   >
-                    <span className="pick-table__code">{itemCode}</span>
+                    <span className="pick-table__lead-line">
+                      <FitName
+                        className="pick-table__code"
+                        text={itemCode}
+                        min={10}
+                        lines={1}
+                        plain
+                      />
+                      {cancelled ? <small>{t.cancelled}</small> : null}
+                    </span>
                   </button>
+                </td>
+                <td className="pick-table__to">
+                  <FitName
+                    className="pick-table__destination"
+                    text={destinationOf(issue)}
+                    min={10}
+                    lines={1}
+                    plain
+                  />
                 </td>
                 <td className="pick-table__num">
                   <span>{formatPackQty(item.qty)}</span>
                   <small>{uomLabelOf(uoms.data, item.uomId)}</small>
                 </td>
-                <td className="pick-table__go">
-                  {cancelled ? (
-                    <small>{t.cancelled}</small>
-                  ) : (
-                    <Icon name="chevron_right" size={20} />
-                  )}
-                </td>
-              </tr>
-            );
+              </tr>,
+            ];
           })}
         </tbody>
       </table>
@@ -298,8 +300,135 @@ const IssuedItemTable = ({
   );
 };
 
+const ALL_LINES = 'all';
+
+const LineDialog = ({
+  line,
+  rows,
+  onClose,
+  onChange,
+}: {
+  line: LineFilter | null;
+  rows: readonly IssuedItemRow[];
+  onClose: () => void;
+  onChange: (line: LineFilter | null) => void;
+}) => {
+  const [term, setTerm] = useState('');
+  const body = useRef<HTMLDivElement>(null);
+  const needle = term.trim().toLowerCase();
+  const choices = lineChoicesOf(rows).filter((each) => each.name.toLowerCase().includes(needle));
+
+  // 창이 열리며 검색칸에 포커스가 가면 PDA 키보드가 목록을 가린다
+  useEffect(() => {
+    body.current?.focus();
+  }, []);
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={t.filters.lineTitle}
+      size="sm"
+      className="confirm-dialog"
+      showCloseButton={false}
+      footer={
+        <Button variant="outlined" size="lg" className="confirm-dialog__action" onClick={onClose}>
+          {t.filters.close}
+        </Button>
+      }
+    >
+      <div ref={body} tabIndex={-1} className="issue-filter__lines">
+        <SearchInput
+          aria-label={t.filters.lineSearch}
+          placeholder={t.filters.lineSearch}
+          clearLabel={messages.common.itemFilter.clear}
+          size="lg"
+          fullWidth
+          value={term}
+          onChange={(event) => {
+            setTerm(event.target.value);
+          }}
+        />
+        {choices.length === 0 && needle !== '' ? (
+          <p className="picking-out__note">{t.filters.noLineMatch}</p>
+        ) : (
+          <ChoiceRow
+            stacked
+            label={t.filters.lineTitle}
+            options={[
+              ...(needle === ''
+                ? [
+                    {
+                      value: ALL_LINES,
+                      label: t.filters.allLines,
+                      note: t.filters.lineCount(rows.length),
+                    },
+                  ]
+                : []),
+              ...choices.map(({ key, name, count }) => ({
+                value: key,
+                label: name,
+                note: t.filters.lineCount(count),
+              })),
+            ]}
+            value={line?.key ?? ALL_LINES}
+            onChange={(key) => {
+              onChange(choices.find((each) => each.key === key) ?? null);
+            }}
+          />
+        )}
+      </div>
+    </Dialog>
+  );
+};
+
+const LineFilterField = ({
+  line,
+  rows,
+  onChange,
+}: {
+  line: LineFilter | null;
+  rows: readonly IssuedItemRow[];
+  onChange: (line: LineFilter | null) => void;
+}) => {
+  const [choosing, setChoosing] = useState(false);
+  const name = line?.name ?? t.filters.allLines;
+
+  return (
+    <>
+      <Button
+        variant="outlined"
+        size="md"
+        className="issue-filter__line"
+        aria-label={t.filters.openLine(name)}
+        data-chosen={line !== null || undefined}
+        trailingIcon={<Icon name="expand_more" size={20} />}
+        onClick={() => {
+          setChoosing(true);
+        }}
+      >
+        <FitName className="issue-filter__line-name" text={name} min={11} lines={1} plain />
+      </Button>
+      {choosing ? (
+        <LineDialog
+          line={line}
+          rows={rows}
+          onClose={() => {
+            setChoosing(false);
+          }}
+          onChange={(next) => {
+            setChoosing(false);
+            onChange(next);
+          }}
+        />
+      ) : null}
+    </>
+  );
+};
+
 interface IssueFilter {
   period: DayPeriod;
+  line: LineFilter | null;
   term: string;
 }
 
@@ -316,61 +445,74 @@ const PeriodIssueList = ({
 }) => {
   const failureText = useLoadFailure();
   const today = plantToday();
-  const { period, term } = filter;
-  const searching = term.trim() !== '';
+  const { period, line, term } = filter;
   const found = useIssuesOfPeriod(
     warehouseId,
     dayBefore(today, period.from),
     dayBefore(today, period.to),
-    searching,
   );
   const issues = found.data?.issues ?? [];
-  const rows =
-    searching && found.data !== undefined ? issuedItemRowsOf(issues, found.data.items, term) : [];
-  const count = searching ? rows.length : issues.length;
+  const itemRows = found.data === undefined ? [] : issuedItemRowsOf(issues, found.data.items, term);
+  const rows = line === null ? itemRows : rowsOfLine(itemRows, line.key);
   const singleDay = period.from === period.to;
   const search = (next: string) => {
-    onFilter({ period, term: next });
+    onFilter({ ...filter, term: next });
   };
 
   return (
     <section className="picking-out__section">
-      <PeriodBar
-        today={today}
-        period={period}
-        onChange={(next) => {
-          onFilter({ period: next, term });
-        }}
-      />
-      <ItemSearch term={term} onTerm={search} onScan={search} autoFocus={false} />
+      <div className="issue-filter">
+        <span>{t.filters.period}</span>
+        <div>
+          <PeriodBar
+            today={today}
+            period={period}
+            withIcon
+            onChange={(next) => {
+              onFilter({ ...filter, period: next });
+            }}
+          />
+        </div>
+        <span>{t.filters.line}</span>
+        <div>
+          <LineFilterField
+            line={line}
+            rows={itemRows}
+            onChange={(next) => {
+              onFilter({ ...filter, line: next });
+            }}
+          />
+        </div>
+        <span>{t.filters.item}</span>
+        <ItemSearch term={term} onTerm={search} onScan={search} autoFocus={false} />
+      </div>
       {found.isError ? (
         <FailureBanner variant="error" title={failureText(found.error, t.loadFailed)} />
       ) : null}
-      {found.isSuccess && count === 0 ? (
+      {found.isSuccess && rows.length === 0 ? (
         <EmptyList
           text={
-            issues.length > 0
-              ? messages.common.itemFilter.noMatch
-              : singleDay
+            issues.length === 0
+              ? singleDay
                 ? t.dayNone
                 : t.periodNone
+              : itemRows.length === 0
+                ? messages.common.itemFilter.noMatch
+                : t.noMatch
           }
         />
       ) : null}
-      {count === 0 && !found.isPending ? null : (
+      {rows.length === 0 && !found.isPending ? null : (
         <>
-          <h2 className="picking-out__title">{found.isPending ? t.legend : t.dayCount(count)}</h2>
-          {searching ? (
-            <IssuedItemTable rows={rows} loading={found.isPending} onChoose={onChoose} />
-          ) : (
-            <IssueTable
-              issues={issues}
-              wholeLot={false}
-              loading={found.isPending}
-              withDate={!singleDay}
-              onChoose={onChoose}
-            />
-          )}
+          <h2 className="picking-out__title">
+            {found.isPending ? t.open : t.dayCount(rows.length)}
+          </h2>
+          <IssuedItemTable
+            rows={rows}
+            loading={found.isPending}
+            withDates={!singleDay}
+            onChoose={onChoose}
+          />
         </>
       )}
       {found.data?.isComplete === false ? (
@@ -403,7 +545,7 @@ const WholeLotIssueList = ({
       ) : null}
       {issues.isSuccess && list.length === 0 ? <EmptyList text={t.none} /> : null}
       {list.length === 0 && !issues.isPending ? null : (
-        <IssueTable issues={list} wholeLot loading={issues.isPending} onChoose={onChoose} />
+        <WholeLotIssueTable issues={list} loading={issues.isPending} onChoose={onChoose} />
       )}
       {cutOffCount === null ? null : <p className="list-cut-off">{t.cutOff(cutOffCount)}</p>}
     </section>
