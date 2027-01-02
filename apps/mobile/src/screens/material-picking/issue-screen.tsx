@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
+import { ActionMenu } from '../../patterns/action-menu';
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { useCodeValues } from '../../patterns/code-values';
@@ -43,7 +44,6 @@ import { IssueTable } from './issue-table';
 import { IssueOutcomeView, type IssueOutcome } from './issue-outcome';
 import { appendIssued, goodsIssueNoOf, splitLinesOf } from './issued-record';
 import { destinationOf, NOT_SET } from './order-groups';
-import { OtherActions } from './other-actions';
 import {
   ISSUE_TYPE,
   batchIdOf,
@@ -465,6 +465,9 @@ export const MaterialIssueScreen = () => {
     setWaitingScans([]);
     openOrder(null);
   });
+  useBackStep(dialog === 'more', () => {
+    setDialog(null);
+  });
 
   const issue = async (bundled: boolean) => {
     if (issueLocked || order === null || worker === null || issueType === null) return;
@@ -858,18 +861,18 @@ export const MaterialIssueScreen = () => {
   const listedOrder = orders.data?.find((each) => each.pickingOrderId === orderId);
   const otherActions = [
     {
+      icon: 'inventory_2',
       label: t.submitBundle,
-      note: t.bags.bundleNote(scannedLoose.length),
       disabled: issueLocked || scannedLoose.length === 0,
-      onPick: () => {
+      onSelect: () => {
         requestIssue(true);
       },
     },
     {
+      icon: 'edit',
       label: t.bags.fix,
-      note: t.bags.fixNote,
       disabled: busy || openBags.length === 0 || pendingUnpick || queuedPicks || queuedIssues > 0,
-      onPick: () => {
+      onSelect: () => {
         setNotice(null);
         setScanResult(null);
         setFixing(true);
@@ -993,6 +996,7 @@ export const MaterialIssueScreen = () => {
           }}
           secondary={{
             label: t.bags.more,
+            menuOpen: dialog === 'more',
             busy: busy && bundling,
             disabled: otherActions.every((action) => action.disabled),
             onClick: () => {
@@ -1001,13 +1005,16 @@ export const MaterialIssueScreen = () => {
           }}
         />
       )}
-      <OtherActions
-        open={dialog === 'more'}
-        actions={otherActions}
-        onClose={() => {
-          setDialog(null);
-        }}
-      />
+      {dialog === 'more' ? (
+        <ActionMenu
+          aboveBottomBar
+          label={t.bags.more}
+          items={otherActions}
+          onClose={() => {
+            setDialog(null);
+          }}
+        />
+      ) : null}
       <ConfirmDialog
         open={dialog === 'partial' || dialog === 'partialBundle'}
         title={t.bags.partialTitle(leftText)}
