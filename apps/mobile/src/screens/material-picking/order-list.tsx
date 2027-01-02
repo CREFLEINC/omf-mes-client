@@ -13,7 +13,13 @@ import { useLoadFailure } from '../../patterns/load-failure';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
-import { destinationOf, groupOrdersByDue, productsOf, type OrderGroup } from './order-groups';
+import {
+  destinationOf,
+  dueDayOf,
+  groupOrdersByDue,
+  productsOf,
+  type OrderGroup,
+} from './order-groups';
 import type { PickingOrder } from './picking';
 import { usePrefetchPickingOrder } from './queries';
 import '../../patterns/list-box.css';
@@ -78,8 +84,27 @@ export const contentsOf = (order: PickingOrder): string | null => {
     : t.orders.materials(order.itemCount);
 };
 
-const headOf = (group: OrderGroup): { title: string; span: string | null } =>
+const headOf = (
+  group: Pick<OrderGroup, 'day' | 'shift'>,
+): { title: string; span: string | null } =>
   group.day === null ? { title: t.orders.noDay, span: null } : planHeadOf(group);
+
+export const dueDayTextOf = (order: PickingOrder): string =>
+  headOf({ day: dueDayOf(order), shift: null }).title;
+
+export interface OrderTableGroup {
+  key: string;
+  title: string;
+  span: string | null;
+  orders: readonly PickingOrder[];
+}
+
+const groupsByDue = (orders: readonly PickingOrder[]): OrderTableGroup[] =>
+  groupOrdersByDue(orders).map((group) => ({
+    ...headOf(group),
+    key: group.key,
+    orders: group.orders,
+  }));
 
 export const PickingOrderList = ({
   orders,
@@ -187,6 +212,9 @@ interface OrderTableProps {
   toOf?: (order: PickingOrder) => string;
   progressLabelOf?: (done: number, total: number) => string;
   noteOf?: (order: PickingOrder) => ReactNode;
+  groupsOf?: (orders: readonly PickingOrder[]) => OrderTableGroup[];
+  groupCountOf?: (count: number) => string;
+  isActive?: (order: PickingOrder) => boolean;
   onChoose: (pickingOrderId: number) => void;
 }
 
@@ -200,9 +228,12 @@ export const OrderTable = ({
   toOf = arrivalOf,
   progressLabelOf,
   noteOf,
+  groupsOf = groupsByDue,
+  groupCountOf = t.orders.groupCount,
+  isActive,
   onChoose,
 }: OrderTableProps) => {
-  const groups = groupOrdersByDue(orders);
+  const groups = groupsOf(orders);
   const firstNoOf = new Map<string, number>();
   groups.reduce((before, group) => {
     firstNoOf.set(group.key, before);
@@ -232,17 +263,16 @@ export const OrderTable = ({
         )}
         {loading ? <LoadingRows label={t.orders.loading} columns={4} rows={10} /> : null}
         {groups.map((group) => {
-          const head = headOf(group);
           const firstNo = firstNoOf.get(group.key) ?? 1;
           return (
             <tbody key={group.key}>
               <tr className="pick-table__group">
                 <th scope="rowgroup" colSpan={4}>
                   <span className="pick-table__group-head">
-                    <span>{head.title}</span>
+                    <span>{group.title}</span>
                     <span className="pick-table__group-meta">
-                      {head.span === null ? null : <span>{head.span}</span>}
-                      <span>{t.orders.groupCount(group.orders.length)}</span>
+                      {group.span === null ? null : <span>{group.span}</span>}
+                      <span>{groupCountOf(group.orders.length)}</span>
                     </span>
                   </span>
                 </th>
@@ -254,6 +284,7 @@ export const OrderTable = ({
                   <tr
                     key={order.pickingOrderId}
                     className="pick-table__row-open"
+                    data-active={isActive?.(order) === true ? true : undefined}
                     onClick={() => {
                       onChoose(order.pickingOrderId);
                     }}

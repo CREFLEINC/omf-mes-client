@@ -387,6 +387,10 @@
   box-shadow: inset 4px 0 0 var(--outline);
 }
 
+.pick-table tr[data-active='true'] > td {
+  background: var(--semantic-info-container);
+}
+
 .pick-table tr[data-held='true'] > td {
   color: var(--on-surface-muted);
 }

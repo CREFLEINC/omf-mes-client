@@ -61,7 +61,14 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     lotCount: (count: number) => `${String(count)}`,
     open: (no: string) => `Nhận ${no}`,
     groupCount: (count: number) => `${String(count)} phiếu`,
-    orderTo: 'Chuyền SX / Nhận',
+    waitingCount: (count: number) => `Chờ ${String(count)}`,
+    orderTo: 'Ngày / Nhận',
+    resume: {
+      title: 'Đang làm dở',
+      open: 'Nhận tiếp',
+      checked: (done: number, total: number | undefined) =>
+        `Đã quét LOT ${String(done)}${total === undefined ? '' : `/${String(total)}`}`,
+    },
     received: 'Đã nhận',
     receivedOf: (done: number, total: number) => `Đã nhận ${String(done)}/${String(total)}`,
     partialOf: (done: number, total: number) => `Đã nhận ${String(done)}/${String(total)}`,

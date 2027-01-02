@@ -184,6 +184,59 @@
   gap: var(--space-2, 8px);
 }
 
+.shopfloor-receipt__resume {
+  display: flex;
+  gap: var(--space-2, 8px);
+  align-items: center;
+  padding: var(--space-2, 8px);
+  border: 1px solid var(--semantic-info);
+  background: var(--semantic-info-container);
+}
+
+.shopfloor-receipt__resume > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.shopfloor-receipt__resume h2 {
+  margin: 0;
+  color: var(--on-semantic-info-container);
+  font: var(--type-label-sm);
+  font-weight: 700;
+}
+
+.shopfloor-receipt__resume p {
+  display: flex;
+  gap: var(--space-2, 8px);
+  align-items: baseline;
+  margin: 0;
+  font: var(--type-body-sm);
+}
+
+.shopfloor-receipt__resume-work > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shopfloor-receipt__resume-work > strong {
+  flex: none;
+  max-width: 60%;
+  font: var(--type-title-sm);
+  font-weight: 700;
+}
+
+.shopfloor-receipt__resume-work > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.shopfloor-receipt__resume > button {
+  flex: none;
+  min-height: 48px;
+  padding-inline: var(--space-3, 12px);
+}
+
 .shopfloor-receipt__waiting-head {
   display: flex;
   align-items: center;
